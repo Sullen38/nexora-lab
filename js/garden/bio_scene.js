@@ -206,6 +206,7 @@ NX.bioScene = (() => {
     c.setTransform(s, 0, 0, s, ox, oy);
     live(c, t, vx0, vy0, vx1, vy1, s);
     if (G.mark) { const m = G.mark, q = (t - m.t) % 1.2 / 1.2, n = G.nexi; if (!n || !n.moving || n.auto) G.mark = null; else { c.globalAlpha = .9 * (1 - q); c.fillStyle = '#3be8ff'; const r = 6 + q * 14, X = m.x * S, Y = m.y * S; c.fillRect(X - r, Y - 1, r * 2, 2); c.fillRect(X - 1, Y - r * .5, 2, r); c.globalAlpha = 1; c.fillStyle = '#c8f8ff'; c.fillRect(X - 3, Y - 2, 6, 4); } }   // куди йде Nexi
+    shadows(c, vx0, vy0, vx1, vy1);
     const acts = AC.list.slice().sort((a, b) => a.y - b.y); let ai = 0;
     for (const sp of sprites) { while (ai < acts.length && acts[ai].y * S <= sp.y) acts[ai++].draw(c, t);                                    // персонажі — за глибиною між предметами
       if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (!im) continue; const X = Math.round(sp.x - im.ox), Y = Math.round(sp.y - im.oy);
@@ -221,6 +222,16 @@ NX.bioScene = (() => {
     if (lost() && !G.card) { const b = btn().map(v => Math.round(v * dpr)), f = G.nexi.face(); c.fillStyle = '#0a0920'; c.fillRect(b[0] - 3 * dpr, b[1] - 3 * dpr, b[2] + 6 * dpr, b[3] + 6 * dpr); c.fillStyle = '#3be8ff'; c.fillRect(b[0] - dpr, b[1] - dpr, b[2] + 2 * dpr, b[3] + 2 * dpr); c.fillStyle = '#120f2c'; c.fillRect(b[0] + dpr, b[1] + dpr, b[2] - 2 * dpr, b[3] - 2 * dpr);
       if (f.width) c.drawImage(f, 6, 4, 36, 30, b[0] + 4 * dpr, b[1] + 6 * dpr, b[2] - 8 * dpr, (b[2] - 8 * dpr) * 30 / 36); }                  // кнопка «до Nexi»: його портрет
     requestAnimationFrame(() => Lp.frame());
+  }
+  /** Тіні на землі під усім, що стоїть: світло падає згори ліворуч, тож тінь лягає трохи праворуч — це дає світу об'єм. */
+  const SHW = { flora: .62, tree: .5, pine: .5, bush: .75, 'sakura-s': .5, sakura: .5, bamboo: .5, lantern: 1.3, growlamp: .6, hive: .9, dronebase: .9, sign: .8, console: .9, filters: .9, geo: .9, tank: .8, rock: .9, gate: .7, pavilion: .8 };
+  let shCv = null;
+  function shadows(c, vx0, vy0, vx1, vy1) {
+    if (!shCv) { shCv = document.createElement('canvas'); shCv.width = 64; shCv.height = 24; const q = shCv.getContext('2d'); q.fillStyle = '#04061a'; for (let j = 0; j < 24; j++) { const hw = Math.round(32 * Math.sqrt(Math.max(0, 1 - Math.pow((j - 11.5) / 12, 2)))); q.fillRect(32 - hw, j, hw * 2, 1); } }
+    c.globalAlpha = .3;
+    for (const sp of sprites) { const k = SHW[sp.th.type]; if (!k || sp.x < vx0 - 120 || sp.x > vx1 + 120 || sp.y < vy0 - 30 || sp.y > vy1 + 30) continue; const im = AR.sprite(sp.th); if (!im) continue;
+      const w = Math.min(im.cv.width, 150) * k, h = Math.max(6, w * .28); c.drawImage(shCv, Math.round(sp.x - w * .38), Math.round(sp.y - h * .45), Math.round(w), Math.round(h)); }
+    c.globalAlpha = 1;
   }
   /** Вода й водоспади: відблиски течії, струмені, піна. */
   function live(c, t, vx0, vy0, vx1, vy1, s) {

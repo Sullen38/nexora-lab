@@ -131,14 +131,20 @@
       return { cv, ox: bx, oy: by, bees, bee: 'honey' }; },
 
     // ===== сектор 8 · тропіки =====
-    banana() { const [cv, c] = mk(150, 160), bx = 75, by = 154, P = ['#14502a', '#237a3c', '#3fa052', '#8ad880'];
-      for (let i = 0; i < 86; i++) { const w = 14 - i * .05, x = bx + Math.sin(i * .03) * 2; R(c, x - w / 2, by - i, w, 1, i % 14 < 2 ? '#5a6a3a' : '#7a9a4a'); R(c, x - w / 2, by - i, 4, 1, '#a8c868'); R(c, x + w / 2 - 3, by - i, 3, 1, '#4a5a2a'); if (i % 14 === 7) R(c, x - w / 2 + 3, by - i, w - 6, 1, '#8a6a3a'); }   // несправжнє стебло — туго згорнуті піхви листків
-      const pad = (a, L, W, droop, torn) => { let x = bx, y = by - 86; for (let i = 0; i < L; i++) { const u = i / L, an = a + droop * u * u * (Math.cos(a) >= 0 ? 1 : -1), w = i < 9 ? 1.5 : W * Math.min(1, (i - 8) / 7) * (u > .82 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - .82) / .18, 2))) : 1) + .5; x += Math.cos(an); y += Math.sin(an); const nx = -Math.sin(an), ny = Math.cos(an); if (torn && i > L * .35 && i % 11 < 2) { R(c, x, y, 2, 2, '#c8e890'); continue; }
-          for (let j = -w; j <= w; j++) R(c, x + nx * j, y + ny * j, 1.7, 1.7, j * ny < -w * .15 ? P[2] : j * ny > w * .5 ? P[0] : P[1]); R(c, x, y, 2, 2, '#d8f0a0'); if (i % 4 === 0) for (const d of [1, -1]) R(c, x + nx * d * w * .5, y + ny * d * w * .5, 1, 1, P[3]); } };   // величезний лист-весло з товстою жилкою; вітер рве пластинку на смуги
-      pad(-2.75, 62, 10, 1.25, true); pad(-.4, 62, 10, 1.25, false); pad(-2.2, 64, 11, .55, false); pad(-.95, 64, 11, .55, true); pad(-1.68, 58, 9, .1, false); pad(-1.4, 50, 7, -.05, false);
-      let sx = bx + 4, sy = by - 84; for (let i = 0; i < 40; i++) { sx += .55; sy += i < 10 ? -.2 : 1; R(c, sx, sy, 3, 2, '#7a9a4a'); if (i > 12 && i < 34 && i % 7 === 0) for (let k = 0; k < 5; k++) { const fx = sx - 8 + k * 4, fy = sy; for (let j = 0; j < 9; j++) R(c, fx - j * .25 + (k - 2) * j * .08, fy - j, 3, 1, i > 26 ? '#9ac848' : '#e8d040'); R(c, fx - 2, fy - 9, 2, 2, '#4a3a1a'); R(c, fx, fy - 6, 1, 4, i > 26 ? '#d0f090' : '#fff4a0'); } }   // одне гроно: «руки» бананів загинаються вгору
+    banana() { const [cv, c] = mk(176, 182), bx = 88, by = 176, P = ['#14502a', '#237a3c', '#3fa052', '#8ad880'], U = ['#0e3a22', '#185a30', '#2a7a40', '#5aa860'], ty = by - 86;
+      for (let i = 0; i < 86; i++) { const w = 16 - i * .07, x = bx + Math.sin(i * .03) * 2; R(c, x - w / 2, by - i, w, 1, i % 14 < 2 ? '#5a6a3a' : '#7a9a4a'); R(c, x - w / 2, by - i, 4, 1, '#a8c868'); R(c, x + w / 2 - 4, by - i, 4, 1, '#4a5a2a'); if (i % 14 === 7) R(c, x - w / 2 + 3, by - i, w - 6, 1, '#8a6a3a'); }   // несправжнє стебло — туго згорнуті піхви листків
+      // лист-весло: черешок, широка пластинка з товстою світлою жилкою й бічними жилками впоперек; старе листя провисає, і вітер рве його до жилки на смуги
+      const pad = (a, L, W, droop, tears) => { const sg = Math.cos(a) >= 0 ? 1 : -1; let x = bx + sg * 3, y = ty; for (let i = 0; i < 12; i++) { x += Math.cos(a); y += Math.sin(a); R(c, x - 1, y - 1, 3, 3, '#9ab858'); R(c, x - 1, y - 1, 3, 1, '#c8e890'); }
+        for (let i = 0; i < L; i++) { const u = i / L, an = a + droop * u * u * sg, hw = W * Math.pow(Math.min(1, u / .14), .6) * (u > .84 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - .84) / .16, 2))) : 1); x += Math.cos(an); y += Math.sin(an); const nx = -Math.sin(an), ny = Math.cos(an), down = Math.sin(an) > .35, Q = down ? U : P, tear = tears && tears.some(t => Math.abs(i - t * L) < 1.6);
+          for (let j = -Math.round(hw); j <= Math.round(hw); j++) { if (tear && Math.abs(j) > 2 && (j > 0) === (Math.round(u * 37) % 2 === 0)) continue; const lit = j * ny < 0 || (Math.abs(ny) < .3 && j * nx * sg < 0); R(c, x + nx * j, y + ny * j, 1.8, 1.8, Math.abs(j) >= Math.round(hw) ? Q[0] : i % 5 === 0 ? (lit ? Q[1] : Q[0]) : lit ? Q[2] : Q[1]); }
+          R(c, x - 1, y - 1, 2, 2, down ? '#a8c878' : '#d8f0a0'); } };
+      pad(-2.98, 58, 11, 1.25, [.4, .62, .8]); pad(-.16, 58, 11, 1.25, [.5, .74]);                                  // найстаріше листя — низько й порване
+      pad(-2.42, 70, 12, .95, [.58, .8]); pad(-.72, 70, 12, .95, [.68]);
+      pad(-1.92, 66, 11, .35); pad(-1.2, 62, 11, .4, [.85]);                                                       // молоде — майже прямовисне, ціле
+      for (let i = 0; i < 44; i++) { const w = 1.2 + 2.4 * Math.sin(Math.min(1, i / 40) * 3.1416), x = bx + 1 + i * .06; R(c, x - w, ty - 4 - i, w * 2, 1, '#6ac860'); R(c, x - w, ty - 4 - i, Math.max(1, w * .7), 1, '#a8f090'); if (i % 6 === 3) R(c, x - w, ty - 4 - i, w * 2, 1, '#3a9048'); }   // «сигара»: новий лист виходить із серцевини згорнутим у трубку
+      let sx = bx + 5, sy = by - 84; for (let i = 0; i < 40; i++) { sx += .55; sy += i < 10 ? -.2 : 1; R(c, sx, sy, 3, 2, '#7a9a4a'); if (i > 12 && i < 34 && i % 7 === 0) for (let k = 0; k < 5; k++) { const fx = sx - 8 + k * 4, fy = sy; for (let j = 0; j < 9; j++) R(c, fx - j * .25 + (k - 2) * j * .08, fy - j, 3, 1, i > 26 ? '#9ac848' : '#e8d040'); R(c, fx - 2, fy - 9, 2, 2, '#4a3a1a'); R(c, fx, fy - 6, 1, 4, i > 26 ? '#d0f090' : '#fff4a0'); } }   // одне гроно: «руки» бананів загинаються вгору
       for (let j = 0; j < 12; j++) { const w = 5 * Math.sin((j + 1) / 13 * 3.14) + 1; R(c, sx - w + 1, sy + 2 + j, w * 2, 1, '#6a2a5a'); R(c, sx - w + 1, sy + 2 + j, 2, 1, '#a04a8a'); }                                                         // фіолетова «квітка» на кінці осі
-      for (let i = 0; i < 26; i++) { R(c, bx - 22 + Math.sin(i * .1) * 1.5, by - i, 5 - i * .08, 1, '#7a9a4a'); } leaf(c, bx - 21, by - 26, -1.9, 22, 9, P, .5); leaf(c, bx - 21, by - 26, -1.2, 18, 8, P, .5);                                 // паросток збоку — він змінить материнську рослину після плодоношення
+      for (let i = 0; i < 26; i++) { R(c, bx - 24 + Math.sin(i * .1) * 1.5, by - i, 5 - i * .08, 1, '#7a9a4a'); } leaf(c, bx - 23, by - 26, -1.9, 24, 10, P, .5); leaf(c, bx - 23, by - 26, -1.2, 20, 9, P, .5);                                 // паросток збоку — він змінить материнську рослину після плодоношення
       return { cv, ox: bx, oy: by }; },
     cacao() { const [cv, c] = mk(112, 116), bx = 56, by = 110, P = ['#143a24', '#1f6238', '#3a9050', '#90d890'];
       limb(c, [[bx, by], [bx - 1, by - 46], [bx + 1, by - 60]], 9, 6); limb(c, [[bx, by - 54], [bx - 28, by - 72], [bx - 40, by - 76]], 5, 2); limb(c, [[bx, by - 56], [bx + 26, by - 74], [bx + 40, by - 74]], 5, 2); limb(c, [[bx, by - 58], [bx - 4, by - 86]], 4, 2);
@@ -148,13 +154,22 @@
       pod(bx - 8, by - 44, ['#b86a10', '#f0a828', '#ffe090'], -1); pod(bx + 8, by - 34, ['#7a1a2a', '#b83a48', '#f09a98'], 1); pod(bx - 7, by - 22, ['#4a7a2a', '#7ab048', '#c8f098'], -1); pod(bx - 22, by - 66, ['#b86a10', '#f0a828', '#ffe090'], -1); pod(bx + 20, by - 68, ['#7a1a2a', '#b83a48', '#f09a98'], 1);
       for (const [x, y] of [[bx + 5, by - 50], [bx - 5, by - 14], [bx + 5, by - 12]]) { R(c, x, y, 2, 2, '#ffe8f0'); R(c, x, y + 2, 1, 1, '#f0a0b8'); }                                                           // дрібні квітки теж на стовбурі
       return { cv, ox: bx, oy: by, bees: [[bx + 6, by - 49], [bx - 4, by - 13]], bee: 'midge' }; },
-    coffee() { const [cv, c] = mk(104, 100), bx = 52, by = 94, P = ['#0f3d26', '#1a6a3a', '#34a052', '#a8f0a8'];
-      limb(c, [[bx, by], [bx + 1, by - 70]], 4, 2);
-      for (let k = 0; k < 6; k++) { const y = by - 14 - k * 10, L = [30, 38, 36, 34, 26, 16][k]; for (const d of [-1, 1]) { const ex = bx + d * (L + (d > 0 ? (k % 2) * 4 : ((k + 1) % 2) * 4)), ey = y + 7 - k * 1.5; limb(c, [[bx, y], [ex, ey]], 2, 1);                                 // горизонтальні гілки парами
-          for (let u = .3; u <= 1.01; u += .24) { const px = bx + d * L * u, py = y + (4 - k) * u; leaf(c, px, py, -1.2 - d * .5, 13, 7, P, .45); leaf(c, px, py, 1.2 + d * .5, 12, 6.5, P, .45); R(c, px - 1, py - 6, 2, 1, '#e0ffd8');   // супротивне блискуче листя з хвилястим краєм
-            if ((k + Math.round(u * 8)) % 2 === 0) for (let i = 0; i < 3; i++) fruit(c, px - 2 + i * 2.5, py + 2 + (i % 2), 2, (k + i + Math.round(u * 8)) % 3 === 0 ? ['#8a1420', '#e02838', '#ff9a98'] : (k + i) % 3 === 1 ? ['#3a7a2a', '#6ab050', '#c8f0b0'] : ['#b8901a', '#f0c838', '#fff0a0']); } } }   // ягоди купками у вузлах: зелені → жовті → червоні
-      for (const [x, y] of [[bx - 12, by - 68], [bx + 10, by - 72], [bx, by - 76]]) flower(c, x, y, '#ffffff', '#f8f0c0', 2); leaf(c, bx + 1, by - 70, -1.9, 10, 5, P, .45); leaf(c, bx + 1, by - 70, -1.2, 10, 5, P, .45);
-      return { cv, ox: bx, oy: by, bees: [[bx - 12, by - 68], [bx + 10, by - 72]], bee: 'honey' }; },
+    coffee() { const [cv, c] = mk(128, 118), bx = 64, by = 112, P = ['#0b3320', '#145a30', '#2a8a48', '#9ae8a0'], PD = ['#082818', '#0f4826', '#1f6e3a', '#5ab070'];
+      limb(c, [[bx, by], [bx - 1, by - 42], [bx + 1, by - 86]], 4, 2);                                                 // один прямий стовбурець
+      const RED = ['#8a1420', '#e02838', '#ff9a98'], GRN = ['#2a6a2a', '#5aa048', '#b8e8a0'], YEL = ['#b8901a', '#f0c838', '#fff0a0'];
+      // бічні гілки ростуть супротивними парами майже горизонтально й провисають під вагою ягід; листя теж супротивне — пара в кожному вузлі
+      [[14, 30, .011], [25, 39, .009], [37, 43, .007], [49, 40, .004], [60, 33, .002], [70, 24, -.002], [78, 14, -.006]].forEach(([h, len, dr], k) => { for (const d of [-1, 1]) { const L = len * (.84 + hh(k, d + 5) * .3), y0 = by - h, at = u => [bx + d * L * u, y0 + dr * L * L * u * u - 2.5 * Math.sin(u * 3.1416)];
+          for (let i = 0; i <= L; i++) { const [x, y] = at(i / L); R(c, x, y, 2, 1.6, i < L * .5 ? '#5a4226' : '#4a7a3a'); }
+          [.27, .5, .73, .96].forEach((u, n) => { if (u * L < 7) return; const [px, py] = at(u), j1 = (hh(k * 7 + n, d) - .5) * .5, j2 = (hh(k * 5 + n, d + 2) - .5) * .5;
+            leaf(c, px, py + 1, (d > 0 ? .85 : 2.29) + j2, 15, 7, PD, .42);                                              // нижній лист пари — у тіні
+            const load = k < 5 && (k + n) % 3 !== 0, bloom = k === 5 && n < 3;
+            if (load) for (let i = 0; i < 5; i++) fruit(c, px - 4 + i * 2 + (i % 2), py + 3 + (i % 2) * 2, 2, hh(k * 3 + n, i + d) < (k < 2 ? .6 : k < 4 ? .25 : .05) ? RED : hh(k + n, i) < .07 ? YEL : GRN);   // кістянки щільними купками в пазухах; достигають нерівномірно — знизу вже червоні, вгорі зелені
+            if (bloom) for (const o of [-3, 2]) flower(c, px + o, py + 2, '#ffffff', '#f8f0c0', 2);                     // білі зірчасті квітки, схожі на жасмин
+            leaf(c, px, py, (d > 0 ? -.55 : -2.59) + j1, 16, 7.5, P, .42); R(c, px + d * 4, py - 4, 3, 1, '#d8ffe0'); });   // верхній лист — блискучий, із хвилястим краєм
+        } });
+      for (const [h, a] of [[22, 1.9], [34, 1.2], [46, 1.85], [57, 1.3], [67, 1.7]]) { leaf(c, bx, by - h, a, 13, 7, P, .42); R(c, bx - 1, by - h + 3, 1, 5, '#9ae8a0'); }   // листя з ближнього боку прикриває стовбурець
+      leaf(c, bx + 1, by - 86, -2.0, 12, 5.5, P, .45); leaf(c, bx + 1, by - 86, -1.15, 12, 5.5, P, .45); R(c, bx, by - 90, 2, 4, '#9ae8a0');
+      return { cv, ox: bx, oy: by, bees: [[bx - 20, by - 68], [bx + 18, by - 68], [bx + 10, by - 69]], bee: 'honey' }; },
   });
 
   /** Злаки (пшениця, ячмінь): кущ соломин із вузькими листками; ear(c, x, y, кут) малює колос, nod — наскільки хилиться соломина. */
