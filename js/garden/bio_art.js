@@ -59,7 +59,7 @@ NX.bioArt = (() => {
   function patterns(c) {
     if (pats) return pats; pats = {};
     const tile = (w, h, fn) => { const [cv, x] = mk(w, h); fn(x); return c.createPattern(cv, 'repeat'); };
-    pats.path = tile(64, 32, x => { R(x, 0, 0, 64, 32, '#322e5a'); for (let j = 0; j < 2; j++) for (let n = 0; n < 3; n++) { const w = [22, 26, 16][(n + j) % 3], bx = [0, 22, 48][n] + j * 9; R(x, bx % 64, j * 16, w, 16, ['#343060', '#2e2a55', '#3a3668'][(n * 2 + j) % 3]); R(x, bx % 64, j * 16, 2, 16, '#231f45'); } R(x, 0, 0, 64, 2, '#231f45'); R(x, 0, 16, 64, 2, '#231f45'); R(x, 0, 2, 64, 1, '#454080'); R(x, 0, 18, 64, 1, '#454080'); });
+    pats.path = tile(64, 32, x => { R(x, 0, 0, 64, 32, '#2b2850'); for (let j = 0; j < 2; j++) for (let n = 0; n < 3; n++) { const w = [22, 26, 16][(n + j) % 3], bx = [0, 22, 48][n] + j * 9; R(x, bx % 64, j * 16, w, 16, ['#2e2b56', '#29264c', '#333060'][(n * 2 + j) % 3]); R(x, bx % 64, j * 16, 2, 16, '#1f1c3e'); } R(x, 0, 0, 64, 2, '#1f1c3e'); R(x, 0, 16, 64, 2, '#1f1c3e'); R(x, 0, 2, 64, 1, '#3c386e'); R(x, 0, 18, 64, 1, '#3c386e'); R(x, 9, 7, 3, 2, '#1f5a50'); R(x, 44, 24, 2, 2, '#1f5a50'); R(x, 30, 10, 4, 1, '#3c386e'); });
     pats.plaza = tile(64, 64, x => { R(x, 0, 0, 64, 64, '#383466'); for (let j = 0; j < 2; j++) for (let n = 0; n < 2; n++) { R(x, n * 32, j * 32, 32, 32, (n + j) % 2 ? '#3d3970' : '#35315f'); R(x, n * 32, j * 32, 32, 2, '#252148'); R(x, n * 32, j * 32, 2, 32, '#252148'); R(x, n * 32 + 2, j * 32 + 2, 30, 1, '#4a4688'); } });
     pats.plank = tile(16, 16, x => { R(x, 0, 0, 16, 16, '#4c3e60'); R(x, 0, 0, 1, 16, '#33294a'); R(x, 1, 0, 1, 16, '#5e4e76'); R(x, 8, 0, 1, 16, '#33294a'); R(x, 9, 0, 1, 16, '#5e4e76'); R(x, 3, 5, 2, 1, '#33294a'); R(x, 12, 11, 2, 1, '#33294a'); });
     pats.stone = tile(32, 32, x => { R(x, 0, 0, 32, 32, '#4a4682'); R(x, 0, 0, 32, 2, '#2f2b5c'); R(x, 0, 0, 2, 32, '#2f2b5c'); R(x, 2, 2, 30, 1, '#6a65a8'); R(x, 9, 11, 14, 10, '#423e78'); });
@@ -121,9 +121,16 @@ NX.bioArt = (() => {
   function strokesAll(c, pass) {
     const pt = patterns(c); c.lineJoin = c.lineCap = 'round';
     for (const s of B.strokes) { const p = pathOf(s), W = (s.w - (s.main ? .55 : 1.05)) * TP;
-      if (pass === 0) { lineS(c, p, W + 10, '#1d1a3a'); lineS(c, p, W + 6, '#5a5596'); }
+      if (pass === 0) { lineS(c, p, W + 10, '#1d1a3a'); lineS(c, p, W + 6, s.main ? '#5a5596' : '#454078'); }
       else { if (s.main) { c.setLineDash([10, 12]); lineS(c, p, W + 1, '#3be8ff', .75); c.setLineDash([]); } lineS(c, p, W - 3, pt.path); } }
     c.lineJoin = c.lineCap = 'miter';
+  }
+  /** Трава й мох наповзають на краї стежок секторів — щоб край не був під лінійку. */
+  function edgesGrass(c, c0, r0, c1, r1) {
+    for (const s of B.strokes) { if (s.main || s.bridge) continue; const W = (s.w - 1.05) * TP / 2; let acc = 0;
+      for (let n = 1; n < s.poly.length; n++) { const a = s.poly[n - 1], b = s.poly[n], d = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += d; if (acc < .55 || !d) continue; acc = 0; if (b[0] < c0 - 2 || b[0] > c1 + 2 || b[1] < r0 - 2 || b[1] > r1 + 2) continue;
+        const nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d; for (const sd of [1, -1]) { const v = hh(n * 3 + sd, s.n); if (v < .45) continue; const x = b[0] * TP + nx * sd * (W + 2 - v * 7), y = b[1] * TP + ny * sd * (W + 2 - v * 7), cc = Math.floor(x / TP), rr = Math.floor(y / TP); if (!B.walkable(cc, rr) && B.at(cc, rr) !== K.GROUND) continue;
+          const g = GR[B.secAt(cc, rr)] || GR[0]; R(c, x - 3, y - 1, 7, 3, g[0]); R(c, x - 2, y - 3, 2, 4, g[3]); R(c, x, y - 5, 2, 6, g[4]); R(c, x + 2, y - 2, 2, 3, g[3]); if (v > .9) { R(c, x - 5, y, 3, 2, '#ff86c4'); R(c, x - 4, y, 1, 1, '#ffe27a'); } } } }
   }
   function marks(c) { for (const s of B.strokes) { if (!s.main) continue; let acc = 0; for (let n = 1; n < s.poly.length; n++) { const a = s.poly[n - 1], b = s.poly[n]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); if (acc < 4) continue; acc = 0; const x = b[0] * TP, y = b[1] * TP; if (!B.walkable(Math.floor(b[0]), Math.floor(b[1])) || B.at(Math.floor(b[0]), Math.floor(b[1])) === K.STAIRS) continue; A(c, .8); R(c, x - 3, y - 6, 6, 12, '#3be8ff'); R(c, x - 6, y - 3, 12, 6, '#3be8ff'); R(c, x - 3, y - 3, 6, 6, '#c8f8ff'); A(c, 1); } } }
   function stairsAll(c) {
@@ -212,7 +219,7 @@ NX.bioArt = (() => {
     if (r0 <= B.ROCK_Y) { A(c, .55); R(c, X0, B.ROCK_Y * TP - 14, X1 - X0, 14, '#06081c'); A(c, 1); if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 2 * TP, B.topFall.w * TP, 4 * TP + 8); A(c, .35); R(c, X0, B.ROCK_Y * TP, X1 - X0, 8, '#04061a'); A(c, 1); }
     for (const s of B.solids) { const q = pathOf(s); c.fillStyle = '#17142e'; c.fill(q); c.save(); c.clip(q); rock(c, (s.cx - s.rx - 1) * TP, (s.cy - s.ry - 1) * TP, (s.rx * 2 + 2) * TP, (s.ry * 2 + 2) * TP, true); c.restore(); }
     for (const d of B.domes) domeBase(c, d);
-    strokesAll(c, 0); plazasAll(c); strokesAll(c, 1); marks(c); stairsAll(c); bridgesAll(c); moonDeck(c);
+    strokesAll(c, 0); plazasAll(c); strokesAll(c, 1); edgesGrass(c, c0, r0, c1, r1); marks(c); stairsAll(c); bridgesAll(c); moonDeck(c);
     const isl = B.plazas.find(p => p.id === 'island'), gt = B.plazas.find(p => p.id === 'gate');
     ring(c, isl.cx * TP, isl.cy * TP + 14, 2.5 * TP, 1.7 * TP, '#ff86c4', .8); ring(c, isl.cx * TP, isl.cy * TP + 14, 1.5 * TP, 1 * TP, '#3be8ff', .6);     // острів: кола ліфта
     ring(c, gt.cx * TP, gt.cy * TP, 3.6 * TP, 1.2 * TP, '#b48cff', .7);
@@ -241,12 +248,13 @@ NX.bioArt = (() => {
     fern(th) { const [cv, c] = mk(26, 18), g = ['#1f7046', '#35a05e', '#2a8a52']; for (let n = 0; n < 7; n++) { const dx = (n - 3) * 3.4; for (let j = 0; j < 7; j++) R(c, 12 + dx * (j / 6) * 1.1, 16 - j * 2 + Math.abs(dx) * j * .12, 2, 2, g[(n + j) % 3]); } if (th.v * 100 % 1 > .6) { R(c, 11, 2, 3, 3, '#ff86c4'); R(c, 12, 3, 1, 1, '#ffe27a'); } return { cv, ox: 13, oy: 18 }; },
     bamboo() { const [cv, c] = mk(26, 64); for (const [x, h] of [[5, 56], [12, 64], [19, 48]]) { R(c, x, 64 - h, 3, h, '#3a9a5a'); R(c, x, 64 - h, 1, h, '#6ad08a'); for (let j = 64 - h + 8; j < 64; j += 10) R(c, x, j, 3, 1, '#1c5a34'); for (let j = 64 - h + 4; j < 64 - 14; j += 12) { R(c, x + 3, j, 5, 2, '#2a8a52'); R(c, x - 5, j + 5, 5, 2, '#35a05e'); } } return { cv, ox: 13, oy: 64 }; },
     'sakura-s'(th) { const [cv, c] = mk(52, 58); R(c, 24, 30, 5, 28, '#5a3426'); R(c, 24, 30, 2, 28, '#7a4a34'); R(c, 18, 32, 8, 3, '#5a3426'); R(c, 28, 28, 9, 3, '#5a3426'); canopy(c, 16, 22, 12, th.v * 50); canopy(c, 36, 18, 13, th.v * 70); canopy(c, 26, 12, 11, th.v * 90); return { cv, ox: 26, oy: 57 }; },
-    sakura() { const [cv, c] = mk(150, 150);
-      for (let j = 0; j < 64; j += 2) { const u = j / 64, w = 14 - u * 7, x = 70 + Math.sin(u * 2.6) * 9; R(c, x - w / 2, 148 - j, w, 2, '#5a3426'); R(c, x - w / 2, 148 - j, 3, 2, '#7a4a34'); R(c, x + w / 2 - 2, 148 - j, 2, 2, '#3a2016'); }
-      for (const [x0, y0, x1, y1] of [[72, 96, 36, 70], [76, 92, 116, 64], [74, 86, 70, 48], [60, 84, 24, 86], [84, 88, 128, 92]]) for (let n = 0; n <= 14; n++) R(c, x0 + (x1 - x0) * n / 14 - 2, y0 + (y1 - y0) * n / 14 - 2, 5, 4, n % 5 ? '#5a3426' : '#7a4a34');
-      for (const [x, y, r] of [[30, 66, 22], [118, 60, 24], [70, 40, 28], [24, 88, 15], [128, 90, 16], [48, 46, 20], [96, 40, 21], [74, 66, 18]]) canopy(c, x, y, r, x);
-      R(c, 52, 142, 40, 8, '#33305a'); R(c, 52, 142, 40, 2, '#5c588a'); for (let n = 0; n < 9; n++) R(c, 44 + hh(n, 31) * 60, 138 + hh(n, 32) * 8, 3, 2, '#ffa6d6');
-      return { cv, ox: 74, oy: 146, glow: ['#ff86c4', 0, -84, 90, .22] }; },
+    sakura() { const k = 1.3, q = v => Math.round(v * k), [cv, c] = mk(q(150), q(150));                               // сакура-ліфт на острові — головне дерево саду, вища за дерева-фон
+      for (let j = 0; j < q(64); j += 2) { const u = j / q(64), w = q(14) - u * q(7), x = q(70) + Math.sin(u * 2.6) * q(9); R(c, x - w / 2, q(148) - j, w, 2, '#5a3426'); R(c, x - w / 2, q(148) - j, 4, 2, '#7a4a34'); R(c, x + w / 2 - 3, q(148) - j, 3, 2, '#3a2016'); if (j % 14 === 6) R(c, x - w / 4, q(148) - j, w / 2, 1, '#3a2016'); }
+      for (const [x0, y0, x1, y1] of [[72, 96, 36, 70], [76, 92, 116, 64], [74, 86, 70, 48], [60, 84, 24, 86], [84, 88, 128, 92], [50, 78, 44, 52], [96, 76, 100, 50]]) for (let n = 0; n <= 18; n++) R(c, q(x0 + (x1 - x0) * n / 18) - 3, q(y0 + (y1 - y0) * n / 18) - 2, 6, 5, n % 5 ? '#5a3426' : '#7a4a34');
+      for (const [x, y, r] of [[30, 66, 22], [118, 60, 24], [70, 40, 28], [24, 88, 15], [128, 90, 16], [48, 46, 20], [96, 40, 21], [74, 66, 18], [104, 78, 13], [44, 76, 12], [70, 22, 14]]) canopy(c, q(x), q(y), q(r), x);
+      for (let n = 0; n < 40; n++) { const a = hh(n, 77) * 6.283, d = hh(n, 78) * q(56); R(c, q(74) + Math.cos(a) * d, q(56) + Math.sin(a) * d * .7, 3, 2, n % 2 ? '#fff0f8' : '#ffc0e0'); }
+      R(c, q(52), q(142), q(40), q(8), '#33305a'); R(c, q(52), q(142), q(40), 2, '#5c588a'); for (let n = 0; n < 12; n++) R(c, q(44) + hh(n, 31) * q(60), q(138) + hh(n, 32) * q(8), 3, 2, '#ffa6d6');
+      return { cv, ox: q(74), oy: q(146), glow: ['#ff86c4', 0, -q(84), q(90), .22], sway: 1.2 }; },
     pavilion() { const [cv, c] = mk(200, 150), cx = 100;
       for (const [x, y] of [[62, 100], [134, 100]]) { R(c, x, 62, 5, y - 62, '#2a1f44'); R(c, x, 62, 1, y - 62, '#5a4a86'); }                 // задні стовпи
       roof(c, cx, 18, 150, 44, '#4a2468', '#6a3690'); roof(c, cx, 2, 76, 20, '#5a2a7a', '#7a44a0');

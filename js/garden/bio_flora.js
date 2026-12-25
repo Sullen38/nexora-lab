@@ -77,8 +77,8 @@ NX.bioFlora = (() => {
       for (let y = 12; y < by; y++) { R(c, vx(y) - 1, y, 2, 1, '#3a8a3a'); R(c, vx(y) - 1, y, 1, 1, '#6ab860'); }
       const P = ['#124a26', '#1f7438', '#3aa850', '#86dc7a'];
       const cleaf = (x, y, s, d) => { line(c, vx(y), y, x, y, '#3a8a3a', 1);                                                    // кутастий лист із п'ятьма лопатями й жилками від черешка
-        blob(c, x, y + 3, Math.round(s * .66), P[1]);
-        for (const [a, l, w] of [[-1.57, 1, 1.25], [-.55, .92, 1.2], [-2.59, .92, 1.2], [.5, .8, 1.15], [2.64, .8, 1.15]]) { const ex = Math.cos(a), ey = Math.sin(a); for (let i = 0; i <= s * l; i++) { const hw = (1 - i / (s * l)) * s * .55 * w; for (let j = -hw; j <= hw; j++) R(c, x + ex * i - ey * j, y + 3 + ey * i + ex * j, 1.6, 1.6, P[1]); } }
+        blob(c, x, y + 3, Math.round(s * .8), P[1]);
+        for (const [a, l, w] of [[-1.57, .98, 1.7], [-.6, .93, 1.6], [-2.54, .93, 1.6], [.45, .86, 1.5], [2.69, .86, 1.5]]) { const ex = Math.cos(a), ey = Math.sin(a); for (let i = 0; i <= s * l; i++) { const hw = (1 - i / (s * l)) * s * .55 * w; for (let j = -hw; j <= hw; j++) R(c, x + ex * i - ey * j, y + 3 + ey * i + ex * j, 1.6, 1.6, P[1]); } }
         blob(c, x - Math.round(s * .22), y + 3 - Math.round(s * .25), Math.round(s * .42), P[2]); for (let i = 0; i < s * .7; i++) R(c, x + s * .3 + i * .4, y + 3 + s * .25 + i * .5, 2, 1, P[0]); R(c, x - 1, y + 3 + s * .55, 3, s * .35, OUT);
         for (const a of [-1.57, -.5, -2.64, .45, 2.7]) line(c, x, y + 3, x + Math.cos(a) * s * .8, y + 3 + Math.sin(a) * s * .8, P[3], 1); R(c, x - 1, y + 2, 2, 2, P[3]); };
       const tend = (x, y, d) => { for (let i = 0; i < 12; i++) { const a = i * .9, r = 5 - i * .35; R(c, x + d * (i * .9) + Math.cos(a) * r * .5, y - i * .4 + Math.sin(a) * r, 1, 1, '#8ee07a'); } };   // вусик — закручена спіраль, чіпляється за сітку
