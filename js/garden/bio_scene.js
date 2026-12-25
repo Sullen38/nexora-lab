@@ -16,12 +16,14 @@
  *   немає навмисно. ПЕРСОНАЖІ (garden/bio_actors.js) малюються за глибиною між високими предметами.
  * ЖИВЕ щокадру (лише у видимій частині): відблиски води, струмені й піна водоспадів, світло ліхтарів і неону, клімат
  *   секторів (напівтемрява й туман грибів, тепле світло сухої зони…), пелюстки сакури, сон брами, мерехтіння зір.
+ * ВХІД І ВИХІД: сакура-ліфт у кімнаті (garden/garden.js: enter) кличе open({ leave }); тап по сакурі на острові — Nexi йде
+ *   до неї, екран гасне, close() і leave() — у кімнаті ліфт піднімає його назад. Адреса з ?bio=1 відкриває сад одразу.
  * МІСТОК ДО КІМНАТИ: як у старого саду — поки сцена відкрита, кадр малює вона (NX.loop.frame), дотики йдуть сюди;
  *   файли ядра не змінено. Закрилась — усе як було.
  * ========================================================================== */
 NX.bioScene = (() => {
   const B = NX.bio, AR = NX.bioArt, AC = NX.bioActors, K = B.K, S = AR.S, TP = AR.TP, CW = 15, CR = 10, hh = AR.hh;
-  const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null, free: false }, nexi: null, mark: null };
+  const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null, free: false }, nexi: null, mark: null, fade: 0, out: 0, leave: null };
   const chunks = [], sprites = [], waterCells = [], falls = [];
   let warm = null;
 
@@ -88,7 +90,9 @@ NX.bioScene = (() => {
   function tap(sx, sy) {
     const n = G.nexi; if (!n) return; const b = btn();
     if (lost() && sx >= b[0] && sx <= b[0] + b[2] && sy >= b[1] && sy <= b[1] + b[3]) { G.cam.free = false; const lv = levels(); look(n.x, n.y - 26, Math.max(G.cam.k, lv[1] * .8)); return; }
-    const [x, y] = toWorld(sx, sy), q = B.nearest(x / B.T, y / B.T, 3.5); if (!q) return;
+    const [x, y] = toWorld(sx, sy);
+    if (G.leave && !G.out && Math.abs(x - 30 * B.T) < 34 && y > 33.7 * B.T - 72 && y < 33.7 * B.T + 4) { n.auto = false; const go = () => { G.out = .001; }; if (!n.goTo((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)) go(); else n.arrive = () => { n.arrive = null; go(); }; return; }   // тап по сакурі на острові — Nexi йде до ліфта й повертається в кімнату
+    const q = B.nearest(x / B.T, y / B.T, 3.5); if (!q) return;
     n.auto = false; n.arrive = null; if (n.goTo(q[0] * B.T, q[1] * B.T)) { G.mark = { x: q[0] * B.T, y: q[1] * B.T, t: NX.time }; if (G.cam.k >= levels()[1] * .7) G.cam.free = false; }
   }
   /** Два тапи: по сектору — зблизька до нього (весь сектор у кадрі); уже зблизька — назад до прогулянки. */
@@ -124,6 +128,7 @@ NX.bioScene = (() => {
     bees(c, t, vx0, vy0, vx1, vy1);
     light(c, t, vx0, vy0, vx1, vy1);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    if (G.fade > 0 || G.out > 0) { if (G.out > 0) G.out += dt / .7; else G.fade = Math.max(0, G.fade - dt / .8); c.globalAlpha = Math.min(1, G.out > 0 ? G.out : G.fade); c.fillStyle = '#05041a'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; if (G.out >= 1) { const f = G.leave; close(); if (f) f(); requestAnimationFrame(() => Lp.frame()); return; } }   // плавний вхід і вихід
     if (lost()) { const b = btn().map(v => Math.round(v * dpr)), f = G.nexi.face(); c.fillStyle = '#0a0920'; c.fillRect(b[0] - 3 * dpr, b[1] - 3 * dpr, b[2] + 6 * dpr, b[3] + 6 * dpr); c.fillStyle = '#3be8ff'; c.fillRect(b[0] - dpr, b[1] - dpr, b[2] + 2 * dpr, b[3] + 2 * dpr); c.fillStyle = '#120f2c'; c.fillRect(b[0] + dpr, b[1] + dpr, b[2] - 2 * dpr, b[3] - 2 * dpr);
       if (f.width) c.drawImage(f, 6, 4, 36, 30, b[0] + 4 * dpr, b[1] + 6 * dpr, b[2] - 8 * dpr, (b[2] - 8 * dpr) * 30 / 36); }                  // кнопка «до Nexi»: його портрет
     requestAnimationFrame(() => Lp.frame());
@@ -176,13 +181,13 @@ NX.bioScene = (() => {
     for (const [ev, fn] of [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp]]) addEventListener(ev, fn, true);
   }
   /** Відкрити Біосферу (поки що — попередній перегляд етапу A). */
-  function open() {
-    bridge(); ensure(); G.on = true;
+  function open(o) {
+    bridge(); ensure(); G.on = true; G.leave = (o && o.leave) || null; G.fade = 1; G.out = 0; G.cam.to = null;
     hidden = [...document.body.children].filter(el => el !== L().canvas && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE').map(el => [el, el.style.visibility]); hidden.forEach(([el]) => { el.style.visibility = 'hidden'; });   // інтерфейс кімнати тут зайвий
     AC.clear(); G.nexi = AC.add(AC.nexi((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)); G.cam.free = false;
     look(G.nexi.x, G.nexi.y - 40, 1, true);
   }
-  function close() { G.on = false; if (hidden) hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden = null; }
+  function close() { G.on = false; G.out = 0; pts.clear(); drag = pinch = null; if (hidden) hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden = null; }
   // перегляд: #bio або ?bio=1 (знак питання переживає вхід у Vercel і пересилання посилання, решітка — не завжди)
   if (/(^|[#&-])bio\b/.test(location.hash) || /[?&]bio\b/.test(location.search)) { const wait = () => (NX.boot && NX.boot.done ? open() : setTimeout(wait, 120)); addEventListener('load', wait); }
   return Object.assign(G, { open, close, look, focus, tap, levels, sectorAt, sectorBox, toWorld, doubleTap });

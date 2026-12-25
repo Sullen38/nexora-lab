@@ -8,6 +8,9 @@
  * Одиниці й масштаб ті самі, що в кімнаті, тому Nexi тут справжній: та сама черга дій, ранець, бабли, частинки, камера.
  * Поки сад відкритий, кімната стоїть на паузі (її не видно й не рахуємо — швидкодія).
  *
+ * З 25.12 (слово власника: «оновлюємо і одразу дивимося на основному… старий уже не має значення») сакура-ліфт везе в
+ * БІОСФЕРУ — новий сад (garden/bio_*.js): enter() одразу відкриває NX.bioScene, назад — lift.back(). Стара сцена нижче не
+ * відкривається; її файли (park.js, plants.js, sec_*.js, catalog.js) приберемо окремим кроком.
  * ВХІД: сценарій `sakura` (garden/sakura_lift.js) опускає острівець у шахту й кличе NX.garden.enter(lift). Тут острівець
  * із сакурою й Nexi спускається з неба в промені на кам'яну плиту стежки, Nexi зістрибує (сальто — lift.jump) і береться
  * до роботи. ВИХІД: тап по острівцю (сценарій gUp) — Nexi застрибує (lift.plan), острівець іде вгору, далі lift.back().
@@ -83,6 +86,7 @@ NX.garden = (() => {
     Lf.drop = -up * rise() / Lf.D; G.beam = up > 0 ? 1 : 0; n.y = n.gy = Lf.stand()[1] - up * rise();
   }
   function enter(Lf) {
+    if (NX.bioScene) { NX.bioScene.open({ leave: () => Lf.back() }); return; }                                    // з 25.12 ліфт везе в БІОСФЕРУ (garden/bio_*.js); стара сцена нижче лишилась про запас
     bridge(); while (!warmed) warmStep(50);
     const n = NX.nexi, st = Lf.stand(); camRoom = [NX.cam.x, NX.cam.z, NX.cam.top]; bounds(true); G.on = true; G.fade = 1; G.idle = 0; G.after = null; NX.input.hover = null; NX.loop.canvas.style.cursor = 'default';
     n.task = null; n.loc = 'lift'; Lf.aboard = true; Lf.bob = Lf.bobV = 0; n.x = st[0]; n.dy = st[1]; n.alpha = 1; n.zoom = 1; ride(0, 1); view();
