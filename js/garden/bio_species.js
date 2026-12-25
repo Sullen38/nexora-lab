@@ -54,7 +54,7 @@ NX.bioSpecies = (() => {
     S('tomato', 'fruitveg', 'Solanum lycopersicum', 'Solanaceae', 'and', 'annual', 'buzz', 'seed', 'string'),
     S('cucumber', 'fruitveg', 'Cucumis sativus', 'Cucurbitaceae', 'sa', 'annual', 'bee', 'seed', 'trellis'),
     S('pepper', 'fruitveg', 'Capsicum annuum', 'Solanaceae', 'mes', 'annual', 'self', 'seed', 'stake'),
-    S('chili', 'fruitveg', 'Capsicum frutescens', 'Solanaceae', 'mes', 'perennial', 'self', 'seed', 'stake'),
+    S('chili', 'fruitveg', 'Capsicum chinense', 'Solanaceae', 'amz', 'perennial', 'self', 'seed', 'stake'),   // окремий вид від солодкого перцю (C. annuum); плоди-ліхтарики звисають
     S('eggplant', 'fruitveg', 'Solanum melongena', 'Solanaceae', 'sa', 'annual', 'buzz', 'seed', 'stake'),
     S('melon', 'fruitveg', 'Cucumis melo', 'Cucurbitaceae', 'af', 'annual', 'bee', 'seed', 'ground'),
     // 6 · сад і ягідник

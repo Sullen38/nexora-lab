@@ -35,6 +35,7 @@ NX.bioScene = (() => {
     }
     for (const th of B.things) if (th.type !== 'door') sprites.push({ th, x: th.c * TP, y: th.r * TP });
     for (const b of B.beds) sprites.push({ th: { type: 'plaque', bed: b.id }, x: (b.x + b.rx * .78) * TP, y: (b.y + b.ry * .72) * TP + 16 });
+    for (const b of B.beds) if (NX.bioFlora.has(b.id)) sprites.push({ th: { type: 'flora', id: b.id }, x: b.x * TP, y: (b.y + b.ry * .5) * TP, ph: b.x * 7 });   // рослина стоїть у своєму ложі
     for (const d of B.domes) { sprites.push({ th: { type: 'dome-back', d }, x: d.cx * TP, y: (d.cy - d.ry) * TP }); sprites.push({ th: { type: 'dome-front', d }, x: d.cx * TP, y: (d.cy + d.ry) * TP + 6 }); }
     sprites.sort((a, b) => a.y - b.y);
     for (let r = 0; r < B.ROWS; r++) for (let c = 0; c < B.COLS; c++) { const k = B.at(c, r);
@@ -120,6 +121,7 @@ NX.bioScene = (() => {
     for (const sp of sprites) { while (ai < acts.length && acts[ai].y * S <= sp.y) acts[ai++].draw(c, t);                                    // персонажі — за глибиною між предметами
       if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (im) c.drawImage(im.cv, Math.round(sp.x - im.ox), Math.round(sp.y - im.oy)); }
     while (ai < acts.length) acts[ai++].draw(c, t);
+    bees(c, t, vx0, vy0, vx1, vy1);
     light(c, t, vx0, vy0, vx1, vy1);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     if (lost()) { const b = btn().map(v => Math.round(v * dpr)), f = G.nexi.face(); c.fillStyle = '#0a0920'; c.fillRect(b[0] - 3 * dpr, b[1] - 3 * dpr, b[2] + 6 * dpr, b[3] + 6 * dpr); c.fillStyle = '#3be8ff'; c.fillRect(b[0] - dpr, b[1] - dpr, b[2] + 2 * dpr, b[3] + 2 * dpr); c.fillStyle = '#120f2c'; c.fillRect(b[0] + dpr, b[1] + dpr, b[2] - 2 * dpr, b[3] - 2 * dpr);
@@ -139,6 +141,14 @@ NX.bioScene = (() => {
       c.fillStyle = '#eafaff'; for (let n = 0; n < 4; n++) { const ph = t * 5 + n * 1.7 + col; c.globalAlpha = .55 + .3 * Math.sin(ph); c.fillRect(x + n * 8 + Math.sin(ph) * 2, y0 + hgt - 3 + Math.cos(ph * 1.3) * 2, 6, 4); }
       c.globalAlpha = .2; c.fillRect(x - 2, y0 + hgt + 2 + Math.sin(t * 3 + col) * 2, TP + 4, 3); }
     c.globalAlpha = 1;
+  }
+  /** Запилювачі біля квіток: джмелі (томат, перець, баклажан — запилення вібрацією) і бджоли — кружляють, сідають, летять далі. */
+  function bees(c, t, vx0, vy0, vx1, vy1) {
+    for (const sp of sprites) { if (sp.th.type !== 'flora' || sp.x < vx0 - 80 || sp.x > vx1 + 80 || sp.y < vy0 - 20 || sp.y > vy1 + 200) continue; const im = AR.sprite(sp.th); if (!im || !im.bees || !im.bees.length) continue;
+      for (let n = 0; n < 2; n++) { const ph = t * .22 + sp.ph + n * .5, k = Math.floor(ph), u = ph - k, f0 = im.bees[(k + n * 2) % im.bees.length], f1 = im.bees[(k + 1 + n * 2) % im.bees.length], mv = Math.min(1, u * 2.2), e = mv * mv * (3 - 2 * mv);
+        const sit = u > .55, x = sp.x - im.ox + f0[0] + (f1[0] - f0[0]) * e + (sit ? 0 : Math.sin(t * 9 + n) * 3), y = sp.y - im.oy + f0[1] + (f1[1] - f0[1]) * e - 5 + (sit ? 2 + (im.bee === 'bumble' ? Math.sin(t * 60) * .6 : 0) : Math.cos(t * 7 + n * 2) * 3), big = im.bee === 'bumble';
+        c.fillStyle = '#1a1420'; c.fillRect(Math.round(x) - 2, Math.round(y) - 1, big ? 6 : 5, big ? 4 : 3); c.fillStyle = '#ffd23a'; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 1, big ? 4 : 3); c.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, big ? 4 : 3); if (big) { c.fillStyle = '#f4f4f4'; c.fillRect(Math.round(x) + 3, Math.round(y), 1, 2); }
+        if (!sit || Math.sin(t * 40) > 0) { c.globalAlpha = .7; c.fillStyle = '#dff4ff'; c.fillRect(Math.round(x) - 1, Math.round(y) - 3, 3, 2); c.globalAlpha = 1; } } }
   }
   /** Світло й клімат: напівтемрява та туман секторів, ліхтарі, неон вивісок, сон брами, пелюстки. */
   function light(c, t, vx0, vy0, vx1, vy1) {

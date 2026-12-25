@@ -308,6 +308,7 @@ NX.bioArt = (() => {
   function sprite(th) {
     if (th.type === 'sign') return sign(th);
     if (th.type === 'door') return null;
+    if (th.type === 'flora') return NX.bioFlora.sprite(th.id);
     const key = th.type + (th.warm ? 'w' : '') + (th.d ? ':' + th.d.sec : '') + (th.v != null ? ':' + Math.floor(th.v * 12) : ''); return cache[key] || (cache[key] = DRAW[th.type] ? DRAW[th.type](th) : null);
   }
   const glows = {};
