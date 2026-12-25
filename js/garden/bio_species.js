@@ -1,0 +1,77 @@
+/* ============================================================================
+ * garden/bio_species.js — БІОСФЕРА: КОЛЕКЦІЯ, 42 УРЯТОВАНІ ЇСТІВНІ ВИДИ (NX.bioSpecies) — файл даних
+ * ----------------------------------------------------------------------------
+ * Власник (25.12): рівно 42 види, по 1–3 рослини на вид, кожен — зі своїм місцем і табличкою; «це має вразити навіть
+ * найпедантичнішого ботаніка». Тому про кожен вид тут записано те, з чого потім будуються табличка, малюнок і догляд:
+ *   id, sec       — вид і його сектор (назви 4 мовами — js/i18n/*.js, garden.crop.<id>);
+ *   latin, family — латина й родина (одні на всі мови); king: 'fungi' — гриби, окреме царство, не рослини;
+ *   origin        — центр походження (код; назви центрів — пізніше, разом із картками);
+ *   life          — життєвий цикл: annual однорічний (пересівається: поруч дорослий і сіянець), biennial дворічний
+ *                   (цвіте на другий рік — один зразок лишають на насіння), perennial багаторічний, fungus гриб;
+ *   poll          — запилення: self сам, wind вітер (вентилятори), bee бджоли, buzz джмелі (вібрація), cross — потрібен
+ *                   другий сорт поруч, dioecious — окремі чоловіча й жіноча рослини, midge — мікродрони замість мошок,
+ *                   none — не запилюється (гриби; банан без насіння);
+ *   keep          — як вид зберігається: seed насіння в холодному сховищі, vitro живцями / бульбами в пробірках
+ *                   (насінням сорт не передається), live лише живими рослинами (насіння не терпить висушування), spawn
+ *                   культура міцелію;
+ *   chill         — потрібна зимова прохолода (сектор проводить власну «зиму»);
+ *   bed           — яке ложе: звичайна грядка або особливе (compost, straw, logs, paddy, gravel, acid, trellis, arch…).
+ * Факти для карток (етап C–E) перед записом у словники звіряються з джерелами; тут — лише основа.
+ * ========================================================================== */
+NX.bioSpecies = (() => {
+  const S = (id, sec, latin, family, origin, life, poll, keep, bed, x) => Object.assign({ id, sec, latin, family, origin, life, poll, keep, bed }, x);
+  const LIST = [
+    // 1 · гриби
+    S('champignon', 'mush', 'Agaricus bisporus', 'Agaricaceae', 'eu', 'fungus', 'none', 'spawn', 'compost', { king: 'fungi' }),
+    S('oyster', 'mush', 'Pleurotus ostreatus', 'Pleurotaceae', 'eu', 'fungus', 'none', 'spawn', 'straw', { king: 'fungi' }),
+    S('shiitake', 'mush', 'Lentinula edodes', 'Omphalotaceae', 'ea', 'fungus', 'none', 'spawn', 'logs', { king: 'fungi' }),
+    // 2 · коренеплоди й цибулини
+    S('carrot', 'roots', 'Daucus carota', 'Apiaceae', 'ca', 'biennial', 'bee', 'seed', 'soil'),
+    S('beet', 'roots', 'Beta vulgaris', 'Amaranthaceae', 'med', 'biennial', 'wind', 'seed', 'soil'),
+    S('radish', 'roots', 'Raphanus sativus', 'Brassicaceae', 'med', 'annual', 'bee', 'seed', 'soil'),
+    S('potato', 'roots', 'Solanum tuberosum', 'Solanaceae', 'and', 'perennial', 'buzz', 'vitro', 'ridge'),
+    S('onion', 'roots', 'Allium cepa', 'Amaryllidaceae', 'ca', 'biennial', 'bee', 'seed', 'soil'),
+    S('garlic', 'roots', 'Allium sativum', 'Amaryllidaceae', 'ca', 'perennial', 'none', 'vitro', 'soil', { chill: true }),
+    // 3 · зернові й насіння
+    S('wheat', 'grain', 'Triticum aestivum', 'Poaceae', 'fc', 'annual', 'self', 'seed', 'dry'),
+    S('barley', 'grain', 'Hordeum vulgare', 'Poaceae', 'fc', 'annual', 'self', 'seed', 'dry'),
+    S('buckwheat', 'grain', 'Fagopyrum esculentum', 'Polygonaceae', 'ea', 'annual', 'bee', 'seed', 'dry'),
+    S('maize', 'grain', 'Zea mays', 'Poaceae', 'mes', 'annual', 'wind', 'seed', 'dry'),
+    S('pea', 'grain', 'Pisum sativum', 'Fabaceae', 'fc', 'annual', 'self', 'seed', 'trellis'),
+    S('sunflower', 'grain', 'Helianthus annuus', 'Asteraceae', 'na', 'annual', 'bee', 'seed', 'dry'),
+    S('rice', 'grain', 'Oryza sativa', 'Poaceae', 'ea', 'annual', 'self', 'seed', 'paddy'),
+    // 4 · зелень і трави
+    S('lettuce', 'greens', 'Lactuca sativa', 'Asteraceae', 'med', 'annual', 'self', 'seed', 'soil'),
+    S('spinach', 'greens', 'Spinacia oleracea', 'Amaranthaceae', 'ca', 'annual', 'wind', 'seed', 'soil'),
+    S('kale', 'greens', 'Brassica oleracea var. sabellica', 'Brassicaceae', 'med', 'biennial', 'bee', 'seed', 'soil'),
+    S('arugula', 'greens', 'Eruca vesicaria', 'Brassicaceae', 'med', 'annual', 'bee', 'seed', 'soil'),
+    S('basil', 'greens', 'Ocimum basilicum', 'Lamiaceae', 'sa', 'annual', 'bee', 'seed', 'soil'),
+    S('mint', 'greens', 'Mentha spicata', 'Lamiaceae', 'med', 'perennial', 'bee', 'vitro', 'pot'),
+    S('dill', 'greens', 'Anethum graveolens', 'Apiaceae', 'med', 'annual', 'bee', 'seed', 'soil'),
+    S('parsley', 'greens', 'Petroselinum crispum', 'Apiaceae', 'med', 'biennial', 'bee', 'seed', 'soil'),
+    S('lavender', 'greens', 'Lavandula angustifolia', 'Lamiaceae', 'med', 'perennial', 'bee', 'seed', 'gravel'),
+    // 5 · плодові овочі
+    S('tomato', 'fruitveg', 'Solanum lycopersicum', 'Solanaceae', 'and', 'annual', 'buzz', 'seed', 'string'),
+    S('cucumber', 'fruitveg', 'Cucumis sativus', 'Cucurbitaceae', 'sa', 'annual', 'bee', 'seed', 'trellis'),
+    S('pepper', 'fruitveg', 'Capsicum annuum', 'Solanaceae', 'mes', 'annual', 'self', 'seed', 'stake'),
+    S('chili', 'fruitveg', 'Capsicum frutescens', 'Solanaceae', 'mes', 'perennial', 'self', 'seed', 'stake'),
+    S('eggplant', 'fruitveg', 'Solanum melongena', 'Solanaceae', 'sa', 'annual', 'buzz', 'seed', 'stake'),
+    S('melon', 'fruitveg', 'Cucumis melo', 'Cucurbitaceae', 'af', 'annual', 'bee', 'seed', 'ground'),
+    // 6 · сад і ягідник
+    S('apple', 'orchard', 'Malus domestica', 'Rosaceae', 'ca', 'perennial', 'cross', 'vitro', 'tree', { chill: true }),
+    S('pear', 'orchard', 'Pyrus communis', 'Rosaceae', 'eu', 'perennial', 'cross', 'vitro', 'tree', { chill: true }),
+    S('grape', 'orchard', 'Vitis vinifera', 'Vitaceae', 'fc', 'perennial', 'self', 'vitro', 'arch', { chill: true }),
+    S('strawberry', 'orchard', 'Fragaria × ananassa', 'Rosaceae', 'eu', 'perennial', 'bee', 'vitro', 'soil', { chill: true }),
+    S('blueberry', 'orchard', 'Vaccinium corymbosum', 'Ericaceae', 'na', 'perennial', 'cross', 'vitro', 'acid', { chill: true }),
+    // 7 · сухий клімат
+    S('date', 'dry', 'Phoenix dactylifera', 'Arecaceae', 'fc', 'perennial', 'dioecious', 'vitro', 'sand'),
+    S('fig', 'dry', 'Ficus carica', 'Moraceae', 'med', 'perennial', 'none', 'vitro', 'sand'),
+    S('pomegranate', 'dry', 'Punica granatum', 'Lythraceae', 'ca', 'perennial', 'bee', 'vitro', 'sand'),
+    // 8 · тропіки
+    S('banana', 'tropic', 'Musa acuminata', 'Musaceae', 'sea', 'perennial', 'none', 'vitro', 'humus'),
+    S('cacao', 'tropic', 'Theobroma cacao', 'Malvaceae', 'amz', 'perennial', 'midge', 'live', 'humus'),
+    S('coffee', 'tropic', 'Coffea arabica', 'Rubiaceae', 'af', 'perennial', 'self', 'live', 'humus'),
+  ];
+  LIST.forEach((s, n) => { s.no = n + 1; });
+  return { LIST, get: id => LIST.find(s => s.id === id), of: sec => LIST.filter(s => s.sec === sec) };
+})();
