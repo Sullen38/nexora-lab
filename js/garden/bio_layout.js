@@ -73,12 +73,12 @@
   }
   B.addModule(sector(1, 3, false, [['champignon', 'i', 1.15, 'compost'], ['oyster', 'i', 1.15, 'straw'], ['shiitake', 'i', 1.15, 'logs']], '#b48cff'));
   B.addModule(sector(2, 3, true, [['carrot', 'i', 1.05, 'earth'], ['beet', 'i', 1.05, 'earth'], ['radish', 'i', 1.05, 'earth'], ['onion', 'i', 1.05, 'earth'], ['potato', -55, 1.2, 'ridge'], ['garlic', -118, 1.05, 'earth']]));
-  B.addModule(sector(3, 2, false, [['wheat', 'i', 1.05, 'dry'], ['barley', 'i', 1.05, 'dry'], ['buckwheat', 'i', 1.05, 'dry'], ['pea', 'i', 1.05, 'dry'], ['maize', -118, 1.1, 'dry'], ['sunflower', -55, 1.15, 'dry'], ['rice', 52, 1.35, 'paddy']]));
+  B.addModule(sector(3, 2, false, [['wheat', 'i', 1.1, 'dry'], ['buckwheat', 'i', 1.1, 'dry'], ['barley', 'i', 1.1, 'dry'], ['maize', -118, 1.1, 'dry'], ['sunflower', -55, 1.15, 'dry'], ['pea', -90, 1.05, 'dry'], ['rice', 52, 1.35, 'paddy']]));
   B.addModule(sector(4, 2, true, [['lettuce', 'i', .9, 'lush'], ['spinach', 'i', .9, 'lush'], ['kale', 'i', .9, 'lush'], ['arugula', 'i', .9, 'lush'], ['parsley', 'i', .9, 'lush'], ['basil', 'i', .9, 'lush'], ['mint', -118, 1.05, 'lush'], ['dill', -55, 1.05, 'lush'], ['lavender', 52, 1.15, 'gravel']]));
   B.addModule(sector(5, 1, false, [['pepper', 'i', 1.1, 'coco'], ['eggplant', 'i', 1.1, 'coco'], ['chili', 'i', 1.1, 'coco'], ['tomato', -118, 1.05, 'coco'], ['cucumber', -55, 1.1, 'coco'], ['melon', 52, 1.35, 'warm']]));   // високі (томат на шнурі, огірок на сітці) — позаду кільця, кущі — в серцевині: ніхто нікого не затуляє
   B.addModule(sector(6, 1, true, [['apple', 'i', 1.6, 'grass'], ['pear', 'i', 1.6, 'grass'], ['grape', -118, 1.1, 'grass'], ['strawberry', -55, 1.1, 'mulch'], ['blueberry', 52, 1.2, 'acid']]));
   B.addModule(sector(7, 0, false, [['fig', 'i', 1.3, 'sand'], ['date', 'i', 1.3, 'sand'], ['pomegranate', 'i', 1.3, 'sand']], '#ffc94d'));
-  B.addModule(sector(8, 0, true, [['banana', 'i', 1.3, 'humus'], ['cacao', 'i', 1.3, 'humus'], ['coffee', 'i', 1.3, 'humus']], '#7aff9a'));
+  B.addModule(sector(8, 0, true, [['cacao', 'i', 1.3, 'humus'], ['banana', 'i', 1.3, 'humus'], ['coffee', 'i', 1.3, 'humus']], '#7aff9a'));
 
   // ---------- серце світу: острів, брама, вузли систем ----------
   B.addModule({ id: 'core', build() {
@@ -115,9 +115,9 @@
         if (open && (calm ? v < .1 : v < .06)) B.thing(calm ? 'lotus' : 'wrock', c + .2 + v2 * .6, r + .4 + v2 * .4, { v: v2 }); continue; }
       if (k !== K.GROUND) continue;
       const grove = sin(c * .37 + 1.3) * sin(r * .29 + .7) + sin(c * .13 + r * .17) * .6 + (c < 3 || c > 56 ? .7 : 0) + (near(c, r, 1, (a, b) => B.at(a, b) === K.CLIFF && b < r) ? .35 : 0);   // де густіше: гаї, краї світу, підніжжя стін
-      const blocked = (() => { for (let b = 1; b <= 4; b++) for (let a = -1; a <= 1; a++) { const q = B.at(c + a, r - b); if (q === K.PATH || q === K.PLAZA || q === K.STAIRS || q === K.BRIDGE || q === K.BED || q === K.PAD) return true; } return false; })();   // високе не ставимо перед стежкою й ложем — не затуляти
+      const blocked = (() => { for (let b = 1; b <= 6; b++) for (let a = -2; a <= 2; a++) { const q = B.at(c + a, r - b); if (q === K.PATH || q === K.PLAZA || q === K.STAIRS || q === K.BRIDGE || q === K.BED || q === K.PAD) return true; } return false; })();   // високе не ставимо перед стежкою й ложем — не затуляти
       const tight = near(c, r, 1, (a, b) => B.walkable(a, b) || B.at(a, b) === K.BED);
-      if (!blocked && !tight && grove > .2 && v < .5) B.thing(v2 < .1 ? 'sakura-s' : v2 < .3 && (c < 4 || c > 55) ? 'bamboo' : v2 < .62 ? 'tree' : 'pine', c + .5, r + .9, { v: v2 });
+      if (!blocked && !tight && grove > .2 && v < .3) B.thing(v2 < .1 ? 'sakura-s' : v2 < .3 && (c < 4 || c > 55) ? 'bamboo' : v2 < .62 ? 'tree' : 'pine', c + .5, r + .9, { v: v2 });
       else if (!tight && v < .26) B.thing(v2 < .4 ? 'bush' : v2 < .62 ? 'fern' : v2 < .8 ? 'rock' : 'flowers', c + .5, r + .9, { v: v2 });
       else if (tight && v < .24 && !B.walkable(c, r + 1)) B.thing(v2 < .5 ? 'flowers' : 'fern', c + .5, r + .9, { v: v2 });
     }

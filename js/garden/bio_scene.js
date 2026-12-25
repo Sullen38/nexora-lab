@@ -123,7 +123,10 @@ NX.bioScene = (() => {
     if (G.mark) { const m = G.mark, q = (t - m.t) % 1.2 / 1.2, n = G.nexi; if (!n || !n.moving || n.auto) G.mark = null; else { c.globalAlpha = .9 * (1 - q); c.fillStyle = '#3be8ff'; const r = 6 + q * 14, X = m.x * S, Y = m.y * S; c.fillRect(X - r, Y - 1, r * 2, 2); c.fillRect(X - 1, Y - r * .5, 2, r); c.globalAlpha = 1; c.fillStyle = '#c8f8ff'; c.fillRect(X - 3, Y - 2, 6, 4); } }   // куди йде Nexi
     const acts = AC.list.slice().sort((a, b) => a.y - b.y); let ai = 0;
     for (const sp of sprites) { while (ai < acts.length && acts[ai].y * S <= sp.y) acts[ai++].draw(c, t);                                    // персонажі — за глибиною між предметами
-      if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (im) c.drawImage(im.cv, Math.round(sp.x - im.ox), Math.round(sp.y - im.oy)); }
+      if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (!im) continue; const X = Math.round(sp.x - im.ox), Y = Math.round(sp.y - im.oy);
+      if (!im.sway || s < .45) { c.drawImage(im.cv, X, Y); continue; }                                                                    // здалеку гойдання не видно — малюємо цілим
+      const w = im.cv.width, ph = sp.x * .05 + sp.y * .03, a1 = Math.sin(t * 1.3 + ph) * im.sway, a2 = Math.sin(t * 2.9 + ph * 1.7) * im.sway * .35;
+      for (let y0 = 0; y0 < im.cv.height; y0 += 12) { const bh = Math.min(12, im.cv.height - y0), h = Math.max(0, (im.oy - y0 - bh / 2) / im.oy); c.drawImage(im.cv, 0, y0, w, bh, X + Math.round((a1 + a2) * h * h), Y + y0, w, bh); } }   // рослина гойдається смугами: низ стоїть, верхівка ходить
     while (ai < acts.length) acts[ai++].draw(c, t);
     bees(c, t, vx0, vy0, vx1, vy1);
     light(c, t, vx0, vy0, vx1, vy1);

@@ -295,7 +295,7 @@ NX.bioArt = (() => {
       roof(c, cx, yc - Hd - 22, 54, 16, '#4a2468', '#6a3690'); R(c, cx - 6, yc - Hd - 6, 12, 8, '#2a2748'); }
     return front ? { cv, ox: cx, oy: yc + ry + 6, glow: [col, 0, -Hd * .5 - ry, rx * 1.1, .16] } : { cv, ox: cx, oy: yc - ry };
   }
-  const cache = {};
+  const cache = {}, BIG = { tree: 2, pine: 1.4, 'sakura-s': 2, bamboo: 2.4 };
   /** Вивіска сектора: номер і назва мовою сайту (тексти — js/i18n, garden.bio.sec.<id>); перемальовується при зміні мови. */
   function sign(th) {
     const s = B.sector(th.sec), txt = s.n + ' · ' + String(NX.t('garden.bio.sec.' + s.id)).toUpperCase(), key = 'sign:' + th.sec + ':' + NX.i18n.lang; if (cache[key]) return cache[key];
@@ -309,6 +309,7 @@ NX.bioArt = (() => {
     if (th.type === 'sign') return sign(th);
     if (th.type === 'door') return null;
     if (th.type === 'flora') return NX.bioFlora.sprite(th.id);
+    if (BIG[th.type]) { const key = th.type + ':' + Math.floor(th.v * 12); if (cache[key]) return cache[key]; const q = DRAW[th.type](th), [cv, c] = mk(q.cv.width * 2, q.cv.height * 2); c.drawImage(q.cv, 0, 0, cv.width, cv.height); return (cache[key] = { cv, ox: q.ox * 2, oy: q.oy * 2, sway: BIG[th.type] }); }   // дерева-фон — удвічі більші: вони мають бути вищі за Nexi
     const key = th.type + (th.warm ? 'w' : '') + (th.d ? ':' + th.d.sec : '') + (th.v != null ? ':' + Math.floor(th.v * 12) : ''); return cache[key] || (cache[key] = DRAW[th.type] ? DRAW[th.type](th) : null);
   }
   const glows = {};
