@@ -25,6 +25,8 @@ let walk = 0, thin = 0, cnt = 0; for (let r = 0; r < B.ROWS; r++) for (let c = 0
 // два шляхи: без будь-яких одних сходів чи одного мосту все лишається досяжним
 const groups = {}; for (let r = 0; r < B.ROWS; r++) for (let c = 0; c < B.COLS; c++) { const k = B.at(c, r); if (k === K.STAIRS || k === K.BRIDGE) { const key = (k === K.STAIRS ? 'сходи ' + B.stairs[B.tagAt(c, r) - 1].id : 'міст ' + B.strokes[B.tagAt(c, r) - 1].id); (groups[key] = groups[key] || []).push([c, r, k]); } }
 for (const [name, cells] of Object.entries(groups)) { cells.forEach(([c, r]) => { B.kind[B.idx(c, r)] = K.CLIFF; }); check('без «' + name + '»'); cells.forEach(([c, r, k]) => { B.kind[B.idx(c, r)] = k; }); }
+// хода: від острова є шлях до кожного експоната, і від брами гостей теж
+let rl = 0; for (const b of B.beds) { if (!b.stop) continue; const p = B.route(B.entry[0], B.entry[1], b.stop[0] + .5, b.stop[1] + .5), q = B.route(B.guestEntry[0], B.guestEntry[1], b.stop[0] + .5, b.stop[1] + .5); if (!p) bad.push('немає шляху від острова до ' + b.id); if (!q) bad.push('немає шляху від брами до ' + b.id); if (p) rl += p.length; }
 console.log(`світ ${B.COLS}×${B.ROWS} клітинок (${B.W}×${B.H} од.), модулів ${B.modules.length}, стежок-кривих ${B.strokes.length}, сходів ${B.stairs.length}, прохідних клітинок ${walk} (досяжних персонажу завширшки 2 клітинки: ${cnt}; вузьких крайових: ${thin}), експонатів ${B.beds.length}, видів ${SP.LIST.length}, місць зупинки ${B.stops.length}, причалів ${B.docks.length}, вузлів систем ${B.nodes.length}, предметів ${B.things.length}`);
 console.log(bad.length ? 'BIOSPHERE FAIL\n - ' + bad.join('\n - ') : 'BIOSPHERE OK');
 process.exit(bad.length ? 1 : 0);

@@ -1,8 +1,8 @@
 /* ============================================================================
  * garden/bio_scene.js — БІОСФЕРА: СЦЕНА (NX.bioScene) — растри світу шматками, камера з трьома відстанями, дотики, живе
  * ----------------------------------------------------------------------------
- * ЕТАП A (основа світу, власник 25.12 «починай»): рельєф, струмок, стежки, мости, острів, межі секторів, Брама гостей,
- * космос за куполом. Nexi сюди ще не ходить (етап B), рослин ще немає (етап C). Старий сад (garden/garden.js) працює,
+ * ЕТАПИ A–B (власник 25.12 «починай», «продовжити»): рельєф, струмок, стежки, мости, острів, сектори, Брама гостей,
+ * космос за куполом; Nexi ходить світом. Рослин ще немає (етап C). Старий сад (garden/garden.js) працює,
  * як працював: Біосфера поки відкривається лише окремо — адресою з #bio (попередній перегляд у гілці) або
  * NX.bioScene.open(). Тільки телефон і планшет (власник 25.12): керування — лише дотик.
  *
@@ -11,16 +11,17 @@
  *   відсортовані за глибиною: на етапі B між ними стане Nexi.
  * КАМЕРА (cam.x, cam.y — центр кадру в одиницях світу; cam.k — пікселів на одиницю): три відстані —
  *   0 «огляд» (уся Біосфера), 1 «прогулянка» (масштаб кімнати, Nexi великий), 2 «зблизька» (сектор на весь екран).
- * ДОТИКИ: перетягування — рух камери; щипок — наближення; ДВА ТАПИ по сектору — зблизька до нього, ще два тапи — назад.
- *   Один тап — хода Nexi (етап B; зараз нічого не робить). Миші й наведення немає навмисно.
+ * ДОТИКИ: ОДИН ТАП — Nexi йде туди стежками (рушає одразу, камера їде за ним); перетягування — рух камери (тоді з'являється
+ *   кнопка «до Nexi»); щипок — наближення; ДВА ТАПИ по сектору — зблизька до нього, ще два тапи — назад. Миші й наведення
+ *   немає навмисно. ПЕРСОНАЖІ (garden/bio_actors.js) малюються за глибиною між високими предметами.
  * ЖИВЕ щокадру (лише у видимій частині): відблиски води, струмені й піна водоспадів, світло ліхтарів і неону, клімат
  *   секторів (напівтемрява й туман грибів, тепле світло сухої зони…), пелюстки сакури, сон брами, мерехтіння зір.
  * МІСТОК ДО КІМНАТИ: як у старого саду — поки сцена відкрита, кадр малює вона (NX.loop.frame), дотики йдуть сюди;
  *   файли ядра не змінено. Закрилась — усе як було.
  * ========================================================================== */
 NX.bioScene = (() => {
-  const B = NX.bio, AR = NX.bioArt, K = B.K, S = AR.S, TP = AR.TP, CW = 15, CR = 10, hh = AR.hh;
-  const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null } };
+  const B = NX.bio, AR = NX.bioArt, AC = NX.bioActors, K = B.K, S = AR.S, TP = AR.TP, CW = 15, CR = 10, hh = AR.hh;
+  const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null, free: false }, nexi: null, mark: null };
   const chunks = [], sprites = [], waterCells = [], falls = [];
   let warm = null;
 
@@ -75,11 +76,20 @@ NX.bioScene = (() => {
       cm.k = Math.max(lv[0] * .9, Math.min(lv[2] * 1.25, pinch.k * d / Math.max(1, pinch.d))); cm.x = w[0] - (mx - L().vw / 2) / cm.k; cm.y = w[1] - (my - L().vh / 2) / cm.k; clampCam(cm);
       G.level = cm.k < (lv[0] + lv[1]) / 2 ? 0 : cm.k < (lv[1] + lv[2]) / 2 ? 1 : 2; return; }
     if (drag) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) drag.moved = true;
-      if (drag.moved) { cm.x -= (e.clientX - drag.x) / cm.k; cm.y -= (e.clientY - drag.y) / cm.k; clampCam(cm); } drag.x = e.clientX; drag.y = e.clientY; } }
+      if (drag.moved) { cm.x -= (e.clientX - drag.x) / cm.k; cm.y -= (e.clientY - drag.y) / cm.k; clampCam(cm); cm.free = true; } drag.x = e.clientX; drag.y = e.clientY; } }
   function onUp(e) { if (!pts.has(e.pointerId)) return; if (G.on) e.stopPropagation(); pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
     if (drag && !drag.moved && performance.now() - drag.t < 320 && e.type === 'pointerup') { const now = performance.now();
-      if (lastTap && now - lastTap.t < 340 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36) { doubleTap(e.clientX, e.clientY); lastTap = null; } else lastTap = { t: now, x: e.clientX, y: e.clientY }; }
+      if (lastTap && now - lastTap.t < 340 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36) { doubleTap(e.clientX, e.clientY); lastTap = null; } else { lastTap = { t: now, x: e.clientX, y: e.clientY }; tap(e.clientX, e.clientY); } }
     if (!pts.size) drag = null; }
+  const btn = () => { const Lp = L(); return [Lp.vw - 62, Lp.vh - 76, 50, 50]; };                            // кнопка «до Nexi» (є, коли камеру відвели або його не видно)
+  const lost = () => { const n = G.nexi, Lp = L(), cm = G.cam; if (!n) return false; const sx = Lp.vw / 2 + (n.x - cm.x) * cm.k, sy = Lp.vh / 2 + (n.y - 28 - cm.y) * cm.k; return cm.free || sx < 10 || sx > Lp.vw - 10 || sy < 30 || sy > Lp.vh - 20; };
+  /** Один тап: Nexi йде туди стежками (рушає одразу). Тап по кнопці — камера повертається до нього. */
+  function tap(sx, sy) {
+    const n = G.nexi; if (!n) return; const b = btn();
+    if (lost() && sx >= b[0] && sx <= b[0] + b[2] && sy >= b[1] && sy <= b[1] + b[3]) { G.cam.free = false; const lv = levels(); look(n.x, n.y - 26, Math.max(G.cam.k, lv[1] * .8)); return; }
+    const [x, y] = toWorld(sx, sy), q = B.nearest(x / B.T, y / B.T, 3.5); if (!q) return;
+    n.auto = false; n.arrive = null; if (n.goTo(q[0] * B.T, q[1] * B.T)) { G.mark = { x: q[0] * B.T, y: q[1] * B.T, t: NX.time }; if (G.cam.k >= levels()[1] * .7) G.cam.free = false; }
+  }
   /** Два тапи: по сектору — зблизька до нього (весь сектор у кадрі); уже зблизька — назад до прогулянки. */
   function doubleTap(sx, sy) {
     const [x, y] = toWorld(sx, sy), lv = levels();
@@ -91,6 +101,7 @@ NX.bioScene = (() => {
   function frame(Lp) {
     const now = performance.now() / 1000, dt = Math.min(.1, now - Lp.last); Lp.last = now; NX.time += dt; Lp.frames++;
     const t = NX.time, c = Lp.c, cm = G.cam, W = Lp.canvas.width, H = Lp.canvas.height, dpr = Lp.dpr;
+    for (const a of AC.list) a.update(dt); if (G.nexi) { AC.life(G.nexi, t); const n = G.nexi; if (n.moving && !cm.free && !cm.to && !pts.size) { const a = 1 - Math.exp(-dt * 4), to = { x: n.x, y: n.y - 26, k: cm.k }; clampCam(to); cm.x += (to.x - cm.x) * a; cm.y += (to.y - cm.y) * a; } }
     if (cm.to) { const a = 1 - Math.exp(-dt * 6); cm.x += (cm.to.x - cm.x) * a; cm.y += (cm.to.y - cm.y) * a; cm.k += (cm.to.k - cm.k) * a; if (Math.abs(cm.to.k - cm.k) < .002 && Math.hypot(cm.to.x - cm.x, cm.to.y - cm.y) < .3) { Object.assign(cm, cm.to); cm.to = null; } }
     const s = cm.k * dpr / S, ox = W / 2 - cm.x * S * s, oy = H / 2 - cm.y * S * s;                     // растр світу (S px на од.) → пікселі полотна
     const vx0 = (0 - ox) / s, vy0 = (0 - oy) / s, vx1 = (W - ox) / s, vy1 = (H - oy) / s;              // видимий прямокутник у пікселях растру
@@ -104,9 +115,15 @@ NX.bioScene = (() => {
       const x0 = Math.round(ch.x * s + ox), y0 = Math.round(ch.y * s + oy), x1 = Math.round((ch.x + ch.cv.width) * s + ox), y1 = Math.round((ch.y + ch.cv.height) * s + oy); c.drawImage(ch.cv, x0, y0, x1 - x0, y1 - y0); }
     c.setTransform(s, 0, 0, s, ox, oy);
     live(c, t, vx0, vy0, vx1, vy1, s);
-    for (const sp of sprites) { if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (im) c.drawImage(im.cv, Math.round(sp.x - im.ox), Math.round(sp.y - im.oy)); }
+    if (G.mark) { const m = G.mark, q = (t - m.t) % 1.2 / 1.2, n = G.nexi; if (!n || !n.moving || n.auto) G.mark = null; else { c.globalAlpha = .9 * (1 - q); c.fillStyle = '#3be8ff'; const r = 6 + q * 14, X = m.x * S, Y = m.y * S; c.fillRect(X - r, Y - 1, r * 2, 2); c.fillRect(X - 1, Y - r * .5, 2, r); c.globalAlpha = 1; c.fillStyle = '#c8f8ff'; c.fillRect(X - 3, Y - 2, 6, 4); } }   // куди йде Nexi
+    const acts = AC.list.slice().sort((a, b) => a.y - b.y); let ai = 0;
+    for (const sp of sprites) { while (ai < acts.length && acts[ai].y * S <= sp.y) acts[ai++].draw(c, t);                                    // персонажі — за глибиною між предметами
+      if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (im) c.drawImage(im.cv, Math.round(sp.x - im.ox), Math.round(sp.y - im.oy)); }
+    while (ai < acts.length) acts[ai++].draw(c, t);
     light(c, t, vx0, vy0, vx1, vy1);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    if (lost()) { const b = btn().map(v => Math.round(v * dpr)), f = G.nexi.face(); c.fillStyle = '#0a0920'; c.fillRect(b[0] - 3 * dpr, b[1] - 3 * dpr, b[2] + 6 * dpr, b[3] + 6 * dpr); c.fillStyle = '#3be8ff'; c.fillRect(b[0] - dpr, b[1] - dpr, b[2] + 2 * dpr, b[3] + 2 * dpr); c.fillStyle = '#120f2c'; c.fillRect(b[0] + dpr, b[1] + dpr, b[2] - 2 * dpr, b[3] - 2 * dpr);
+      if (f.width) c.drawImage(f, 6, 4, 36, 30, b[0] + 4 * dpr, b[1] + 6 * dpr, b[2] - 8 * dpr, (b[2] - 8 * dpr) * 30 / 36); }                  // кнопка «до Nexi»: його портрет
     requestAnimationFrame(() => Lp.frame());
   }
   /** Вода й водоспади: відблиски течії, струмені, піна. */
@@ -152,9 +169,10 @@ NX.bioScene = (() => {
   function open() {
     bridge(); ensure(); G.on = true;
     hidden = [...document.body.children].filter(el => el !== L().canvas && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE').map(el => [el, el.style.visibility]); hidden.forEach(([el]) => { el.style.visibility = 'hidden'; });   // інтерфейс кімнати тут зайвий
-    look(B.entry[0] * B.T + 16, B.entry[1] * B.T - 30, 1, true);
+    AC.clear(); G.nexi = AC.add(AC.nexi((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)); G.cam.free = false;
+    look(G.nexi.x, G.nexi.y - 40, 1, true);
   }
   function close() { G.on = false; if (hidden) hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden = null; }
   if (/(^|[#&-])bio\b/.test(location.hash)) { const wait = () => (NX.boot && NX.boot.done ? open() : setTimeout(wait, 120)); addEventListener('load', wait); }
-  return Object.assign(G, { open, close, look, focus, levels, sectorAt, sectorBox, toWorld, doubleTap });
+  return Object.assign(G, { open, close, look, focus, tap, levels, sectorAt, sectorBox, toWorld, doubleTap });
 })();

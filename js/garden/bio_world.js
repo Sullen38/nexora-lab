@@ -20,6 +20,7 @@
  *                           героям, 'bed' біля експоната), вузли й магістралі систем, високі предмети, причали.
  *   walkable / wide / reach — прохідність; wide — клітинка, де проходить персонаж завширшки 2 клітинки; reach — куди
  *                           такий персонаж дійде.
+ *   nearest / los / route — хода: найближче місце, де можна стати; пряма видимість; шлях A* зі спрямленням.
  * Світ збирає garden/bio_layout.js; новий модуль = NX.bio.addModule({ id, build(B) }) + raster().
  * ========================================================================== */
 NX.bio = (() => {
@@ -131,6 +132,32 @@ NX.bio = (() => {
       for (let h = 0; h < list.length; h++) { const [a, b] = list[h]; seen[i(a, b)] = seen[i(a + 1, b)] = seen[i(a, b + 1)] = seen[i(a + 1, b + 1)] = 1;
         for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a2 = a + da, b2 = b + db; if (inb(a2, b2) && q(a2, b2) && !seenQ[i(a2, b2)]) { seenQ[i(a2, b2)] = 1; list.push([a2, b2]); } } }
       return seen;
+    },
+    // ---------- хода: пошук шляху для персонажа завширшки 2 клітинки (для Nexi й для будь-кого) ----------
+    /** Чи стоїть персонаж у точці (x, y) клітинок: під ним прохідний квадрат 2×2. */
+    blockOk(a, b) { return B.walkable(a, b) && B.walkable(a + 1, b) && B.walkable(a, b + 1) && B.walkable(a + 1, b + 1); },
+    stand(x, y) { return B.blockOk(Math.round(x - 1), Math.round(y - 1)); },
+    /** Найближче місце, де можна стати, до точки (x, y) — у межах rad клітинок; [x, y] або null. */
+    nearest(x, y, rad = 4) {
+      let best = null, bd = 1e9; for (let b = Math.floor(y - 1 - rad); b <= y - 1 + rad; b++) for (let a = Math.floor(x - 1 - rad); a <= x - 1 + rad; a++) if (inb(a, b) && B.blockOk(a, b)) { const d = Math.hypot(a + 1 - x, b + 1 - y); if (d < bd) { bd = d; best = [a + 1, b + 1]; } }
+      return bd <= rad ? best : null;
+    },
+    /** Пряма видимість між двома місцями: увесь відрізок можна пройти. */
+    los(p, q) { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) * 3); for (let k = 0; k <= n; k++) if (!B.stand(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n)) return false; return true; },
+    /** Шлях від (x0, y0) до (x1, y1) у клітинках: A* по квадратах 2×2 у 8 напрямках, далі спрямлення. Масив точок або null. */
+    route(x0, y0, x1, y1) {
+      const s = B.nearest(x0, y0, 3), g = B.nearest(x1, y1); if (!s || !g) return null;
+      const W = COLS, id = (a, b) => b * W + a, sa = s[0] - 1, sb = s[1] - 1, ga = g[0] - 1, gb = g[1] - 1, cost = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), heap = [], done = new Uint8Array(N);
+      const push = (n, f) => { heap.push([f, n]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+      const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = k * 2 + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top[1]; };
+      cost[id(sa, sb)] = 0; push(id(sa, sb), 0);
+      while (heap.length) { const n = pop(); if (done[n]) continue; done[n] = 1; const a = n % W, b = (n / W) | 0; if (a === ga && b === gb) break;
+        for (let db = -1; db <= 1; db++) for (let da = -1; da <= 1; da++) { if (!da && !db) continue; const a2 = a + da, b2 = b + db; if (!inb(a2, b2) || !B.blockOk(a2, b2)) continue; if (da && db && (!B.blockOk(a + da, b) || !B.blockOk(a, b + db))) continue;
+          const c2 = cost[n] + (da && db ? 1.414 : 1), m = id(a2, b2); if (c2 < cost[m]) { cost[m] = c2; from[m] = n; push(m, c2 + Math.hypot(ga - a2, gb - b2)); } } }
+      if (cost[id(ga, gb)] > 1e8) return null;
+      const raw = []; for (let n = id(ga, gb); n >= 0; n = from[n]) raw.push([n % W + 1, ((n / W) | 0) + 1]); raw.reverse();
+      const out = [raw[0]]; for (let k = 0; k < raw.length - 1;) { let j = raw.length - 1; while (j > k + 1 && !B.los(raw[k], raw[j])) j--; out.push(raw[j]); k = j; }
+      return out;
     },
     idx: i,
   };
