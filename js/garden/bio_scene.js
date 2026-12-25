@@ -3,7 +3,7 @@
  * ----------------------------------------------------------------------------
  * ЕТАПИ A–B (власник 25.12 «починай», «продовжити»): рельєф, струмок, стежки, мости, острів, сектори, Брама гостей,
  * космос за куполом; Nexi ходить світом. Рослин ще немає (етап C). Старий сад (garden/garden.js) працює,
- * як працював: Біосфера поки відкривається лише окремо — адресою з #bio (попередній перегляд у гілці) або
+ * як працював: Біосфера поки відкривається лише окремо — адресою з ?bio=1 чи #bio (попередній перегляд у гілці) або
  * NX.bioScene.open(). Тільки телефон і планшет (власник 25.12): керування — лише дотик.
  *
  * РАСТРИ: нерухоме (NX.bioArt.paint) збирається раз шматками CW×CR клітинок — генератором, щоб не підвішувати сторінку;
@@ -183,6 +183,6 @@ NX.bioScene = (() => {
     look(G.nexi.x, G.nexi.y - 40, 1, true);
   }
   function close() { G.on = false; if (hidden) hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden = null; }
-  if (/(^|[#&-])bio\b/.test(location.hash)) { const wait = () => (NX.boot && NX.boot.done ? open() : setTimeout(wait, 120)); addEventListener('load', wait); }
+  if (/(^|[#&-])bio\b/.test(location.hash) || /[?&]bio\b/.test(location.search)) {   // #bio або ?bio=1 (знак питання переживає вхід у Vercel і пересилання посилання, решітка — не завжди) const wait = () => (NX.boot && NX.boot.done ? open() : setTimeout(wait, 120)); addEventListener('load', wait); }
   return Object.assign(G, { open, close, look, focus, tap, levels, sectorAt, sectorBox, toWorld, doubleTap });
 })();
