@@ -16,19 +16,23 @@
  *                   культура міцелію;
  *   chill         — потрібна зимова прохолода (сектор проводить власну «зиму»);
  *   bed           — яке ложе: звичайна грядка або особливе (compost, straw, logs, paddy, gravel, acid, trellis, arch…).
- * Факти для карток (етап C–E) перед записом у словники звіряються з джерелами; тут — лише основа.
+ *   origin — коди центрів: eu Європа, nt помірні ліси Півн. півкулі, ea Сх. Азія, ca Центр. Азія, wa Зах. Азія, med
+ *   Середземномор'я, fc Родючий півмісяць, cauc Закавказзя, and Анди, mes Мезоамерика, amz Амазонія, na Півн. Америка,
+ *   sa Півд. Азія, sea Півд.-Сх. Азія, af Африка, dis — спірне (редиска: джерела розходяться між Європою й Азією).
+ * Звірено 25.12 перед картками: диня — азійського походження, дикий предок в Індії (Sebastian et al., PNAS 2010), не Африка;
+ * редиска — спірно. Решта — загальновідомі центри походження; за потреби уточнювати тут, картки беруть усе звідси.
  * ========================================================================== */
 NX.bioSpecies = (() => {
   const S = (id, sec, latin, family, origin, life, poll, keep, bed, x) => Object.assign({ id, sec, latin, family, origin, life, poll, keep, bed }, x);
   const LIST = [
     // 1 · гриби
     S('champignon', 'mush', 'Agaricus bisporus', 'Agaricaceae', 'eu', 'fungus', 'none', 'spawn', 'compost', { king: 'fungi' }),
-    S('oyster', 'mush', 'Pleurotus ostreatus', 'Pleurotaceae', 'eu', 'fungus', 'none', 'spawn', 'straw', { king: 'fungi' }),
+    S('oyster', 'mush', 'Pleurotus ostreatus', 'Pleurotaceae', 'nt', 'fungus', 'none', 'spawn', 'straw', { king: 'fungi' }),
     S('shiitake', 'mush', 'Lentinula edodes', 'Omphalotaceae', 'ea', 'fungus', 'none', 'spawn', 'logs', { king: 'fungi' }),
     // 2 · коренеплоди й цибулини
     S('carrot', 'roots', 'Daucus carota', 'Apiaceae', 'ca', 'biennial', 'bee', 'seed', 'soil'),
     S('beet', 'roots', 'Beta vulgaris', 'Amaranthaceae', 'med', 'biennial', 'wind', 'seed', 'soil'),
-    S('radish', 'roots', 'Raphanus sativus', 'Brassicaceae', 'med', 'annual', 'bee', 'seed', 'soil'),
+    S('radish', 'roots', 'Raphanus sativus', 'Brassicaceae', 'dis', 'annual', 'bee', 'seed', 'soil'),
     S('potato', 'roots', 'Solanum tuberosum', 'Solanaceae', 'and', 'perennial', 'buzz', 'vitro', 'ridge'),
     S('onion', 'roots', 'Allium cepa', 'Amaryllidaceae', 'ca', 'biennial', 'bee', 'seed', 'soil'),
     S('garlic', 'roots', 'Allium sativum', 'Amaryllidaceae', 'ca', 'perennial', 'none', 'vitro', 'soil', { chill: true }),
@@ -42,7 +46,7 @@ NX.bioSpecies = (() => {
     S('rice', 'grain', 'Oryza sativa', 'Poaceae', 'ea', 'annual', 'self', 'seed', 'paddy'),
     // 4 · зелень і трави
     S('lettuce', 'greens', 'Lactuca sativa', 'Asteraceae', 'med', 'annual', 'self', 'seed', 'soil'),
-    S('spinach', 'greens', 'Spinacia oleracea', 'Amaranthaceae', 'ca', 'annual', 'wind', 'seed', 'soil'),
+    S('spinach', 'greens', 'Spinacia oleracea', 'Amaranthaceae', 'wa', 'annual', 'wind', 'seed', 'soil'),
     S('kale', 'greens', 'Brassica oleracea var. sabellica', 'Brassicaceae', 'med', 'biennial', 'bee', 'seed', 'soil'),
     S('arugula', 'greens', 'Eruca vesicaria', 'Brassicaceae', 'med', 'annual', 'bee', 'seed', 'soil'),
     S('basil', 'greens', 'Ocimum basilicum', 'Lamiaceae', 'sa', 'annual', 'bee', 'seed', 'soil'),
@@ -56,17 +60,17 @@ NX.bioSpecies = (() => {
     S('pepper', 'fruitveg', 'Capsicum annuum', 'Solanaceae', 'mes', 'annual', 'self', 'seed', 'stake'),
     S('chili', 'fruitveg', 'Capsicum chinense', 'Solanaceae', 'amz', 'perennial', 'self', 'seed', 'stake'),   // окремий вид від солодкого перцю (C. annuum); плоди-ліхтарики звисають
     S('eggplant', 'fruitveg', 'Solanum melongena', 'Solanaceae', 'sa', 'annual', 'buzz', 'seed', 'stake'),
-    S('melon', 'fruitveg', 'Cucumis melo', 'Cucurbitaceae', 'af', 'annual', 'bee', 'seed', 'ground'),
+    S('melon', 'fruitveg', 'Cucumis melo', 'Cucurbitaceae', 'sa', 'annual', 'bee', 'seed', 'ground'),
     // 6 · сад і ягідник
     S('apple', 'orchard', 'Malus domestica', 'Rosaceae', 'ca', 'perennial', 'cross', 'vitro', 'tree', { chill: true }),
     S('pear', 'orchard', 'Pyrus communis', 'Rosaceae', 'eu', 'perennial', 'cross', 'vitro', 'tree', { chill: true }),
-    S('grape', 'orchard', 'Vitis vinifera', 'Vitaceae', 'fc', 'perennial', 'self', 'vitro', 'arch', { chill: true }),
+    S('grape', 'orchard', 'Vitis vinifera', 'Vitaceae', 'cauc', 'perennial', 'self', 'vitro', 'arch', { chill: true }),
     S('strawberry', 'orchard', 'Fragaria × ananassa', 'Rosaceae', 'eu', 'perennial', 'bee', 'vitro', 'soil', { chill: true }),
     S('blueberry', 'orchard', 'Vaccinium corymbosum', 'Ericaceae', 'na', 'perennial', 'cross', 'vitro', 'acid', { chill: true }),
     // 7 · сухий клімат
     S('date', 'dry', 'Phoenix dactylifera', 'Arecaceae', 'fc', 'perennial', 'dioecious', 'vitro', 'sand'),
     S('fig', 'dry', 'Ficus carica', 'Moraceae', 'med', 'perennial', 'none', 'vitro', 'sand'),
-    S('pomegranate', 'dry', 'Punica granatum', 'Lythraceae', 'ca', 'perennial', 'bee', 'vitro', 'sand'),
+    S('pomegranate', 'dry', 'Punica granatum', 'Lythraceae', 'wa', 'perennial', 'bee', 'vitro', 'sand'),
     // 8 · тропіки
     S('banana', 'tropic', 'Musa acuminata', 'Musaceae', 'sea', 'perennial', 'none', 'vitro', 'humus'),
     S('cacao', 'tropic', 'Theobroma cacao', 'Malvaceae', 'amz', 'perennial', 'midge', 'live', 'humus'),

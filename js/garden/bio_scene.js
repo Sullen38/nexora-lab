@@ -14,6 +14,9 @@
  * ДОТИКИ: ОДИН ТАП — Nexi йде туди стежками (рушає одразу, камера їде за ним); перетягування — рух камери (тоді з'являється
  *   кнопка «до Nexi»); щипок — наближення; ДВА ТАПИ по сектору — зблизька до нього, ще два тапи — назад. Миші й наведення
  *   немає навмисно. ПЕРСОНАЖІ (garden/bio_actors.js) малюються за глибиною між високими предметами.
+ * КАРТКА ВИДУ: тап по рослині, чаші чи табличці — знизу виїжджає картка (портрет, № у колекції, назва, латина, родина, клімат
+ *   сектора, походження, життєвий цикл, запилення, спосіб збереження, зимівля) мовою сайту з даних NX.bioSpecies; Nexi йде до
+ *   рослини й дивиться на неї. Картку змахують у будь-який бік або закривають тапом повз неї.
  * ЖИТТЯ (care): дрони догляду літають від ложа до ложа й сканують; сектори по черзі поливаються; у плесах риба; світляки.
  * ЖИВЕ щокадру (лише у видимій частині): відблиски води, струмені й піна водоспадів, світло ліхтарів і неону, клімат
  *   секторів (напівтемрява й туман грибів, тепле світло сухої зони…), пелюстки сакури, сон брами, мерехтіння зір.
@@ -24,7 +27,7 @@
  * ========================================================================== */
 NX.bioScene = (() => {
   const B = NX.bio, AR = NX.bioArt, AC = NX.bioActors, K = B.K, S = AR.S, TP = AR.TP, CW = 15, CR = 10, hh = AR.hh;
-  const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null, free: false }, nexi: null, mark: null, fade: 0, out: 0, leave: null };
+  const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null, free: false }, nexi: null, mark: null, fade: 0, out: 0, leave: null, card: null };
   const chunks = [], sprites = [], waterCells = [], falls = [];
   let warm = null;
 
@@ -52,7 +55,7 @@ NX.bioScene = (() => {
   const L = () => NX.loop;
   function levels() { const vw = L().vw, vh = L().vh, walk = vh / 618; return [Math.min(vw / (B.W + 24), vh / (B.H + 200)), walk, walk * 2]; }
   function clampCam(cm) {
-    const vw = L().vw / cm.k, vh = L().vh / cm.k, x0 = -12, x1 = B.W + 12, y0 = -170, y1 = B.H + 16;
+    const vw = L().vw / cm.k, vh = L().vh / cm.k, x0 = -12, x1 = B.W + 12, y0 = -170, y1 = B.H + 16 + (G.card && !G.card.out ? vh * .42 : 0);   // з карткою можна прокрутити нижче: нижні сектори не ховаються під нею
     cm.x = vw >= x1 - x0 ? (x0 + x1) / 2 : Math.max(x0 + vw / 2, Math.min(x1 - vw / 2, cm.x));
     cm.y = vh >= y1 - y0 ? (y0 + y1) / 2 : Math.max(y0 + vh / 2, Math.min(y1 - vh / 2, cm.y));
   }
@@ -72,16 +75,20 @@ NX.bioScene = (() => {
 
   // ---------- дотики ----------
   const pts = new Map(); let drag = null, pinch = null, lastTap = null;
-  function onDown(e) { if (!G.on || e.target !== L().canvas) return; e.stopPropagation(); pts.set(e.pointerId, [e.clientX, e.clientY]); G.cam.to = null;
+  function onDown(e) { if (!G.on || e.target !== L().canvas) return; e.stopPropagation();
+    if (G.card && !G.card.out) { const r = cardRect(); if (e.clientY >= r[1]) { G.card.grab = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; } }   // картку тягнуть — змахнути в будь-який бік
+    pts.set(e.pointerId, [e.clientX, e.clientY]); G.cam.to = null;
     if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: false };
     else if (pts.size === 2) { const a = [...pts.values()]; pinch = { d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), k: G.cam.k }; drag = null; } }
-  function onMove(e) { if (!G.on || !pts.has(e.pointerId)) return; e.stopPropagation(); pts.set(e.pointerId, [e.clientX, e.clientY]); const cm = G.cam;
+  function onMove(e) { const k = G.card; if (G.on && k && k.grab && k.grab.id === e.pointerId) { e.stopPropagation(); k.dx = e.clientX - k.grab.x; k.dy = e.clientY - k.grab.y; return; }
+    if (!G.on || !pts.has(e.pointerId)) return; e.stopPropagation(); pts.set(e.pointerId, [e.clientX, e.clientY]); const cm = G.cam;
     if (pinch && pts.size >= 2) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), lv = levels(), mx = (a[0][0] + a[1][0]) / 2, my = (a[0][1] + a[1][1]) / 2, w = toWorld(mx, my);
       cm.k = Math.max(lv[0] * .9, Math.min(lv[2] * 1.25, pinch.k * d / Math.max(1, pinch.d))); cm.x = w[0] - (mx - L().vw / 2) / cm.k; cm.y = w[1] - (my - L().vh / 2) / cm.k; clampCam(cm);
       G.level = cm.k < (lv[0] + lv[1]) / 2 ? 0 : cm.k < (lv[1] + lv[2]) / 2 ? 1 : 2; return; }
     if (drag) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) drag.moved = true;
       if (drag.moved) { cm.x -= (e.clientX - drag.x) / cm.k; cm.y -= (e.clientY - drag.y) / cm.k; clampCam(cm); cm.free = true; } drag.x = e.clientX; drag.y = e.clientY; } }
-  function onUp(e) { if (!pts.has(e.pointerId)) return; if (G.on) e.stopPropagation(); pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+  function onUp(e) { const k = G.card; if (k && k.grab && k.grab.id === e.pointerId) { if (G.on) e.stopPropagation(); k.grab = null; if (Math.hypot(k.dx, k.dy) > 46) { k.out = .001; k.vx = k.dx; k.vy = k.dy; } else if (Math.hypot(k.dx, k.dy) < 6) { k.dx = k.dy = 0; } else k.back = true; return; }
+    if (!pts.has(e.pointerId)) return; if (G.on) e.stopPropagation(); pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
     if (drag && !drag.moved && performance.now() - drag.t < 320 && e.type === 'pointerup') { const now = performance.now();
       if (lastTap && now - lastTap.t < 340 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36) { doubleTap(e.clientX, e.clientY); lastTap = null; } else { lastTap = { t: now, x: e.clientX, y: e.clientY }; tap(e.clientX, e.clientY); } }
     if (!pts.size) drag = null; }
@@ -90,11 +97,42 @@ NX.bioScene = (() => {
   /** Один тап: Nexi йде туди стежками (рушає одразу). Тап по кнопці — камера повертається до нього. */
   function tap(sx, sy) {
     const n = G.nexi; if (!n) return; const b = btn();
-    if (lost() && sx >= b[0] && sx <= b[0] + b[2] && sy >= b[1] && sy <= b[1] + b[3]) { G.cam.free = false; const lv = levels(); look(n.x, n.y - 26, Math.max(G.cam.k, lv[1] * .8)); return; }
+    if (lost() && !G.card && sx >= b[0] && sx <= b[0] + b[2] && sy >= b[1] && sy <= b[1] + b[3]) { G.cam.free = false; const lv = levels(); look(n.x, n.y - 26, Math.max(G.cam.k, lv[1] * .8)); return; }
     const [x, y] = toWorld(sx, sy);
+    if (G.card && !G.card.out) { G.card.out = .001; G.card.vx = 0; G.card.vy = 60; }                              // тап повз картку — закрити її
+    const hit = plantAt(x, y); if (hit) { G.card = { bed: hit, t0: NX.time, dx: 0, dy: 0, out: 0 }; n.auto = false; n.arrive = q => { q.look = NX.time + 6; q.arrive = null; }; if (!(hit.stop && n.goTo((hit.stop[0] + 1) * B.T, (hit.stop[1] + 1) * B.T))) n.arrive = null; G.mark = null;
+      const im = NX.bioFlora.sprite(hit.id), kk = Math.max(G.cam.k, levels()[1]), top = (im ? im.oy / S : 20); G.cam.free = true; look(hit.x * B.T, hit.y * B.T - top / 2 + L().vh * .2 / kk, kk); return; }   // камера ставить рослину над карткою   // тап по рослині чи її табличці — картка виду, Nexi йде до неї
     if (G.leave && !G.out && Math.abs(x - 30 * B.T) < 34 && y > 33.7 * B.T - 72 && y < 33.7 * B.T + 4) { n.auto = false; const go = () => { G.out = .001; }; if (!n.goTo((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)) go(); else n.arrive = () => { n.arrive = null; go(); }; return; }   // тап по сакурі на острові — Nexi йде до ліфта й повертається в кімнату
     const q = B.nearest(x / B.T, y / B.T, 3.5); if (!q) return;
     n.auto = false; n.arrive = null; if (n.goTo(q[0] * B.T, q[1] * B.T)) { G.mark = { x: q[0] * B.T, y: q[1] * B.T, t: NX.time }; if (G.cam.k >= levels()[1] * .7) G.cam.free = false; }
+  }
+  /** Яке ложе під точкою світу (одиниці): сама чаша, табличка або рослина над нею. */
+  function plantAt(x, y) {
+    let best = null, bd = 1e9; for (const b of B.beds) { const im = NX.bioFlora.sprite(b.id), bx = b.x * B.T, by = (b.y + b.ry * .5) * B.T, hw = Math.max(b.rx * B.T, im ? im.cv.width / S / 2 * .8 : 0) + 3, top = by - (im ? im.oy / S : 10) - 2, bot = (b.y + b.ry) * B.T + 12;
+      if (x < bx - hw || x > bx + hw || y < top || y > bot) continue; const d = Math.abs(x - bx) + Math.abs(y - by) * .3; if (d < bd) { bd = d; best = b; } }
+    return best;
+  }
+  const cardRect = () => { const Lp = L(), h = Math.min(292, Lp.vh * .4); return [10, Lp.vh - h - 10, Lp.vw - 20, h]; };
+  function wrap(c, txt, x, y, w, lh, max = 3) { const words = String(txt).split(' '); let line = '', n = 0; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (c.measureText(t).width > w && line) { c.fillText(line, x, y + n * lh); line = wd; if (++n >= max) return n * lh; } else line = t; } if (line) { c.fillText(line, x, y + n * lh); n++; } return n * lh; }
+  /** Картка виду: портрет, номер у колекції, назва, латина й родина, далі — рядки фактів із даних (NX.bioSpecies) мовою сайту. */
+  function drawCard(c, t, dt, dpr) {
+    const k = G.card; if (!k) return; const b = k.bed, sp = NX.bioSpecies.get(b.id), sec = B.sector(b.sec), r = cardRect(), T = (key, v) => NX.t('garden.bio.card.' + key, v);
+    if (k.out) { k.out += dt / .25; k.dx += k.vx * dt * 8; k.dy += k.vy * dt * 8; if (k.out >= 1) { G.card = null; look(G.cam.x, G.cam.y, G.cam.k); return; } } else if (k.back) { k.dx *= Math.pow(.001, dt); k.dy *= Math.pow(.001, dt); if (Math.hypot(k.dx, k.dy) < 1) { k.dx = k.dy = 0; k.back = false; } }
+    const inn = Math.min(1, (t - k.t0) / .22), ease = 1 - (1 - inn) * (1 - inn), X = (r[0] + k.dx) * dpr, Y = (r[1] + k.dy + (1 - ease) * 60) * dpr, W = r[2] * dpr, H = r[3] * dpr, u = dpr;
+    c.globalAlpha = ease * (k.out ? 1 - k.out : 1); c.fillStyle = '#05041a'; c.fillRect(X - 3 * u, Y - 3 * u, W + 6 * u, H + 6 * u); c.fillStyle = sec.col; c.fillRect(X - u, Y - u, W + 2 * u, H + 2 * u); c.fillStyle = '#0d0b24'; c.fillRect(X + u, Y + u, W - 2 * u, H - 2 * u);
+    c.fillStyle = sec.col; c.fillRect(X + W / 2 - 18 * u, Y + 6 * u, 36 * u, 3 * u);                                  // ручка: картку можна змахнути
+    const pw = 92 * u, ph = 112 * u, px = X + 12 * u, py = Y + 18 * u; c.fillStyle = '#14112e'; c.fillRect(px, py, pw, ph); c.fillStyle = '#1c1940'; c.fillRect(px, py + ph - 14 * u, pw, 14 * u);
+    const im = NX.bioFlora.sprite(b.id); if (im) { const sc = Math.min((pw - 8 * u) / im.cv.width, (ph - 8 * u) / im.cv.height, 2 * u), w = im.cv.width * sc, h = im.cv.height * sc; c.imageSmoothingEnabled = false; c.drawImage(im.cv, px + (pw - w) / 2, py + ph - 4 * u - h, w, h); }
+    const tx = px + pw + 12 * u, tw = X + W - 12 * u - tx; c.textBaseline = 'top'; c.textAlign = 'left';
+    c.fillStyle = sec.col; c.font = `${11 * u}px system-ui, sans-serif`; c.fillText(T('no', { n: sp.no }), tx, py);
+    c.fillStyle = '#ffffff'; c.font = `${11 * u}px "Press Start 2P", monospace`; let yy = py + 18 * u; yy += wrap(c, String(NX.t('garden.crop.' + b.id)).toUpperCase(), tx, yy, tw, 16 * u, 2) + 4 * u;
+    c.fillStyle = '#c8c4f0'; c.font = `italic ${13 * u}px Georgia, serif`; yy += wrap(c, sp.latin, tx, yy, tw, 16 * u, 2) + 2 * u;
+    c.fillStyle = '#8a86b8'; c.font = `${11 * u}px system-ui, sans-serif`; c.fillText(sp.family, tx, yy); yy += 16 * u;
+    c.fillStyle = sec.col; c.font = `${11 * u}px system-ui, sans-serif`; wrap(c, sec.n + ' · ' + NX.t('garden.bio.sec.' + sec.id) + ' · ' + T('clim', { t: sec.t, h: sec.h }), tx, yy, tw, 14 * u, 2);
+    const rows = [sp.king === 'fungi' ? [T('lab.king'), T('fungi')] : null, [T('lab.origin'), T('origin.' + sp.origin)], [T('lab.life'), T('life.' + sp.life)], sp.king === 'fungi' ? null : [T('lab.poll'), T('poll.' + sp.poll)], [T('lab.keep'), T('keep.' + sp.keep)], sp.chill ? [T('lab.chill'), T('chill')] : null].filter(Boolean);
+    let ry = py + ph + 12 * u; const lw = 104 * u;
+    for (const [lab, val] of rows) { if (ry > Y + H - 20 * u) break; c.fillStyle = '#8a86b8'; c.font = `${11 * u}px system-ui, sans-serif`; wrap(c, lab, X + 14 * u, ry, lw - 6 * u, 13 * u, 2); c.fillStyle = '#f0eeff'; c.font = `${12.5 * u}px system-ui, sans-serif`; const hgt = wrap(c, val, X + 14 * u + lw, ry - u, W - 28 * u - lw, 15 * u, 2); c.fillStyle = '#231f45'; c.fillRect(X + 14 * u, ry + Math.max(hgt, 14 * u) + 3 * u, W - 28 * u, u); ry += Math.max(hgt, 14 * u) + 8 * u; }
+    c.globalAlpha = 1;
   }
   /** Два тапи: по сектору — зблизька до нього (весь сектор у кадрі); уже зблизька — назад до прогулянки. */
   function doubleTap(sx, sy) {
@@ -133,7 +171,8 @@ NX.bioScene = (() => {
     light(c, t, vx0, vy0, vx1, vy1);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     if (G.fade > 0 || G.out > 0) { if (G.out > 0) G.out += dt / .7; else G.fade = Math.max(0, G.fade - dt / .8); c.globalAlpha = Math.min(1, G.out > 0 ? G.out : G.fade); c.fillStyle = '#05041a'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; if (G.out >= 1) { const f = G.leave; close(); if (f) f(); requestAnimationFrame(() => Lp.frame()); return; } }   // плавний вхід і вихід
-    if (lost()) { const b = btn().map(v => Math.round(v * dpr)), f = G.nexi.face(); c.fillStyle = '#0a0920'; c.fillRect(b[0] - 3 * dpr, b[1] - 3 * dpr, b[2] + 6 * dpr, b[3] + 6 * dpr); c.fillStyle = '#3be8ff'; c.fillRect(b[0] - dpr, b[1] - dpr, b[2] + 2 * dpr, b[3] + 2 * dpr); c.fillStyle = '#120f2c'; c.fillRect(b[0] + dpr, b[1] + dpr, b[2] - 2 * dpr, b[3] - 2 * dpr);
+    drawCard(c, t, dt, dpr);
+    if (lost() && !G.card) { const b = btn().map(v => Math.round(v * dpr)), f = G.nexi.face(); c.fillStyle = '#0a0920'; c.fillRect(b[0] - 3 * dpr, b[1] - 3 * dpr, b[2] + 6 * dpr, b[3] + 6 * dpr); c.fillStyle = '#3be8ff'; c.fillRect(b[0] - dpr, b[1] - dpr, b[2] + 2 * dpr, b[3] + 2 * dpr); c.fillStyle = '#120f2c'; c.fillRect(b[0] + dpr, b[1] + dpr, b[2] - 2 * dpr, b[3] - 2 * dpr);
       if (f.width) c.drawImage(f, 6, 4, 36, 30, b[0] + 4 * dpr, b[1] + 6 * dpr, b[2] - 8 * dpr, (b[2] - 8 * dpr) * 30 / 36); }                  // кнопка «до Nexi»: його портрет
     requestAnimationFrame(() => Lp.frame());
   }
@@ -220,8 +259,8 @@ NX.bioScene = (() => {
     AC.clear(); G.nexi = AC.add(AC.nexi((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)); G.cam.free = false;
     look(G.nexi.x, G.nexi.y - 40, 1, true);
   }
-  function close() { G.on = false; G.out = 0; pts.clear(); drag = pinch = null; if (hidden) hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden = null; }
+  function close() { G.on = false; G.out = 0; G.card = null; pts.clear(); drag = pinch = null; if (hidden) hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden = null; }
   // перегляд: #bio або ?bio=1 (знак питання переживає вхід у Vercel і пересилання посилання, решітка — не завжди)
   if (/(^|[#&-])bio\b/.test(location.hash) || /[?&]bio\b/.test(location.search)) { const wait = () => (NX.boot && NX.boot.done ? open() : setTimeout(wait, 120)); addEventListener('load', wait); }
-  return Object.assign(G, { open, close, look, focus, tap, levels, sectorAt, sectorBox, toWorld, doubleTap });
+  return Object.assign(G, { open, close, look, focus, tap, plantAt, levels, sectorAt, sectorBox, toWorld, doubleTap });
 })();
