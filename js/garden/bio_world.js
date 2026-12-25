@@ -1,34 +1,32 @@
 /* ============================================================================
- * garden/bio_world.js — БІОСФЕРА: МОДЕЛЬ СВІТУ (NX.bio) — сітка клітинок, рівні, стежки, експонати, системи
+ * garden/bio_world.js — БІОСФЕРА: МОДЕЛЬ СВІТУ (NX.bio) — живі форми → сітка клітинок, рівні, стежки, експонати, системи
  * ----------------------------------------------------------------------------
  * Власник (25.12): ботанічний сад перероблюємо повністю — «BIOSPHERE»: виставковий центр порятунку 42 їстівних видів
  * (не ферма), відкритий світ, який росте модулями; «спершу стежки», Nexi (а згодом і герої) ходить усюди; усе продумано
- * «до гвинтика»: вода, світло, клімат, запилення, сканери — у всього буде опис.
+ * «до гвинтика». Після першого показу: «воно ж не буде таке рівне» — тому світ описано НЕ клітинками, а ЖИВИМИ ФОРМАМИ:
+ * стежки — плавні криві з шириною, вода — русло-крива й округлі плеса, тераси — хвилясті краї з підпірною стіною,
+ * експонати — овальні кам'яні ложа. Сітка клітинок (для ходи, зіткнень і перевірки) ВИВОДИТЬСЯ з цих форм (raster):
+ * малюнок (garden/bio_art.js) і прохідність беруться з одних і тих самих даних, тож не розходяться.
  *
- * Це файл ЛОГІКИ СВІТУ без малювання (його читає і перевірка tools/garden/bio_check.js без браузера):
- *   T                    — клітинка, 16 од. (ті самі одиниці, що в кімнаті: Nexi тут свого звичного розміру).
- *   COLS × ROWS          — сітка світу; вид — «згори під кутом»: тераси йдуть угору екраном, між ними — смуга урвища
- *                          (2 рядки), якою спускаються сходи й водоспади. Рівень висоти клітинки — lvl (0 — низ, 3 — верх).
- *   K                    — типи клітинок: GROUND земля, PATH стежка, PLAZA майданчик, STAIRS сходи, BRIDGE міст (ходять
- *                          усі чотири), WATER вода, FALL водоспад, CLIFF урвище, ROCK скеля, BED грядка-експонат,
- *                          PAD технічний майданчик, RIM край купола (не ходять).
- *   fill / set / at      — запис і читання клітинок; sec — номер сектора клітинки (0 — спільна територія).
- *   SECTORS              — 8 кліматичних секторів (id, колір неону, t °C, h % вологості, світло, ґрунт).
- *   beds                 — місця експонатів: { id виду, sec, c, r, w, h, soil, stop: клітинка стежки, звідки дивляться }.
- *   stops                — де можна стати: 'view' (оглядові), 'work' (робочі місця біля техніки — на майбутнє героям),
- *                          'bed' (біля експоната).
- *   nodes, pipes         — вузли й магістралі систем (вода, енергія, дані, клімат) — закладені разом зі стежками.
- *   things               — високі предмети (ліхтарі, таблички, брама, сакура…): їх малює garden/bio_art.js окремими
- *                          спрайтами й сортує за глибиною разом із персонажами.
- *   docks                — причали: куди чіпляється новий сектор без перебудови старого (addModule).
- *   walkable / reach     — прохідність і пошук «куди можна дійти» (перевірка: з острова досяжне все).
- * Світ збирає garden/bio_layout.js; новий модуль = один виклик NX.bio.addModule({ id, build(B) }).
+ * Це файл ЛОГІКИ без малювання (його читає і перевірка tools/garden/bio_check.js без браузера):
+ *   T, COLS × ROWS        — клітинка 16 од. (одиниці кімнати: Nexi тут свого звичного розміру) і розмір світу.
+ *   geo                   — геометрія: spline (крива через точки), dist (відстань до ламаної), blob (округла пляма).
+ *   K                     — типи клітинок: GROUND, PATH, PLAZA, STAIRS, BRIDGE (ходять), WATER, FALL, CLIFF (підпірна
+ *                           стіна), ROCK, BED, PAD, RIM (не ходять).
+ *   edges                 — краї терас: y = f(x), під кожним стіна заввишки WALL клітинок; lvlAt — рівень висоти точки.
+ *   stroke / water / plaza / stair / bed / dome — додати форму; raster() — перерахувати сітку з усіх форм.
+ *   SECTORS, secGeo       — 8 кліматичних секторів і їхні плями на землі.
+ *   beds, stops, nodes, pipes, things, docks — експонати, місця зупинки ('view' оглядові, 'work' робочі — на майбутнє
+ *                           героям, 'bed' біля експоната), вузли й магістралі систем, високі предмети, причали.
+ *   walkable / wide / reach — прохідність; wide — клітинка, де проходить персонаж завширшки 2 клітинки; reach — куди
+ *                           такий персонаж дійде.
+ * Світ збирає garden/bio_layout.js; новий модуль = NX.bio.addModule({ id, build(B) }) + raster().
  * ========================================================================== */
 NX.bio = (() => {
-  const T = 16, COLS = 60, ROWS = 74;
+  const T = 16, COLS = 60, ROWS = 86, WALL = 3;
   const K = { VOID: 0, GROUND: 1, PATH: 2, PLAZA: 3, STAIRS: 4, BRIDGE: 5, WATER: 6, FALL: 7, CLIFF: 8, ROCK: 9, BED: 10, PAD: 11, RIM: 12 };
   const WALK = new Set([K.PATH, K.PLAZA, K.STAIRS, K.BRIDGE]);
-  const N = COLS * ROWS, kind = new Uint8Array(N), lvl = new Int8Array(N), sec = new Uint8Array(N), under = new Uint8Array(N), tag = new Uint8Array(N);
+  const N = COLS * ROWS, kind = new Uint8Array(N), lvl = new Int8Array(N), sec = new Uint8Array(N), tag = new Uint8Array(N);
   const SECTORS = [
     { id: 'mush', n: 1, col: '#b48cff', t: 14, h: 92, light: 'dim', soil: 'moss' },       // гриби: прохолодно, темно, туман
     { id: 'roots', n: 2, col: '#ffb46a', t: 15, h: 60, light: 'cool', soil: 'earth' },    // коренеплоди й цибулини: пухкий ґрунт
@@ -39,43 +37,99 @@ NX.bio = (() => {
     { id: 'dry', n: 7, col: '#ffc94d', t: 33, h: 22, light: 'hot', soil: 'sand' },        // сухий клімат: пісок і каміння
     { id: 'tropic', n: 8, col: '#7aff9a', t: 28, h: 88, light: 'shade', soil: 'humus' },  // тропіки: волого, напівтінь
   ];
+  // ---------- геометрія (одиниці — клітинки, дробові) ----------
+  const geo = {
+    /** Плавна крива через точки (Катмулл — Ром) → густа ламана; closed — замкнене кільце. */
+    spline(p, closed) {
+      const n = p.length, out = [], g = i => (closed ? p[(i % n + n) % n] : p[Math.max(0, Math.min(n - 1, i))]);
+      for (let i = 0; i < (closed ? n : n - 1); i++) { const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
+        for (let s = 0; s < 8; s++) { const t = s / 8, t2 = t * t, t3 = t2 * t;
+          out.push([.5 * (2 * b[0] + (c[0] - a[0]) * t + (2 * a[0] - 5 * b[0] + 4 * c[0] - d[0]) * t2 + (3 * b[0] - a[0] - 3 * c[0] + d[0]) * t3),
+            .5 * (2 * b[1] + (c[1] - a[1]) * t + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * t2 + (3 * b[1] - a[1] - 3 * c[1] + d[1]) * t3)]); } }
+      out.push(closed ? out[0].slice() : p[n - 1].slice()); return out;
+    },
+    /** Відстань від точки до ламаної. */
+    dist(poly, x, y) {
+      let best = 1e9; for (let i = 0; i < poly.length - 1; i++) { const ax = poly[i][0], ay = poly[i][1], dx = poly[i + 1][0] - ax, dy = poly[i + 1][1] - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0, ex = ax + dx * t - x, ey = ay + dy * t - y, d = ex * ex + ey * ey; if (d < best) best = d; }
+      return Math.sqrt(best);
+    },
+    /** Округла пляма з живим краєм: центр, півосі, зерно хвилі, сила хвилі. */
+    blob(cx, cy, rx, ry, seed = 0, amp = .08) {
+      const k = th => 1 + amp * Math.sin(3 * th + seed) + amp * .6 * Math.sin(5 * th + seed * 2.3), poly = [];
+      for (let i = 0; i <= 48; i++) { const th = i / 48 * Math.PI * 2; poly.push([cx + Math.cos(th) * rx * k(th), cy + Math.sin(th) * ry * k(th)]); }
+      return { cx, cy, rx, ry, poly, inside(x, y) { const dx = (x - cx) / rx, dy = (y - cy) / ry, th = Math.atan2(dy, dx), r = k(th); return dx * dx + dy * dy <= r * r; } };
+    },
+  };
   const beds = [], stops = [], nodes = [], pipes = [], things = [], docks = [], modules = [];
+  const strokes = [], waters = [], plazas = [], stairs = [], edges = [], secGeo = [], domes = [], solids = [];
   const i = (c, r) => r * COLS + c, inb = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS;
   const B = {
-    T, COLS, ROWS, W: COLS * T, H: ROWS * T, K, SECTORS, kind, lvl, sec, under, tag, beds, stops, nodes, pipes, things, docks, modules,
+    T, COLS, ROWS, WALL, W: COLS * T, H: ROWS * T, K, SECTORS, geo, kind, lvl, sec, tag,
+    beds, stops, nodes, pipes, things, docks, modules, strokes, waters, plazas, stairs, edges, secGeo, domes, solids,
+    ROCK_Y: 6, RIM_Y: 82,
     at: (c, r) => (inb(c, r) ? kind[i(c, r)] : K.VOID),
-    lvlAt: (c, r) => (inb(c, r) ? lvl[i(c, r)] : 0),
     secAt: (c, r) => (inb(c, r) ? sec[i(c, r)] : 0),
-    underAt: (c, r) => (inb(c, r) ? under[i(c, r)] : 0),
     tagAt: (c, r) => (inb(c, r) ? tag[i(c, r)] : 0),
     walkable: (c, r) => inb(c, r) && WALK.has(kind[i(c, r)]),
     sector: id => SECTORS.find(s => s.id === id),
-    /** Одна клітинка: тип k; o.lvl — рівень, o.sec — сектор, o.tag — варіант малювання. Міст пам'ятає, що під ним. */
-    set(c, r, k, o) {
-      if (!inb(c, r)) return; const n = i(c, r);
-      if (k === K.BRIDGE && kind[n] !== K.BRIDGE) under[n] = kind[n];
-      kind[n] = k; if (o) { if (o.lvl != null) lvl[n] = o.lvl; if (o.sec != null) sec[n] = o.sec; if (o.tag != null) tag[n] = o.tag; }
-    },
-    /** Прямокутник клітинок c0..c1 × r0..r1 (включно). */
-    fill(c0, r0, c1, r1, k, o) { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) B.set(c, r, k, o); },
-    /** Експонат: грядка w×h клітинок під один вид; stop — клітинка стежки, звідки на нього дивляться (під грядкою). */
-    bed(id, s, c, r, w, h, soil) {
-      B.fill(c, r, c + w - 1, r + h - 1, K.BED, { sec: s.n, tag: beds.length + 1 });
-      const b = { id, sec: s.id, c, r, w, h, soil, stop: [c + (w >> 1), r + h + (h < 3 ? 1 : 0)] };
-      beds.push(b); stops.push({ kind: 'bed', id, sec: s.id, c: b.stop[0], r: b.stop[1] }); return b;
-    },
-    stop(kindOf, id, c, r, s) { stops.push({ kind: kindOf, id, sec: s || null, c, r }); },
-    node(sys, id, c, r, s) { nodes.push({ sys, id, sec: s || null, c, r }); },
-    pipe(sys, pts) { pipes.push({ sys, pts }); },
+    /** Край тераси: під лінією y = f(x) стоїть підпірна стіна заввишки WALL клітинок; lvl — рівень землі над краєм. */
+    edge(level, f) { edges.push({ lvl: level, f }); edges.sort((a, b) => a.f(30) - b.f(30)); },
+    /** Що в точці за висотою: { lvl, wall } — рівень землі й чи це стіна. */
+    relief(x, y) { let l = edges.length; for (const e of edges) { const ey = e.f(x); if (y < ey) return { lvl: l, wall: false }; if (y < ey + WALL) return { lvl: l - 1, wall: true }; l--; } return { lvl: 0, wall: false }; },
+    /** Стежка: крива через точки pts, ширина w клітинок. o.bridge — як малювати настил над водою (1 кам'яний, 2 Місячний, 3 кладка). */
+    stroke(id, pts, w, o) { const s = Object.assign({ id, pts, w, poly: geo.spline(pts, o && o.closed), n: strokes.length + 1 }, o); strokes.push(s); return s; },
+    /** Вода: русло (крива з шириною) або плесо (пляма). */
+    stream(id, pts, w) { const s = { id, type: 'stream', pts, w, poly: geo.spline(pts) }; waters.push(s); return s; },
+    pond(id, cx, cy, rx, ry, seed, warm) { const s = Object.assign({ id, type: 'pond', warm }, geo.blob(cx, cy, rx, ry, seed, .06)); waters.push(s); return s; },
+    plaza(id, cx, cy, rx, ry, seed) { const s = Object.assign({ id }, geo.blob(cx, cy, rx, ry, seed, .04)); plazas.push(s); return s; },
+    /** Непрохідна кам'яна пляма (причіл брами). */
+    solid(id, cx, cy, rx, ry) { const s = Object.assign({ id }, geo.blob(cx, cy, rx, ry, 1, .03)); solids.push(s); return s; },
+    /** Сходи крізь стіну edges[e]: центр x, ширина w клітинок (прямі, згори вниз). */
+    stair(id, e, x, w, o) { const s = Object.assign({ id, e, x, w, n: stairs.length + 1 }, o); stairs.push(s); return s; },
+    /** Експонат: овальне кам'яне ложе під один вид (центр x, y; r — розмір у клітинках). */
+    bed(id, s, x, y, r, soil) { const b = { id, sec: s.id, x, y, rx: r * 1.15, ry: r * .85, r, soil, stop: null }; beds.push(b); return b; },
+    /** Скляний купол над серцевиною сектора (закритий клімат). */
+    dome(s, cx, cy, rx, ry, col) { domes.push({ sec: s.id, cx, cy, rx, ry, col }); },
+    sectorGeo(s, cx, cy, right) { const g = Object.assign({ sec: s.id, right }, geo.blob(cx, cy, 10.2, 7.9, s.n * 1.7, .07)); secGeo.push(g); return g; },
+    stop(kindOf, id, c, r, s) { stops.push({ kind: kindOf, id, sec: s || null, c: Math.round(c), r: Math.round(r) }); },
+    node(sys, id, x, y, s) { nodes.push({ sys, id, sec: s || null, x, y }); },
+    pipe(sys, pts) { pipes.push({ sys, pts, poly: geo.spline(pts) }); },
     thing(type, c, r, o) { const th = Object.assign({ type, c, r }, o); things.push(th); return th; },
     dock(id, c, r, side) { docks.push({ id, c, r, side, free: true }); },
-    /** Новий модуль світу: його build(B) дописує клітинки, експонати, вузли. Старі модулі не перебудовуються. */
     addModule(m) { modules.push(m); m.build(B); return m; },
-    /** Куди можна дійти з клітинки (c, r) стежками, сходами й мостами — обхід у ширину, 4 напрямки. */
+    /** Форми → сітка клітинок. Порядок важливий: рельєф, вода, ложа, стежки (над водою — міст, крізь стіну — лише сходи), майданчики. */
+    raster() {
+      kind.fill(0); lvl.fill(0); sec.fill(0); tag.fill(0);
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const x = c + .5, y = r + .5, n = i(c, r);
+        if (y < B.ROCK_Y) { kind[n] = K.ROCK; lvl[n] = 4; continue; } if (y >= B.RIM_Y) { kind[n] = K.RIM; continue; }
+        const rf = B.relief(x, y); lvl[n] = rf.lvl; kind[n] = rf.wall ? K.CLIFF : K.GROUND;
+        for (const g of secGeo) if (g.inside(x, y)) { sec[n] = B.sector(g.sec).n; break; }
+        let wet = false; for (const w of waters) if (w.type === 'pond' ? w.inside(x, y) : geo.dist(w.poly, x, y) <= w.w / 2) { wet = true; break; }
+        if (wet) kind[n] = rf.wall ? K.FALL : K.WATER;
+      }
+      if (B.topFall) for (let r = 2; r < B.ROCK_Y; r++) for (let c = 0; c < COLS; c++) if (Math.abs(c + .5 - B.topFall.x) <= B.topFall.w / 2) kind[i(c, r)] = K.FALL;   // верхній водоспад зі скелі
+      for (const s of solids) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (s.inside(c + .5, r + .5)) kind[i(c, r)] = K.RIM;
+      beds.forEach((b, bi) => { for (let r = Math.floor(b.y - b.ry); r <= b.y + b.ry; r++) for (let c = Math.floor(b.x - b.rx); c <= b.x + b.rx; c++) { const dx = (c + .5 - b.x) / b.rx, dy = (r + .5 - b.y) / b.ry; if (inb(c, r) && dx * dx + dy * dy <= 1) { kind[i(c, r)] = K.BED; tag[i(c, r)] = bi + 1; } } });
+      for (const d of domes) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const dx = (c + .5 - d.cx) / d.rx, dy = (r + .5 - d.cy) / d.ry; if (dx * dx + dy * dy <= 1 && kind[i(c, r)] === K.GROUND) kind[i(c, r)] = K.PAD; }   // під куполом не ходять
+      for (const s of strokes) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of s.poly) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+        for (let r = Math.max(0, Math.floor(y0 - s.w)); r <= Math.min(ROWS - 1, y1 + s.w); r++) for (let c = Math.max(0, Math.floor(x0 - s.w)); c <= Math.min(COLS - 1, x1 + s.w); c++) {
+          if (geo.dist(s.poly, c + .5, r + .5) > s.w / 2) continue; const n = i(c, r), k = kind[n];
+          if (k === K.WATER) { kind[n] = K.BRIDGE; tag[n] = s.n; } else if (k === K.GROUND || k === K.PAD) kind[n] = K.PATH; } }
+      for (const s of stairs) { const e = edges[s.e]; for (let c = Math.floor(s.x - s.w / 2); c < s.x + s.w / 2; c++) for (let r = Math.floor(e.f(s.x)) - 1; r <= e.f(s.x) + WALL + 1; r++) { if (!inb(c, r)) continue; const n = i(c, r); if (kind[n] === K.CLIFF) { kind[n] = K.STAIRS; tag[n] = s.n; } else if (kind[n] === K.GROUND) kind[n] = K.PATH; } }
+      for (const p of plazas) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (p.inside(c + .5, r + .5) && kind[i(c, r)] !== K.RIM) kind[i(c, r)] = K.PLAZA;
+      // місце, звідки дивляться на експонат: найближча клітинка, де проходить персонаж
+      for (let n = stops.length - 1; n >= 0; n--) if (stops[n].kind === 'bed') stops.splice(n, 1);
+      for (const b of beds) { let best = null, bd = 1e9; for (let r = Math.floor(b.y - 5); r <= b.y + 5; r++) for (let c = Math.floor(b.x - 5); c <= b.x + 5; c++) if (B.wide(c, r)) { const d = Math.hypot(c + .5 - b.x, (r + .5 - b.y) * 1.2) - (r + .5 > b.y ? .4 : 0); if (d < bd) { bd = d; best = [c, r]; } }
+        b.stop = best; b.stopDist = bd; if (best) stops.push({ kind: 'bed', id: b.id, sec: b.sec, c: best[0], r: best[1] }); }
+    },
+    /** Клітинка, де проходить персонаж завширшки 2 клітинки: вона входить у прохідний квадрат 2×2. */
+    wide(c, r) { const q = (a, b) => B.walkable(a, b) && B.walkable(a + 1, b) && B.walkable(a, b + 1) && B.walkable(a + 1, b + 1); return q(c, r) || q(c - 1, r) || q(c, r - 1) || q(c - 1, r - 1); },
+    /** Куди дійде персонаж завширшки 2 клітинки з (c, r): вузли обходу — квадрати 2×2. Повертає позначки клітинок. */
     reach(c, r) {
-      const seen = new Uint8Array(N), q = [i(c, r)]; if (!B.walkable(c, r)) return seen; seen[q[0]] = 1;
-      for (let h = 0; h < q.length; h++) { const n = q[h], cc = n % COLS, rr = (n / COLS) | 0;
-        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c2 = cc + dc, r2 = rr + dr; if (B.walkable(c2, r2) && !seen[i(c2, r2)]) { seen[i(c2, r2)] = 1; q.push(i(c2, r2)); } } }
+      const q = (a, b) => B.walkable(a, b) && B.walkable(a + 1, b) && B.walkable(a, b + 1) && B.walkable(a + 1, b + 1), seenQ = new Uint8Array(N), seen = new Uint8Array(N), list = [];
+      for (const [a, b] of [[c, r], [c - 1, r], [c, r - 1], [c - 1, r - 1]]) if (q(a, b) && !seenQ[i(a, b)]) { seenQ[i(a, b)] = 1; list.push([a, b]); }
+      for (let h = 0; h < list.length; h++) { const [a, b] = list[h]; seen[i(a, b)] = seen[i(a + 1, b)] = seen[i(a, b + 1)] = seen[i(a + 1, b + 1)] = 1;
+        for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a2 = a + da, b2 = b + db; if (inb(a2, b2) && q(a2, b2) && !seenQ[i(a2, b2)]) { seenQ[i(a2, b2)] = 1; list.push([a2, b2]); } } }
       return seen;
     },
     idx: i,

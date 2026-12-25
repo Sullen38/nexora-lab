@@ -33,10 +33,11 @@ NX.bioScene = (() => {
       chunks.push({ cv, x: cx * CW * TP, y: cy * CR * TP }); yield (cy * nx + cx + 1) / (nx * ny);
     }
     for (const th of B.things) if (th.type !== 'door') sprites.push({ th, x: th.c * TP, y: th.r * TP });
-    for (const b of B.beds) sprites.push({ th: { type: 'plaque', bed: b.id }, x: (b.c + b.w) * TP - 9, y: (b.r + b.h) * TP + 5 });
+    for (const b of B.beds) sprites.push({ th: { type: 'plaque', bed: b.id }, x: (b.x + b.rx * .78) * TP, y: (b.y + b.ry * .72) * TP + 16 });
+    for (const d of B.domes) { sprites.push({ th: { type: 'dome-back', d }, x: d.cx * TP, y: (d.cy - d.ry) * TP }); sprites.push({ th: { type: 'dome-front', d }, x: d.cx * TP, y: (d.cy + d.ry) * TP + 6 }); }
     sprites.sort((a, b) => a.y - b.y);
     for (let r = 0; r < B.ROWS; r++) for (let c = 0; c < B.COLS; c++) { const k = B.at(c, r);
-      if (k === K.WATER) waterCells.push([c, r]);
+      if (k === K.WATER && B.at(c - 1, r) === K.WATER && B.at(c + 1, r) === K.WATER && B.at(c, r - 1) !== K.GROUND && B.at(c, r + 1) !== K.GROUND) waterCells.push([c, r, B.waters.some(w => w.type === 'pond' && w.inside(c + .5, r + .5))]);
       if (k === K.FALL && B.at(c, r - 1) !== K.FALL) { let r1 = r; while (B.at(c, r1 + 1) === K.FALL) r1++; falls.push([c, r, r1]); } }
     G.ready = true;
   }
@@ -59,7 +60,7 @@ NX.bioScene = (() => {
   const toWorld = (sx, sy) => [G.cam.x + (sx - L().vw / 2) / G.cam.k, G.cam.y + (sy - L().vh / 2) / G.cam.k];
   /** Сектор у точці світу (одиниці) — або null (спільна територія). */
   function sectorAt(x, y) { const n = B.secAt(Math.floor(x / B.T), Math.floor(y / B.T)); return n ? B.SECTORS[n - 1] : null; }
-  function sectorBox(s) { const right = s.n % 2 === 0, t = B.TIER[3 - ((s.n - 1) >> 1)]; return { x: (right ? 42 : 2) * B.T, y: t.r0 * B.T, w: 16 * B.T, h: 14 * B.T }; }
+  function sectorBox(s) { const g = B.secGeo.find(q => q.sec === s.id); return { x: (g.cx - 9.6) * B.T, y: (g.cy - 8.2) * B.T, w: 19.2 * B.T, h: 16.4 * B.T }; }
 
   /** Показати сектор за id: k — відстань (1 прогулянка, 2 зблизька — увесь сектор у кадрі). */
   function focus(id, k, now) { const s = B.sector(id), b = sectorBox(s), lv = levels(); look(b.x + b.w / 2, b.y + b.h / 2, k === 2 ? Math.max(lv[1] * 1.15, Math.min(lv[2], L().vw / (b.w + 8))) : lv[1], now); G.level = k === 2 ? 2 : 1; G.focusId = id; }
@@ -103,7 +104,7 @@ NX.bioScene = (() => {
       const x0 = Math.round(ch.x * s + ox), y0 = Math.round(ch.y * s + oy), x1 = Math.round((ch.x + ch.cv.width) * s + ox), y1 = Math.round((ch.y + ch.cv.height) * s + oy); c.drawImage(ch.cv, x0, y0, x1 - x0, y1 - y0); }
     c.setTransform(s, 0, 0, s, ox, oy);
     live(c, t, vx0, vy0, vx1, vy1, s);
-    for (const sp of sprites) { if (sp.y < vy0 - 10 || sp.y > vy1 + 220 || sp.x < vx0 - 130 || sp.x > vx1 + 130) continue; const im = AR.sprite(sp.th); if (im) c.drawImage(im.cv, Math.round(sp.x - im.ox), Math.round(sp.y - im.oy)); }
+    for (const sp of sprites) { if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (im) c.drawImage(im.cv, Math.round(sp.x - im.ox), Math.round(sp.y - im.oy)); }
     light(c, t, vx0, vy0, vx1, vy1);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     requestAnimationFrame(() => Lp.frame());
@@ -112,8 +113,8 @@ NX.bioScene = (() => {
   function live(c, t, vx0, vy0, vx1, vy1, s) {
     const far = s < .5;
     c.fillStyle = '#7fc8ff';
-    for (const [col, r] of waterCells) { const x = col * TP, y = r * TP; if (x > vx1 || y > vy1 || x + TP < vx0 || y + TP < vy0) continue;
-      const still = r >= 54 || (r >= 23 && r <= 34), sp = still ? 5 : 16, u = (hh(col, r) + t * sp / TP) % 1, v = hh(col * 3, r * 7);
+    for (const [col, r, still] of waterCells) { const x = col * TP, y = r * TP; if (x > vx1 || y > vy1 || x + TP < vx0 || y + TP < vy0) continue;
+      const sp = still ? 5 : 16, u = (hh(col, r) + t * sp / TP) % 1, v = hh(col * 3, r * 7);
       c.globalAlpha = .28 + .22 * Math.sin(t * 2 + col + r); c.fillRect(x + v * 22, y + (still ? v * 26 : u * TP), 8, 2);
       if (!far && hh(col * 5, r) > .5) { c.globalAlpha = .2; c.fillRect(x + ((u * 1.7 + v) % 1) * 24, y + ((v * 3 + u) % 1) * 28, 5, 1); } }
     for (const [col, r0, r1] of falls) { const x = col * TP, y0 = r0 * TP, hgt = (r1 - r0 + 1) * TP; if (x > vx1 || y0 > vy1 || x + TP < vx0 || y0 + hgt < vy0) continue;
@@ -125,7 +126,7 @@ NX.bioScene = (() => {
   /** Світло й клімат: напівтемрява та туман секторів, ліхтарі, неон вивісок, сон брами, пелюстки. */
   function light(c, t, vx0, vy0, vx1, vy1) {
     for (const s of B.SECTORS) { const b = sectorBox(s), x = b.x * S, y = b.y * S, w = b.w * S, h = b.h * S; if (x > vx1 || y > vy1 || x + w < vx0 || y + h < vy0) continue;
-      if (s.id === 'mush') { c.globalCompositeOperation = 'source-over'; c.globalAlpha = .3; c.fillStyle = '#05041a'; c.fillRect(x - TP * 2, y, w + TP * 2, h);                                    // гриби: напівтемрява
+      if (s.id === 'mush') { c.globalCompositeOperation = 'source-over'; c.globalAlpha = .28; c.fillStyle = '#05041a'; c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w * .56, h * .52, 0, 0, 6.3); c.fill();                                    // гриби: напівтемрява
         c.globalCompositeOperation = 'lighter'; for (let n = 0; n < 7; n++) { const mx = x + ((hh(n, 71) + t * .012 * (n % 2 ? 1 : -1)) % 1 + 1) % 1 * w, my = y + 70 + hh(n, 72) * (h - 150); c.globalAlpha = .1; c.drawImage(AR.glowSprite('#b8a8ff'), mx - 90, my - 34, 180, 68); } }   // туман
       else if (s.id === 'tropic') { c.globalCompositeOperation = 'lighter'; for (let n = 0; n < 5; n++) { const mx = x + ((hh(n, 73) + t * .009) % 1) * w, my = y + 60 + hh(n, 74) * (h - 130); c.globalAlpha = .07; c.drawImage(AR.glowSprite('#a8ffc8'), mx - 100, my - 30, 200, 60); } }
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = s.light === 'dim' ? .05 : s.light === 'hot' ? .16 : s.light === 'bright' ? .13 : .09;                                                  // світло ламп сектора — свого кольору
@@ -134,7 +135,7 @@ NX.bioScene = (() => {
     for (const sp of sprites) { const im = AR.sprite(sp.th); if (!im || !im.glow) continue; const [col, gx, gy, r, a] = im.glow, x = sp.x + gx, y = sp.y + gy; if (x + r < vx0 || x - r > vx1 || y + r < vy0 || y - r > vy1) continue;
       c.globalAlpha = a * (im.pulse ? .6 + .4 * Math.sin(t * .8) : .88 + .12 * Math.sin(t * 3 + sp.x)); c.drawImage(AR.glowSprite(col), x - r, y - r, r * 2, r * 2); }
     c.globalCompositeOperation = 'source-over';
-    const ix = 30 * TP, iy = 27 * TP;                                                                 // пелюстки сакури над островом
+    const ix = 30 * TP, iy = 32 * TP;                                                                 // пелюстки сакури над островом
     if (ix > vx0 - 300 && ix < vx1 + 300 && iy > vy0 - 300 && iy < vy1 + 300) for (let n = 0; n < 12; n++) { const u = (hh(n, 81) + t * (.05 + hh(n, 82) * .05)) % 1; c.globalAlpha = Math.sin(u * Math.PI) * .9; c.fillStyle = n % 3 ? '#ffb3dc' : '#ffe0f0'; c.fillRect(ix - 120 + hh(n, 83) * 240 + Math.sin(t + n) * 14 + u * 30, iy - 110 + u * 230, 3, 2); }
     c.globalAlpha = 1;
   }
@@ -151,7 +152,7 @@ NX.bioScene = (() => {
   function open() {
     bridge(); ensure(); G.on = true;
     hidden = [...document.body.children].filter(el => el !== L().canvas && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE').map(el => [el, el.style.visibility]); hidden.forEach(([el]) => { el.style.visibility = 'hidden'; });   // інтерфейс кімнати тут зайвий
-    look(B.entry[0] * B.T + 8, B.entry[1] * B.T - 40, 1, true);
+    look(B.entry[0] * B.T + 16, B.entry[1] * B.T - 30, 1, true);
   }
   function close() { G.on = false; if (hidden) hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden = null; }
   if (/(^|[#&-])bio\b/.test(location.hash)) { const wait = () => (NX.boot && NX.boot.done ? open() : setTimeout(wait, 120)); addEventListener('load', wait); }
