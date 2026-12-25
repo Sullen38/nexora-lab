@@ -183,6 +183,7 @@ NX.bioScene = (() => {
     look(G.nexi.x, G.nexi.y - 40, 1, true);
   }
   function close() { G.on = false; if (hidden) hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden = null; }
-  if (/(^|[#&-])bio\b/.test(location.hash) || /[?&]bio\b/.test(location.search)) {   // #bio або ?bio=1 (знак питання переживає вхід у Vercel і пересилання посилання, решітка — не завжди) const wait = () => (NX.boot && NX.boot.done ? open() : setTimeout(wait, 120)); addEventListener('load', wait); }
+  // перегляд: #bio або ?bio=1 (знак питання переживає вхід у Vercel і пересилання посилання, решітка — не завжди)
+  if (/(^|[#&-])bio\b/.test(location.hash) || /[?&]bio\b/.test(location.search)) { const wait = () => (NX.boot && NX.boot.done ? open() : setTimeout(wait, 120)); addEventListener('load', wait); }
   return Object.assign(G, { open, close, look, focus, tap, levels, sectorAt, sectorBox, toWorld, doubleTap });
 })();
