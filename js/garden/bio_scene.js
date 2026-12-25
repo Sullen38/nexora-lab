@@ -58,7 +58,7 @@ NX.bioScene = (() => {
   const L = () => NX.loop;
   function levels() { const vw = L().vw, vh = L().vh, walk = vh / 618; return [Math.min(vw / (B.W + 24), vh / (B.H + 200)), walk, walk * 2]; }
   function clampCam(cm) {
-    const vw = L().vw / cm.k, vh = L().vh / cm.k, x0 = -12, x1 = B.W + 12, y0 = -170, y1 = B.H + 16 + (G.card && !G.card.out ? vh * .42 : 0);   // з карткою можна прокрутити нижче: нижні сектори не ховаються під нею
+    const vw = L().vw / cm.k, vh = L().vh / cm.k, x0 = -12, x1 = B.W + 12, y0 = -170, y1 = B.H + 16 + (G.card && !G.card.out ? vh * .49 : 0);   // з карткою можна прокрутити нижче: нижні сектори не ховаються під нею
     cm.x = vw >= x1 - x0 ? (x0 + x1) / 2 : Math.max(x0 + vw / 2, Math.min(x1 - vw / 2, cm.x));
     cm.y = vh >= y1 - y0 ? (y0 + y1) / 2 : Math.max(y0 + vh / 2, Math.min(y1 - vh / 2, cm.y));
   }
@@ -106,7 +106,7 @@ NX.bioScene = (() => {
     const hit = plantAt(x, y), tc = techAt(x, y);
     if (tc && (!hit || tc.d < Math.abs(x - hit.x * B.T) + Math.abs(y - (hit.y + hit.ry * .5) * B.T) * .3)) { openTech(tc); return; }
     if (hit) { G.card = { bed: hit, t0: NX.time, dx: 0, dy: 0, out: 0 }; n.auto = false; n.arrive = q => { q.look = NX.time + 6; q.arrive = null; }; if (!(hit.stop && n.goTo((hit.stop[0] + 1) * B.T, (hit.stop[1] + 1) * B.T))) n.arrive = null; G.mark = null;
-      const im = NX.bioFlora.sprite(hit.id), kk = Math.max(G.cam.k, levels()[1]), top = (im ? im.oy / S : 20); G.cam.free = true; look(hit.x * B.T, hit.y * B.T - top / 2 + L().vh * .2 / kk, kk); return; }   // камера ставить рослину над карткою   // тап по рослині чи її табличці — картка виду, Nexi йде до неї
+      const im = NX.bioFlora.sprite(hit.id), kk = Math.max(G.cam.k, levels()[1]), top = (im ? im.oy / S : 20); G.cam.free = true; look(hit.x * B.T, hit.y * B.T - top / 2 + L().vh * .235 / kk, kk); return; }   // камера ставить рослину над карткою   // тап по рослині чи її табличці — картка виду, Nexi йде до неї
     if (G.leave && !G.out && Math.abs(x - 30 * B.T) < 34 && y > 33.7 * B.T - 72 && y < 33.7 * B.T + 4) { n.auto = false; const go = () => { G.out = .001; }; if (!n.goTo((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)) go(); else n.arrive = () => { n.arrive = null; go(); }; return; }   // тап по сакурі на острові — Nexi йде до ліфта й повертається в кімнату
     const q = B.nearest(x / B.T, y / B.T, 3.5); if (!q) return;
     n.auto = false; n.arrive = null; if (n.goTo(q[0] * B.T, q[1] * B.T)) { G.mark = { x: q[0] * B.T, y: q[1] * B.T, t: NX.time }; if (G.cam.k >= levels()[1] * .7) G.cam.free = false; }
@@ -155,9 +155,9 @@ NX.bioScene = (() => {
     const rows = SIM.read(tc.kind, { sec: tc.sec, busy: drones.filter(d => d.bed).length, all: tc.kind === 'hive' ? fora.length : drones.length, out: fora.filter(f => f.st).length }, t), lw = 150 * u;
     for (const [lab, val] of rows) { if (ry > Y + H - 20 * u) break; c.fillStyle = '#231f45'; c.fillRect(X + 14 * u, ry - 4 * u, W - 28 * u, u); c.fillStyle = '#8a86b8'; c.font = `${11 * u}px system-ui, sans-serif`; wrap(c, TT('read.' + lab), X + 14 * u, ry, lw - 6 * u, 13 * u, 2); c.fillStyle = sec.col; c.fillRect(X + 14 * u + lw - 10 * u, ry + 4 * u, 4 * u, 4 * u); c.fillStyle = '#f0eeff'; c.font = `${12.5 * u}px system-ui, sans-serif`; const hgt = wrap(c, val, X + 14 * u + lw, ry - u, W - 28 * u - lw, 15 * u, 2); ry += Math.max(hgt, 14 * u) + 8 * u; }
   }
-  const cardRect = () => { const Lp = L(), h = G.card && G.card.tech ? Math.min(244, Lp.vh * .36) : Math.min(292, Lp.vh * .4); return [10, Lp.vh - h - 10, Lp.vw - 20, h]; };
+  const cardRect = () => { const Lp = L(), h = G.card && G.card.tech ? Math.min(244, Lp.vh * .36) : Math.min(356, Lp.vh * .46); return [10, Lp.vh - h - 10, Lp.vw - 20, h]; };
   function wrap(c, txt, x, y, w, lh, max = 3) { const words = String(txt).split(' '); let line = '', n = 0; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (c.measureText(t).width > w && line) { c.fillText(line, x, y + n * lh); line = wd; if (++n >= max) return n * lh; } else line = t; } if (line) { c.fillText(line, x, y + n * lh); n++; } return n * lh; }
-  /** Картка виду: портрет, номер у колекції, назва, латина й родина, далі — рядки фактів із даних (NX.bioSpecies) мовою сайту. */
+  /** Картка виду: портрет, номер у колекції, назва, латина й родина, коротка розповідь (garden.bio.story), далі — рядки фактів із даних (NX.bioSpecies) мовою сайту. */
   function drawCard(c, t, dt, dpr) {
     const k = G.card; if (!k) return; const b = k.bed, sp = b && NX.bioSpecies.get(b.id), sec = b ? B.sector(b.sec) : k.tech.sec ? B.sector(k.tech.sec) : { col: '#3be8ff' }, r = cardRect(), T = (key, v) => NX.t('garden.bio.card.' + key, v);
     if (k.out) { k.out += dt / .25; k.dx += k.vx * dt * 8; k.dy += k.vy * dt * 8; if (k.out >= 1) { G.card = null; look(G.cam.x, G.cam.y, G.cam.k); return; } } else if (k.back) { k.dx *= Math.pow(.001, dt); k.dy *= Math.pow(.001, dt); if (Math.hypot(k.dx, k.dy) < 1) { k.dx = k.dy = 0; k.back = false; } }
@@ -174,7 +174,8 @@ NX.bioScene = (() => {
     c.fillStyle = '#8a86b8'; c.font = `${11 * u}px system-ui, sans-serif`; c.fillText(sp.family, tx, yy); yy += 16 * u;
     c.fillStyle = sec.col; c.font = `${11 * u}px system-ui, sans-serif`; wrap(c, sec.n + ' · ' + NX.t('garden.bio.sec.' + sec.id) + ' · ' + T('clim', { t: sec.t, h: sec.h }), tx, yy, tw, 14 * u, 2);
     const rows = [sp.king === 'fungi' ? [T('lab.king'), T('fungi')] : null, [T('lab.origin'), T('origin.' + sp.origin)], [T('lab.life'), T('life.' + sp.life)], sp.king === 'fungi' ? null : [T('lab.poll'), T('poll.' + sp.poll)], [T('lab.keep'), T('keep.' + sp.keep)], sp.chill ? [T('lab.chill'), T('chill')] : null].filter(Boolean);
-    let ry = py + ph + 12 * u; const lw = 104 * u;
+    let ry = py + ph + 10 * u; const lw = 104 * u;
+    c.fillStyle = '#c8c4f0'; c.font = `${12.5 * u}px system-ui, sans-serif`; ry += wrap(c, NX.t('garden.bio.story.' + b.id), X + 14 * u, ry, W - 28 * u, 16 * u, 5) + 10 * u;   // коротка розповідь про вид
     for (const [lab, val] of rows) { if (ry > Y + H - 20 * u) break; c.fillStyle = '#8a86b8'; c.font = `${11 * u}px system-ui, sans-serif`; wrap(c, lab, X + 14 * u, ry, lw - 6 * u, 13 * u, 2); c.fillStyle = '#f0eeff'; c.font = `${12.5 * u}px system-ui, sans-serif`; const hgt = wrap(c, val, X + 14 * u + lw, ry - u, W - 28 * u - lw, 15 * u, 2); c.fillStyle = '#231f45'; c.fillRect(X + 14 * u, ry + Math.max(hgt, 14 * u) + 3 * u, W - 28 * u, u); ry += Math.max(hgt, 14 * u) + 8 * u; }
     c.globalAlpha = 1;
   }

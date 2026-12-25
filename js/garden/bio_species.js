@@ -20,7 +20,11 @@
  *   Середземномор'я, fc Родючий півмісяць, cauc Закавказзя, and Анди, mes Мезоамерика, amz Амазонія, na Півн. Америка,
  *   sa Півд. Азія, sea Півд.-Сх. Азія, af Африка, dis — спірне (редиска: джерела розходяться між Європою й Азією).
  * Звірено 25.12 перед картками: диня — азійського походження, дикий предок в Індії (Sebastian et al., PNAS 2010), не Африка;
- * редиска — спірно. Решта — загальновідомі центри походження; за потреби уточнювати тут, картки беруть усе звідси.
+ * редиска — спірно. Звірено 25.12 за джерелами: чилі C. chinense — Амазонія; гречка — південний захід Китаю (Nature Plants
+ * 2023), перехресне запилення через два типи квіток; полуниця — гібрид, що виник у Бретані у 1750-х; фінік — район
+ * Перської затоки (тому «Західна Азія», не Родючий півмісяць); баклажан — два центри: Індія й Півд.-Сх. Азія (Plant J.
+ * 2023); кава — насіння «проміжного» типу: звичайного сховища не витримує, колекції тримають живими деревами.
+ * Решта — загальновідомі центри походження, окремо не звірялися. Розповіді про види — js/i18n, garden.bio.story.<id>.
  * ========================================================================== */
 NX.bioSpecies = (() => {
   const S = (id, sec, latin, family, origin, life, poll, keep, bed, x) => Object.assign({ id, sec, latin, family, origin, life, poll, keep, bed }, x);
@@ -68,7 +72,7 @@ NX.bioSpecies = (() => {
     S('strawberry', 'orchard', 'Fragaria × ananassa', 'Rosaceae', 'eu', 'perennial', 'bee', 'vitro', 'soil', { chill: true }),
     S('blueberry', 'orchard', 'Vaccinium corymbosum', 'Ericaceae', 'na', 'perennial', 'cross', 'vitro', 'acid', { chill: true }),
     // 7 · сухий клімат
-    S('date', 'dry', 'Phoenix dactylifera', 'Arecaceae', 'fc', 'perennial', 'dioecious', 'vitro', 'sand'),
+    S('date', 'dry', 'Phoenix dactylifera', 'Arecaceae', 'wa', 'perennial', 'dioecious', 'vitro', 'sand'),
     S('fig', 'dry', 'Ficus carica', 'Moraceae', 'med', 'perennial', 'none', 'vitro', 'sand'),
     S('pomegranate', 'dry', 'Punica granatum', 'Lythraceae', 'wa', 'perennial', 'bee', 'vitro', 'sand'),
     // 8 · тропіки
