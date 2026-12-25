@@ -108,6 +108,11 @@
       for (let n = 1; n < s.poly.length; n++) { const a = s.poly[n - 1], b = s.poly[n], d = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += d; if (acc < 5.5 || !d) continue;
         const nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, x = b[0] + nx * 2 * side, y = b[1] + ny * 2 * side; if (free(Math.floor(x), Math.floor(y)) && !near(Math.floor(x), Math.floor(y), 1, (c, r) => B.at(c, r) === K.CLIFF || B.at(c, r) === K.BED)) { B.thing('lantern', x, y + .3, {}); acc = 0; side = -side; } } }
     for (const [x, y] of [[26.6, 32.6], [33.4, 32.6], [26.4, 36.4], [33.6, 36.4], [24.4, 53.4], [35.6, 53.4], [24.4, 57], [35.6, 57], [25.6, 81], [34.4, 81]]) B.thing('lantern', x, y, { warm: true });
+    // техніка: щогли з лампами довкола відкритих секторів (кожен сектор — своє світло), вулик у саду, база дронів біля лабораторії
+    const spot = (x, y) => { let best = null, bd = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const c = Math.floor(x) + a, r = Math.floor(y) + b; if (!free(c, r) || B.walkable(c, r + 1) || near(c, r, 1, (p, q) => B.at(p, q) === K.BED) || B.at(c, r - 1) === K.CLIFF) continue; const d = Math.hypot(c + .5 - x, r + .5 - y); if (d < bd) { bd = d; best = [c + .5, r + .8]; } } return best; };
+    for (const g of B.secGeo) { if (B.domes.some(d => d.sec === g.sec)) continue; for (const a of [-2.5, -.64, 2.62, .52]) { const p = spot(g.cx + Math.cos(a) * 9.2, g.cy + Math.sin(a) * 6.6); if (p) B.thing('growlamp', p[0], p[1], { sec: g.sec, flip: Math.cos(a) > 0 }); } }
+    const hv = spot(57, 48.5); if (hv) { B.thing('hive', hv[0], hv[1], {}); B.hive = hv; B.node('pollination', 'hive', hv[0], hv[1], 'orchard'); }
+    const db = spot(33.5, 8.2) || spot(34, 12); if (db) { B.thing('dronebase', db[0], db[1], {}); B.droneBase = db; B.node('care', 'drones', db[0], db[1]); }
     for (const d of B.docks) B.thing('dock', d.side === 'W' ? 1 : 59, d.r - .9, { side: d.side, id: d.id });
     for (let r = 6; r < B.RIM_Y; r++) for (let c = 0; c < 60; c++) {
       const v = hsh(c * 37.1 + r * 91.7), v2 = hsh(c * 11.3 + r * 5.9 + 3), k = B.at(c, r);
@@ -117,7 +122,7 @@
       const grove = sin(c * .37 + 1.3) * sin(r * .29 + .7) + sin(c * .13 + r * .17) * .6 + (c < 3 || c > 56 ? .7 : 0) + (near(c, r, 1, (a, b) => B.at(a, b) === K.CLIFF && b < r) ? .35 : 0);   // де густіше: гаї, краї світу, підніжжя стін
       const blocked = (() => { for (let b = 1; b <= 6; b++) for (let a = -2; a <= 2; a++) { const q = B.at(c + a, r - b); if (q === K.PATH || q === K.PLAZA || q === K.STAIRS || q === K.BRIDGE || q === K.BED || q === K.PAD) return true; } return false; })();   // високе не ставимо перед стежкою й ложем — не затуляти
       const tight = near(c, r, 1, (a, b) => B.walkable(a, b) || B.at(a, b) === K.BED);
-      if (!blocked && !tight && grove > .2 && v < .3) B.thing(v2 < .1 ? 'sakura-s' : v2 < .3 && (c < 4 || c > 55) ? 'bamboo' : v2 < .62 ? 'tree' : 'pine', c + .5, r + .9, { v: v2 });
+      if (!blocked && !tight && grove > .1 && v < .55) B.thing(v2 < .1 ? 'sakura-s' : v2 < .3 && (c < 4 || c > 55) ? 'bamboo' : v2 < .62 ? 'tree' : 'pine', c + .5, r + .9, { v: v2 });
       else if (!tight && v < .26) B.thing(v2 < .4 ? 'bush' : v2 < .62 ? 'fern' : v2 < .8 ? 'rock' : 'flowers', c + .5, r + .9, { v: v2 });
       else if (tight && v < .24 && !B.walkable(c, r + 1)) B.thing(v2 < .5 ? 'flowers' : 'fern', c + .5, r + .9, { v: v2 });
     }

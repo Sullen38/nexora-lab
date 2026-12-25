@@ -277,16 +277,27 @@ NX.bioArt = (() => {
     lotus(th) { const [cv, c] = mk(20, 12); R(c, 2, 4, 14, 6, '#1f7046'); R(c, 4, 2, 10, 10, '#2a8a52'); R(c, 4, 3, 10, 2, '#44a866'); R(c, 9, 6, 6, 2, '#0f3c7a'); if (th.v > .55) { R(c, 5, 3, 6, 5, '#ff86c4'); R(c, 6, 2, 4, 3, '#ffd0ea'); R(c, 7, 4, 2, 2, '#ffe27a'); } return { cv, ox: 10, oy: 8 }; },
     wrock(th) { const [cv, c] = mk(24, 16); R(c, 3, 4, 16, 9, '#4a4670'); R(c, 3, 4, 16, 3, '#7a76a8'); R(c, 16, 6, 3, 7, '#2f2b5c'); if (th.v > .5) R(c, 6, 2, 7, 3, '#2f7d5f'); R(c, 1, 12, 20, 2, '#bfeaff'); R(c, 4, 14, 14, 1, '#7fdcff'); return { cv, ox: 11, oy: 13 }; },
     tree(th) { const [cv, c] = mk(64, 84), g = th.v > .45 ? ['#0c3a2e', '#145a44', '#1f7a58', '#3aa878'] : ['#0e3340', '#16505a', '#1f7078', '#3a9aa0'];
-      R(c, 29, 46, 6, 36, '#3a2a26'); R(c, 29, 46, 2, 36, '#5a4034'); R(c, 24, 78, 16, 4, '#04061a');
+      R(c, 29, 46, 6, 36, '#3a2a26'); R(c, 29, 46, 2, 36, '#5a4034'); A(c, .4); R(c, 22, 79, 20, 3, '#04061a'); R(c, 25, 78, 14, 5, '#04061a'); A(c, 1);
       for (const [x, y, r] of [[22, 44, 16], [42, 42, 17], [32, 30, 20], [20, 28, 12], [46, 26, 12], [32, 16, 14]]) { blob(c, x + 2, y + 3, r, g[0]); blob(c, x, y, r, g[1]); blob(c, x - r * .25, y - r * .3, r * .6, g[2]); }
       for (let n = 0; n < 26; n++) { const an = hh(n, th.v * 9) * 6.28, d = hh(n, th.v * 7 + 1) * 24; R(c, 32 + Math.cos(an) * d, 30 + Math.sin(an) * d * .9, 2, 2, n % 3 ? g[3] : g[0]); } return { cv, ox: 32, oy: 82 }; },
-    pine(th) { const [cv, c] = mk(48, 92), g = ['#0a2a2e', '#124048', '#1c5a5e', '#2f8a80']; R(c, 21, 70, 6, 20, '#3a2a26'); R(c, 21, 70, 2, 20, '#5a4034'); R(c, 16, 87, 16, 4, '#04061a');
+    pine(th) { const [cv, c] = mk(48, 92), g = ['#0a2a2e', '#124048', '#1c5a5e', '#2f8a80']; R(c, 21, 70, 6, 20, '#3a2a26'); R(c, 21, 70, 2, 20, '#5a4034'); A(c, .4); R(c, 14, 88, 20, 3, '#04061a'); R(c, 17, 87, 14, 5, '#04061a'); A(c, 1);
       for (let t = 0; t < 5; t++) { const y0 = 4 + t * 14, hw0 = 8 + t * 4; for (let j = 0; j < 22; j += 2) { const hw = hw0 * (j / 22) + 2; R(c, 24 - hw, y0 + j, hw * 2, 2, j > 16 ? g[0] : g[1]); R(c, 24 - hw, y0 + j, hw * .7, 2, g[2]); if ((j + t) % 6 === 0) R(c, 24 - hw * .6, y0 + j, 2, 2, g[3]); } } return { cv, ox: 24, oy: 90 }; },
-    bush(th) { const [cv, c] = mk(34, 26), g = th.v > .2 ? ['#0c3a2e', '#166048', '#2a8a60', '#52b880'] : ['#122a4a', '#1c4470', '#2a6a96', '#58a8c8']; R(c, 4, 22, 26, 3, '#04061a');
+    bush(th) { const [cv, c] = mk(34, 26), g = th.v > .2 ? ['#0c3a2e', '#166048', '#2a8a60', '#52b880'] : ['#122a4a', '#1c4470', '#2a6a96', '#58a8c8']; A(c, .4); R(c, 4, 22, 26, 3, '#04061a'); A(c, 1);
       for (const [x, y, r] of [[11, 15, 9], [22, 14, 10], [17, 9, 8]]) { blob(c, x + 1, y + 2, r, g[0]); blob(c, x, y, r, g[1]); blob(c, x - 2, y - 2, r * .55, g[2]); } for (let n = 0; n < 8; n++) R(c, 5 + hh(n, th.v) * 24, 4 + hh(n, th.v + 2) * 16, 2, 2, g[3]); return { cv, ox: 17, oy: 24 }; },
     flowers(th) { const [cv, c] = mk(28, 16), f = [['#ff86c4', '#ffd0ea'], ['#b48cff', '#e0d0ff'], ['#ffe27a', '#fff4c8'], ['#3be8ff', '#c8f8ff']][Math.floor(th.v * 3.99)];
       for (let n = 0; n < 7; n++) { const x = 2 + hh(n, th.v * 5) * 22, y = 3 + hh(n, th.v * 3 + 1) * 8; R(c, x + 1, y + 2, 1, 5, '#1f7046'); R(c, x - 1, y + 4, 2, 1, '#2a8a52'); R(c, x, y, 3, 3, f[0]); R(c, x + 1, y, 1, 1, f[1]); } return { cv, ox: 14, oy: 14 }; },
     'dome-back'(th) { return domeSprite(th.d, false); }, 'dome-front'(th) { return domeSprite(th.d, true); },
+    growlamp(th) { const col = B.sector(th.sec).col, [cv, c] = mk(44, 124), f = th.flip ? -1 : 1, px = th.flip ? 34 : 8;   // щогла з лампою досвічування: світить кольором свого сектора
+      R(c, px, 22, 4, 100, '#2a2748'); R(c, px, 22, 1, 100, '#6a65a8'); R(c, px - 3, 118, 10, 6, '#1c1938'); R(c, px - 1, 60, 6, 3, '#4a4686');
+      for (let i = 0; i < 20; i++) { const u = i / 20; R(c, px + f * i * 1.2, 22 - Math.sin(u * 1.57) * 14, 3, 3, '#3a3670'); }
+      const hx = px + f * 24 - (f > 0 ? 0 : 16); R(c, hx - 2, 6, 20, 6, '#17142e'); R(c, hx, 7, 16, 2, '#6a65a8'); R(c, hx, 11, 16, 3, col); R(c, hx + 2, 12, 12, 1, '#ffffff');
+      return { cv, ox: px + 2, oy: 122, glow: [col, (hx + 8) - (px + 2), -106, 30, .5], cone: [col, (hx + 8) - (px + 2), -50] }; },
+    hive() { const [cv, c] = mk(60, 76); R(c, 14, 62, 4, 12, '#2a2748'); R(c, 42, 62, 4, 12, '#2a2748'); R(c, 8, 58, 44, 5, '#4a4686'); R(c, 8, 58, 44, 1, '#8480c4');     // вулик: корпуси один на одному, льоток і прилітна дошка
+      for (let k = 0; k < 3; k++) { const y = 44 - k * 13; R(c, 12, y, 36, 13, '#c89a4a'); R(c, 12, y, 36, 2, '#f0c878'); R(c, 44, y, 4, 13, '#8a6a2e'); R(c, 12, y + 12, 36, 1, '#6a4a1e'); R(c, 16, y + 5, 28, 1, '#a87a32'); }
+      R(c, 22, 52, 16, 3, '#1a1420'); R(c, 16, 56, 28, 2, '#8a6a2e'); roof(c, 30, 4, 50, 14, '#4a2468', '#6a3690'); R(c, 26, 26, 8, 6, '#120f2c'); R(c, 27, 27, 6, 1, '#ffd23a'); R(c, 27, 29, 4, 1, '#3be8ff');
+      return { cv, ox: 30, oy: 74, glow: ['#ffcf7a', 0, -30, 34, .25] }; },
+    dronebase() { const [cv, c] = mk(64, 40); R(c, 4, 22, 56, 14, '#24214a'); R(c, 4, 22, 56, 2, '#6a65a8'); R(c, 56, 22, 4, 14, '#17142e'); for (const x of [14, 32, 50]) { R(c, x - 7, 16, 14, 7, '#302d5a'); R(c, x - 7, 16, 14, 1, '#8480c4'); R(c, x - 2, 18, 4, 2, '#3be8ff'); }   // база дронів: три зарядні гнізда
+      R(c, 28, 2, 2, 14, '#6a65a8'); R(c, 26, 0, 6, 3, '#ff5ad6'); return { cv, ox: 32, oy: 38, glow: ['#3be8ff', 0, -16, 30, .25] }; },
     dock(th) { const [cv, c] = mk(44, 50); for (const x of [2, 36]) { R(c, x, 8, 6, 40, '#2a2748'); R(c, x, 8, 2, 40, '#5a5596'); R(c, x - 1, 46, 8, 4, '#1c1938'); R(c, x + 1, 2, 4, 6, '#3be8ff'); } for (let x = 8; x < 36; x += 8) R(c, x, 10, 5, 2, '#3be8ff'); R(c, 20, 20, 4, 14, '#3be8ff'); R(c, 15, 25, 14, 4, '#3be8ff'); R(c, 21, 26, 2, 2, '#c8f8ff'); return { cv, ox: 22, oy: 48, glow: ['#3be8ff', 0, -24, 26, .3] }; },
   };
   /** Скляний купол закритого клімату: задня половина (за експонатами) і передня (перед ними) — між ними видно серцевину. */
@@ -318,7 +329,7 @@ NX.bioArt = (() => {
     if (th.type === 'door') return null;
     if (th.type === 'flora') return NX.bioFlora.sprite(th.id);
     if (BIG[th.type]) { const key = th.type + ':' + Math.floor(th.v * 12); if (cache[key]) return cache[key]; const q = DRAW[th.type](th), [cv, c] = mk(q.cv.width * 2, q.cv.height * 2); c.drawImage(q.cv, 0, 0, cv.width, cv.height); return (cache[key] = { cv, ox: q.ox * 2, oy: q.oy * 2, sway: BIG[th.type] }); }   // дерева-фон — удвічі більші: вони мають бути вищі за Nexi
-    const key = th.type + (th.warm ? 'w' : '') + (th.d ? ':' + th.d.sec : '') + (th.v != null ? ':' + Math.floor(th.v * 12) : ''); return cache[key] || (cache[key] = DRAW[th.type] ? DRAW[th.type](th) : null);
+    const key = th.type + (th.warm ? 'w' : '') + (th.sec && th.type === 'growlamp' ? ':' + th.sec + (th.flip ? 'f' : '') : '') + (th.d ? ':' + th.d.sec : '') + (th.v != null ? ':' + Math.floor(th.v * 12) : ''); return cache[key] || (cache[key] = DRAW[th.type] ? DRAW[th.type](th) : null);
   }
   const glows = {};
   function glowSprite(col) {

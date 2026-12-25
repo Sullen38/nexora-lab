@@ -14,6 +14,7 @@
  * ДОТИКИ: ОДИН ТАП — Nexi йде туди стежками (рушає одразу, камера їде за ним); перетягування — рух камери (тоді з'являється
  *   кнопка «до Nexi»); щипок — наближення; ДВА ТАПИ по сектору — зблизька до нього, ще два тапи — назад. Миші й наведення
  *   немає навмисно. ПЕРСОНАЖІ (garden/bio_actors.js) малюються за глибиною між високими предметами.
+ * ЖИТТЯ (care): дрони догляду літають від ложа до ложа й сканують; сектори по черзі поливаються; у плесах риба; світляки.
  * ЖИВЕ щокадру (лише у видимій частині): відблиски води, струмені й піна водоспадів, світло ліхтарів і неону, клімат
  *   секторів (напівтемрява й туман грибів, тепле світло сухої зони…), пелюстки сакури, сон брами, мерехтіння зір.
  * ВХІД І ВИХІД: сакура-ліфт у кімнаті (garden/garden.js: enter) кличе open({ leave }); тап по сакурі на острові — Nexi йде
@@ -128,7 +129,7 @@ NX.bioScene = (() => {
       const w = im.cv.width, ph = sp.x * .05 + sp.y * .03, a1 = Math.sin(t * 1.3 + ph) * im.sway, a2 = Math.sin(t * 2.9 + ph * 1.7) * im.sway * .35;
       for (let y0 = 0; y0 < im.cv.height; y0 += 12) { const bh = Math.min(12, im.cv.height - y0), h = Math.max(0, (im.oy - y0 - bh / 2) / im.oy); c.drawImage(im.cv, 0, y0, w, bh, X + Math.round((a1 + a2) * h * h), Y + y0, w, bh); } }   // рослина гойдається смугами: низ стоїть, верхівка ходить
     while (ai < acts.length) acts[ai++].draw(c, t);
-    bees(c, t, vx0, vy0, vx1, vy1);
+    bees(c, t, vx0, vy0, vx1, vy1); care(c, t, dt, vx0, vy0, vx1, vy1);
     light(c, t, vx0, vy0, vx1, vy1);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     if (G.fade > 0 || G.out > 0) { if (G.out > 0) G.out += dt / .7; else G.fade = Math.max(0, G.fade - dt / .8); c.globalAlpha = Math.min(1, G.out > 0 ? G.out : G.fade); c.fillStyle = '#05041a'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; if (G.out >= 1) { const f = G.leave; close(); if (f) f(); requestAnimationFrame(() => Lp.frame()); return; } }   // плавний вхід і вихід
@@ -158,6 +159,34 @@ NX.bioScene = (() => {
         c.fillStyle = '#1a1420'; c.fillRect(Math.round(x) - 2, Math.round(y) - 1, big ? 6 : 5, big ? 4 : 3); c.fillStyle = '#ffd23a'; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 1, big ? 4 : 3); c.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, big ? 4 : 3); if (big) { c.fillStyle = '#f4f4f4'; c.fillRect(Math.round(x) + 3, Math.round(y), 1, 2); }
         if (!sit || Math.sin(t * 40) > 0) { c.globalAlpha = .7; c.fillStyle = '#dff4ff'; c.fillRect(Math.round(x) - 1, Math.round(y) - 3, 3, 2); c.globalAlpha = 1; } } }
   }
+  // ---------- життя саду: дрони догляду, полив, риба, світляки ----------
+  const drones = [], fish = [];
+  function lifeInit() {
+    if (drones.length || !B.droneBase) return; const hb = [B.droneBase[0] * TP, B.droneBase[1] * TP - 30];
+    for (let n = 0; n < 4; n++) drones.push({ x: hb[0] + (n - 1.5) * 18, y: hb[1], tx: hb[0], ty: hb[1], bed: null, wait: 2 + n * 3, scan: 0, n });
+    for (const w of B.waters) if (w.type === 'pond' && w.id !== 'pool') for (let n = 0; n < 4; n++) fish.push({ w, ph: n * 1.7 + w.cx, r: .35 + n * .13, sp: (n % 2 ? 1 : -1) * (.16 + n * .03), col: n % 3 });
+  }
+  /** Дрони літають від ложа до ложа й сканують рослину; раз на кілька хвилин сектор поливає туманом; у плесах плаває риба; у гаях — світляки. */
+  function care(c, t, dt, vx0, vy0, vx1, vy1) {
+    lifeInit();
+    for (const f of fish) { const a = t * f.sp + f.ph, w = f.w, x = (w.cx + Math.cos(a) * w.rx * f.r) * TP, y = (w.cy + Math.sin(a) * w.ry * f.r + Math.sin(a * 3) * .2) * TP; if (x < vx0 - 20 || x > vx1 + 20 || y < vy0 - 20 || y > vy1 + 20) continue;   // риба ходить колами під водою
+      if (B.at(Math.floor(x / TP), Math.floor(y / TP)) !== K.WATER) continue; const dx = -Math.sin(a) * Math.sign(f.sp), dy = Math.cos(a) * Math.sign(f.sp), wig = Math.sin(t * 7 + f.ph) * 2;
+      c.globalAlpha = .85; c.fillStyle = ['#ff8a3a', '#f4f4f4', '#ffcf5a'][f.col]; c.fillRect(Math.round(x - 5 * dx) - 2, Math.round(y - 5 * dy) - 2, 5, 4); c.fillRect(Math.round(x) - 3, Math.round(y) - 2, 6, 5); c.fillRect(Math.round(x + 5 * dx) - 2, Math.round(y + 5 * dy) - 2, 4, 4);
+      c.fillStyle = f.col === 1 ? '#ff8a3a' : '#f4f4f4'; c.fillRect(Math.round(x - 9 * dx + wig * dy) - 1, Math.round(y - 9 * dy - wig * dx) - 1, 3, 3); c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); c.globalAlpha = 1; }
+    const wet = B.secGeo[Math.floor(t / 26) % B.secGeo.length], wk = (t % 26) / 26;                                     // полив: сектори по черзі, 7 секунд із 26
+    if (wk < .27 && !B.domes.some(d => d.sec === wet.sec)) for (const b of B.beds) { if (b.sec !== wet.sec) continue; const x = b.x * TP, y = b.y * TP; if (x < vx0 - 60 || x > vx1 + 60 || y < vy0 - 60 || y > vy1 + 90) continue;
+      for (let n = 0; n < 9; n++) { const u = (hh(n, b.x) + t * 1.6) % 1, px = x + (hh(n, b.y) - .5) * b.rx * 2 * TP * .9, py = y - 34 + u * 34; c.globalAlpha = .7 * (1 - u); c.fillStyle = '#bfeaff'; c.fillRect(px, py, 2, 4); } c.globalAlpha = .12; c.drawImage(AR.glowSprite('#bfeaff'), x - 40, y - 46, 80, 50); c.globalAlpha = 1; }
+    for (const d of drones) {                                                                                           // дрон: летить до ложа, зависає й сканує променем, летить далі; інколи повертається на базу
+      if (d.wait > 0) { d.wait -= dt; if (d.wait <= 0) { if (Math.random() < .18) { d.bed = null; d.tx = B.droneBase[0] * TP + (d.n - 1.5) * 18; d.ty = B.droneBase[1] * TP - 30; } else { const b = B.beds[Math.floor(Math.random() * B.beds.length)]; d.bed = b; d.tx = b.x * TP; d.ty = b.y * TP - (NX.bioFlora.sprite(b.id) ? NX.bioFlora.sprite(b.id).oy * .75 + 26 : 70); } } }
+      else { const dx = d.tx - d.x, dy = d.ty - d.y, L = Math.hypot(dx, dy), sp = 150 * dt; if (L <= sp) { d.x = d.tx; d.y = d.ty; d.wait = d.bed ? 3.2 : 5 + Math.random() * 4; d.scan = d.bed ? 3.2 : 0; } else { d.x += dx / L * sp; d.y += dy / L * sp; } }
+      if (d.scan > 0) d.scan -= dt; const X = Math.round(d.x), Y = Math.round(d.y + Math.sin(t * 3 + d.n) * 3); if (X < vx0 - 40 || X > vx1 + 40 || Y < vy0 - 40 || Y > vy1 + 120) continue;
+      if (d.scan > 0 && d.bed) { const sw = Math.sin(t * 5) * 14; c.globalAlpha = .28; c.fillStyle = '#3be8ff'; c.beginPath(); c.moveTo(X, Y + 5); c.lineTo(X + sw - 12, Y + 60); c.lineTo(X + sw + 12, Y + 60); c.fill(); c.globalAlpha = .9; c.fillRect(X + sw - 12, Y + 60, 24, 1); c.globalAlpha = 1; }
+      c.globalAlpha = .3; c.fillStyle = '#000'; c.fillRect(X - 8, Y + 70, 16, 3); c.globalAlpha = 1;
+      c.fillStyle = '#0a0f2e'; c.fillRect(X - 9, Y - 4, 18, 10); c.fillStyle = '#c8d0f0'; c.fillRect(X - 7, Y - 2, 14, 6); c.fillStyle = '#6a74a8'; c.fillRect(X - 7, Y + 2, 14, 2); c.fillStyle = d.scan > 0 ? '#3be8ff' : '#ff5ad6'; c.fillRect(X - 2, Y, 4, 3);
+      c.fillStyle = '#0a0f2e'; c.fillRect(X - 15, Y - 7, 9, 3); c.fillRect(X + 6, Y - 7, 9, 3); c.globalAlpha = .55; c.fillStyle = '#dff4ff'; const rw = 6 + Math.abs(Math.sin(t * 40 + d.n)) * 7; c.fillRect(X - 10 - rw / 2, Y - 8, rw, 1); c.fillRect(X + 10 - rw / 2, Y - 8, rw, 1); c.globalAlpha = 1; }
+    c.fillStyle = '#d8ff8a'; for (let n = 0; n < 46; n++) { const x = hh(n, 301) * B.W * S + Math.sin(t * .4 + n) * 26, y = (B.ROCK_Y + 2 + hh(n, 302) * (B.RIM_Y - B.ROCK_Y - 4)) * TP + Math.cos(t * .3 + n * 2) * 18; if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue; const a = Math.max(0, Math.sin(t * 1.7 + n * 2.3)); if (a < .1) continue; c.globalAlpha = a * .9; c.fillRect(Math.round(x), Math.round(y), 2, 2); c.globalAlpha = a * .25; c.fillRect(Math.round(x) - 2, Math.round(y) - 2, 6, 6); }   // світляки
+    c.globalAlpha = 1;
+  }
   /** Світло й клімат: напівтемрява та туман секторів, ліхтарі, неон вивісок, сон брами, пелюстки. */
   function light(c, t, vx0, vy0, vx1, vy1) {
     for (const s of B.SECTORS) { const b = sectorBox(s), x = b.x * S, y = b.y * S, w = b.w * S, h = b.h * S; if (x > vx1 || y > vy1 || x + w < vx0 || y + h < vy0) continue;
@@ -168,7 +197,8 @@ NX.bioScene = (() => {
       c.drawImage(AR.glowSprite(s.col), x - w * .15, y - h * .2, w * 1.3, h * 1.4); }
     c.globalCompositeOperation = 'lighter';
     for (const sp of sprites) { const im = AR.sprite(sp.th); if (!im || !im.glow) continue; const [col, gx, gy, r, a] = im.glow, x = sp.x + gx, y = sp.y + gy; if (x + r < vx0 || x - r > vx1 || y + r < vy0 || y - r > vy1) continue;
-      c.globalAlpha = a * (im.pulse ? .6 + .4 * Math.sin(t * .8) : .88 + .12 * Math.sin(t * 3 + sp.x)); c.drawImage(AR.glowSprite(col), x - r, y - r, r * 2, r * 2); }
+      c.globalAlpha = a * (im.pulse ? .6 + .4 * Math.sin(t * .8) : .88 + .12 * Math.sin(t * 3 + sp.x)); c.drawImage(AR.glowSprite(col), x - r, y - r, r * 2, r * 2);
+      if (im.cone) { c.globalAlpha = .13; c.drawImage(AR.glowSprite(im.cone[0]), sp.x + im.cone[1] - 60, sp.y + im.cone[2] - 70, 120, 150); } }                       // конус світла від лампи досвічування
     c.globalCompositeOperation = 'source-over';
     const ix = 30 * TP, iy = 32 * TP;                                                                 // пелюстки сакури над островом
     if (ix > vx0 - 300 && ix < vx1 + 300 && iy > vy0 - 300 && iy < vy1 + 300) for (let n = 0; n < 12; n++) { const u = (hh(n, 81) + t * (.05 + hh(n, 82) * .05)) % 1; c.globalAlpha = Math.sin(u * Math.PI) * .9; c.fillStyle = n % 3 ? '#ffb3dc' : '#ffe0f0'; c.fillRect(ix - 120 + hh(n, 83) * 240 + Math.sin(t + n) * 14 + u * 30, iy - 110 + u * 230, 3, 2); }
