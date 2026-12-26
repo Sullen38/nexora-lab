@@ -50,7 +50,8 @@
 
     // ===== сектор 3 · зернові й насіння =====
     wheat() { return cereal(['#8a8a3a', '#c8b84a', '#f0dc78'], (c, x, y, a) => { for (let i = 0; i < 14; i++) { const px = x + Math.cos(a) * i, py = y + Math.sin(a) * i; R(c, px - 2, py, 5, 1, i % 2 ? '#d8b848' : '#b8962e'); R(c, px - 2, py, 1, 1, '#f8e890'); } for (const d of [-2, 2]) line(c, x + Math.cos(a) * 13 + d, y + Math.sin(a) * 13, x + Math.cos(a) * 19 + d * 1.4, y + Math.sin(a) * 19, '#f0dc78', 1); }, 0); },   // прямий щільний колос, ості короткі
-    barley() { return cereal(['#7a8a3a', '#b8b848', '#e8dc80'], (c, x, y, a) => { let px = x, py = y; for (let i = 0; i < 13; i++) { const an = a + i * .11 * (Math.cos(a) >= 0 ? 1 : -1); px += Math.cos(an); py += Math.sin(an); R(c, px - 2, py, 4, 1, i % 2 ? '#d0c058' : '#a89a38'); if (i % 2 === 0) for (const d of [-1, 1]) line(c, px + d * 2, py, px + d * 3 + Math.cos(an) * 12, py + Math.sin(an) * 12 - 3, '#f4e8a0', 1); } }, .35); },   // пониклий колос із довгими остями
+    barley() { return cereal(['#7a8a3a', '#b8b848', '#e8dc80'], (c, x, y, a) => { const sg = Math.cos(a) >= 0 ? 1 : -1; let px = x, py = y; for (let i = 0; i < 14; i++) { const an = a + i * .1 * sg; px += Math.cos(an); py += Math.sin(an); if (i % 4 === 1) for (const d of [-1, 1]) { const aa = an + d * .22, L = 17 - i * .3; for (let k = 0; k < L; k++) R(c, px + d * 2 + Math.cos(aa) * k, py + Math.sin(aa) * k, 1, 1, k % 5 === 4 ? '#c8b860' : '#f4e8a0'); }
+        R(c, px - 2, py, 5, 1, i % 2 ? '#d0c058' : '#a89a38'); R(c, px - 2 + (i % 2) * 3, py, 2, 1, '#f0e088'); } }, .35); },   // пониклий дворядний колос; довгі ості віялом — за ними ячмінь упізнають здалеку
     buckwheat() { const [cv, c] = mk(64, 76), bx = 32, by = 70, bees = [], P = ['#1a5a34', '#2f8a4a', '#58b868', '#a8e8a0'];
       [[-10, 44, -8], [0, 56, 1], [9, 48, 8], [-4, 36, -12], [5, 34, 13]].forEach(([dx, h, lean], n) => { for (let i = 0; i < h; i++) R(c, bx + dx * .3 + lean * i / h, by - i, 2, 1, i % 9 < 7 ? '#b83a4a' : '#7a2030');                                    // червонуваті колінчасті стебла
         for (const u of [.3, .55, .8]) { const x = bx + dx * .3 + lean * u, y = by - h * u, d = (n + Math.round(u * 10)) % 2 ? 1 : -1; line(c, x, y, x + d * 6, y - 2, '#b83a4a', 1); const lx = x + d * 9, ly = y - 3; for (let j = 0; j < 9; j++) { const hw = j < 3 ? 2 + j * 1.6 : 6.5 - (j - 3) * 1.1; R(c, lx - hw, ly - 4 + j, hw * 2, 1, j < 4 ? P[2] : P[1]); } R(c, lx, ly - 4, 1, 8, P[3]); R(c, lx - 1, ly - 5, 2, 2, OUT); }   // серцеподібно-трикутний лист
@@ -184,7 +185,7 @@
 
   /** Злаки (пшениця, ячмінь): кущ соломин із вузькими листками; ear(c, x, y, кут) малює колос, nod — наскільки хилиться соломина. */
   function cereal(P, ear, nod) {
-    const [cv, c] = mk(72, 96), bx = 36, by = 90;
+    const [cv, c] = mk(112, 104), bx = 56, by = 98;
     for (let n = 0; n < 13; n++) { const a = -1.57 + (n - 6) * .075 + (hh(n, 3) - .5) * .05, L = 54 + hh(n, 5) * 16; let x = bx + (n - 6) * 1.6, y = by, an = a; for (let i = 0; i < L; i++) { an = a + (i / L) * (i / L) * nod * (n < 6 ? -1 : 1); x += Math.cos(an); y += Math.sin(an); R(c, x, y, i < L * .5 ? 1.6 : 1, 1.2, P[(n + (i > L * .6)) % 2 + (i > L * .85 ? 1 : 0)]); if (i === Math.round(L * .45)) R(c, x - 1, y, 3, 1, P[0]); }
       ear(c, x, y, an);
       if (n % 2) { let lx = bx + (n - 6) * 1.6 + Math.cos(a) * 18, ly = by + Math.sin(a) * 18; for (let i = 0; i < 20; i++) { const la = a + (n < 6 ? -1 : 1) * (.5 + i * .07); lx += Math.cos(la); ly += Math.sin(la); R(c, lx, ly, 2, 1, i % 5 ? '#4a9a48' : '#7ac870'); } } }   // вузький лист відходить від вузла соломини
