@@ -85,6 +85,13 @@ NX.bioArt = (() => {
     if (dark) { A(c, .35); R(c, x, y, w, h, '#06081c'); A(c, 1); }
   }
   function wallPath(e, dy0, dy1) { const p = new Path2D(); for (let x = -8; x <= B.W * S + 8; x += 8) p[x < 0 ? 'moveTo' : 'lineTo'](x, e.f(x / TP) * TP + dy0); for (let x = B.W * S + 8; x >= -8; x -= 8) p.lineTo(x, e.f(x / TP) * TP + dy1); p.closePath(); return p; }
+  /** Глибока тінь підпірної стіни на нижній терасі — три смуги, що слабшають; лягає й на стежки (малюється після них). */
+  function wallShade(c, X0, Y0, X1, Y1) {
+    const WH = B.WALL * TP;
+    for (const e of B.edges) { const ym = e.f(30) * TP; if (ym + WH + 120 < Y0 || ym - 120 > Y1) continue;
+      for (let x = Math.floor(X0 / 4) * 4; x < X1; x += 4) { const y = Math.round(e.f((x + 2) / TP) * TP) + WH, k = B.at(Math.floor(x / TP), Math.floor((y + 6) / TP)); if (k === K.STAIRS || k === K.FALL || k === K.CLIFF || k === K.ROCK || k === K.WATER) continue;
+        A(c, .3); R(c, x, y, 4, 10, '#04061a'); A(c, .18); R(c, x, y + 10, 4, 12, '#04061a'); A(c, .08); R(c, x, y + 22, 4, 12, '#04061a'); A(c, 1); } }
+  }
   /** Підпірні стіни терас: кам'яна кладка за хвилястим краєм, трав'яний звис, поручень, тінь унизу. */
   function walls(c, X0, Y0, X1, Y1) {
     const WH = B.WALL * TP;
@@ -219,7 +226,7 @@ NX.bioArt = (() => {
     if (r0 <= B.ROCK_Y) { A(c, .55); R(c, X0, B.ROCK_Y * TP - 14, X1 - X0, 14, '#06081c'); A(c, 1); if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 2 * TP, B.topFall.w * TP, 4 * TP + 8); A(c, .35); R(c, X0, B.ROCK_Y * TP, X1 - X0, 8, '#04061a'); A(c, 1); }
     for (const s of B.solids) { const q = pathOf(s); c.fillStyle = '#17142e'; c.fill(q); c.save(); c.clip(q); rock(c, (s.cx - s.rx - 1) * TP, (s.cy - s.ry - 1) * TP, (s.rx * 2 + 2) * TP, (s.ry * 2 + 2) * TP, true); c.restore(); }
     for (const d of B.domes) domeBase(c, d);
-    strokesAll(c, 0); plazasAll(c); strokesAll(c, 1); edgesGrass(c, c0, r0, c1, r1); marks(c); stairsAll(c); bridgesAll(c); moonDeck(c);
+    strokesAll(c, 0); plazasAll(c); strokesAll(c, 1); edgesGrass(c, c0, r0, c1, r1); marks(c); stairsAll(c); wallShade(c, X0, Y0, X1, Y1); bridgesAll(c); moonDeck(c);
     const isl = B.plazas.find(p => p.id === 'island'), gt = B.plazas.find(p => p.id === 'gate');
     ring(c, isl.cx * TP, isl.cy * TP + 14, 2.5 * TP, 1.7 * TP, '#ff86c4', .8); ring(c, isl.cx * TP, isl.cy * TP + 14, 1.5 * TP, 1 * TP, '#3be8ff', .6);     // острів: кола ліфта
     ring(c, gt.cx * TP, gt.cy * TP, 3.6 * TP, 1.2 * TP, '#b48cff', .7);

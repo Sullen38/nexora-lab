@@ -174,8 +174,11 @@ NX.bioFlora = (() => {
       for (const [rx, ry, r, col, n] of [[21, 7, 8, LG[0], 9], [15, 6, 7, LG[1], 8], [9, 5, 6, LG[2], 6]]) for (let k = 0; k < n; k++) { const a = k / n * 6.283 + rx, x = bx + Math.cos(a) * rx, y = by - 9 + Math.sin(a) * ry - (21 - rx) * .5; blob(c, x, y, r, col); for (let j = 0; j < 5; j++) R(c, x - r + 1 + j * (r * .45), y - r + (j % 2) * 2, 2, 1, LG[3]); R(c, x - 1, y + r - 3, 3, 1, LG[0]); }   // головка: хвилясте листя шарами — від темнішого зовнішнього до світлого серця
       blob(c, bx, by - 17, 6, '#a8ee90'); R(c, bx - 4, by - 21, 5, 2, '#d8ffc0'); R(c, bx - 6, by - 14, 12, 1, LG[1]);
       return { cv, ox: bx, oy: by }; },
-    spinach() { const [cv, c] = mk(60, 50), bx = 30, by = 42;
-      [[-2.85, 13], [-2.45, 16], [-2.05, 18], [-1.57, 19], [-1.1, 18], [-.7, 16], [-.3, 13], [-3.3, 10], [.15, 10]].forEach(([a, l]) => { const ex = bx + Math.cos(a) * 9, ey = by - 2 + Math.sin(a) * 9; line(c, bx, by - 2, ex, ey, '#58a858', 1); leaf(c, ex, ey, a, l, l * .72, DG, .28); });   // списоподібний лист на довгому черешку: найширший біля основи
+    spinach() { const [cv, c] = mk(76, 62), bx = 38, by = 54, PD = ['#082c1a', '#104a26', '#1f7038', '#4aa058'];
+      // розетка: лист-стріла на довгому черешку — найширший біля основи, з двома лопатями назад; пластинка зморшкувата. Зовнішнє листя лежить, молоде стоїть
+      const lf = (a, pl, l, Q) => { const ex = bx + Math.cos(a) * pl, ey = by - 3 + Math.sin(a) * pl * .8; line(c, bx, by - 3, ex, ey, '#6ab868', 2); for (const d of [1, -1]) leaf(c, ex + Math.cos(a) * 3, ey + Math.sin(a) * 3, a + d * 2.3, l * .34, l * .3, Q, .5);
+        leaf(c, ex, ey, a, l, l * .62, Q, .26); for (let i = 3; i < l - 3; i += 1) R(c, ex + Math.cos(a) * i, ey + Math.sin(a) * i, 1, 1, '#8ad080'); for (let i = 4; i < l - 4; i += 4) for (const d of [1, -1]) R(c, ex + Math.cos(a) * i + Math.cos(a + d * 1.57) * l * .16, ey + Math.sin(a) * i + Math.sin(a + d * 1.57) * l * .16, 2, 1, d * Math.cos(a) < 0 || Math.sin(a + d * 1.57) < 0 ? Q[3] : Q[0]); };
+      [[-3.25, 12, 17], [.1, 12, 17], [-2.8, 11, 19], [-.34, 11, 19]].forEach(q => lf(...q, PD)); [[-2.35, 9, 20], [-.8, 9, 20], [-1.95, 7, 19], [-1.2, 7, 19], [-1.57, 5, 17]].forEach(q => lf(...q, DG));
       return { cv, ox: bx, oy: by }; },
     kale() { const [cv, c] = mk(104, 92), bx = 52, by = 86;
       for (let i = 0; i < 26; i++) { R(c, bx - 2, by - i, 5, 1, '#9ab8a8'); R(c, bx - 2, by - i, 1, 1, '#c8e0d0'); if (i % 6 === 2) R(c, bx - 2, by - i, 5, 1, '#6a8a7a'); }                    // оголене знизу стебло зі слідами знятого листя
