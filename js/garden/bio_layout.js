@@ -121,8 +121,9 @@
       if (k !== K.GROUND) continue;
       const grove = sin(c * .37 + 1.3) * sin(r * .29 + .7) + sin(c * .13 + r * .17) * .6 + (c < 3 || c > 56 ? .7 : 0) + (near(c, r, 1, (a, b) => B.at(a, b) === K.CLIFF && b < r) ? .35 : 0);   // де густіше: гаї, краї світу, підніжжя стін
       const blocked = (() => { for (let b = 1; b <= 6; b++) for (let a = -2; a <= 2; a++) { const q = B.at(c + a, r - b); if (q === K.PATH || q === K.PLAZA || q === K.STAIRS || q === K.BRIDGE || q === K.BED || q === K.PAD) return true; } return false; })();   // високе не ставимо перед стежкою й ложем — не затуляти
-      const tight = near(c, r, 1, (a, b) => B.walkable(a, b) || B.at(a, b) === K.BED);
-      if (!blocked && !tight && grove > .1 && v < .55) B.thing(v2 < .1 ? 'sakura-s' : v2 < .3 && (c < 4 || c > 55) ? 'bamboo' : v2 < .62 ? 'tree' : 'pine', c + .5, r + .9, { v: v2 });
+      const tight = near(c, r, 1, (a, b) => B.walkable(a, b) || B.at(a, b) === K.BED), wetK = (a, b) => B.at(a, b) === K.WATER || B.at(a, b) === K.FALL, bank = near(c, r, 1, wetK), nearW = bank || near(c, r, 2, wetK);
+      if (bank) { if (v < .34) B.thing(v2 < .7 ? 'reed' : 'rock', c + .5, r + .9, { v: v2 }); continue; }                                    // на самому березі — лише очерет і валуни
+      if (!blocked && !tight && !nearW && grove > .1 && v < .55) B.thing(v2 < .1 ? 'sakura-s' : v2 < .3 && (c < 4 || c > 55) ? 'bamboo' : v2 < .62 ? 'tree' : 'pine', c + .5, r + .9, { v: v2 });
       else if (!tight && v < .26) B.thing(v2 < .4 ? 'bush' : v2 < .62 ? 'fern' : v2 < .8 ? 'rock' : 'flowers', c + .5, r + .9, { v: v2 });
       else if (tight && v < .24 && !B.walkable(c, r + 1)) B.thing(v2 < .5 ? 'flowers' : 'fern', c + .5, r + .9, { v: v2 });
     }
