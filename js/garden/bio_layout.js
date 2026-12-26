@@ -104,10 +104,7 @@
   // ---------- декор: ліхтарі, причали, зелень (лише фон — їстівне стоїть на ложах) ----------
   B.addModule({ id: 'decor', build() {
     const K = B.K, free = (c, r) => B.at(c, r) === K.GROUND, near = (c, r, d, f) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (f(c + a, r + b)) return true; return false; };
-    for (const s of B.strokes) { if (!s.main) continue; let acc = 3, side = 1;                  // ліхтарі вздовж алей — по черзі з обох боків
-      for (let n = 1; n < s.poly.length; n++) { const a = s.poly[n - 1], b = s.poly[n], d = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += d; if (acc < 5.5 || !d) continue;
-        const nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, x = b[0] + nx * 2 * side, y = b[1] + ny * 2 * side; if (free(Math.floor(x), Math.floor(y)) && !near(Math.floor(x), Math.floor(y), 1, (c, r) => B.at(c, r) === K.CLIFF || B.at(c, r) === K.BED)) { B.thing('lantern', x, y + .3, {}); acc = 0; side = -side; } } }
-    for (const [x, y] of [[26.6, 32.6], [33.4, 32.6], [26.4, 36.4], [33.6, 36.4], [24.4, 53.4], [35.6, 53.4], [24.4, 57], [35.6, 57], [25.6, 81], [34.4, 81]]) B.thing('lantern', x, y, { warm: true });
+    // ліхтарів уздовж алей немає (власник 27.12: «прибери взагалі всі фонарики») — світять лише лампи секторів і неон
     // техніка: щогли з лампами довкола відкритих секторів (кожен сектор — своє світло), вулик у саду, база дронів біля лабораторії
     const spot = (x, y) => { let best = null, bd = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const c = Math.floor(x) + a, r = Math.floor(y) + b; if (!free(c, r) || B.walkable(c, r + 1) || near(c, r, 1, (p, q) => B.at(p, q) === K.BED) || B.at(c, r - 1) === K.CLIFF) continue; const d = Math.hypot(c + .5 - x, r + .5 - y); if (d < bd) { bd = d; best = [c + .5, r + .8]; } } return best; };
     for (const g of B.secGeo) { if (B.domes.some(d => d.sec === g.sec)) continue; for (const a of [-2.5, -.64, 2.62, .52]) { const p = spot(g.cx + Math.cos(a) * 9.2, g.cy + Math.sin(a) * 6.6); if (p) B.thing('growlamp', p[0], p[1], { sec: g.sec, flip: Math.cos(a) > 0 }); } }
