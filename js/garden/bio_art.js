@@ -125,12 +125,42 @@ NX.bioArt = (() => {
     if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 2 * TP, B.topFall.w * TP, 4 * TP + 6);
   }
   // ---------- стежки, сходи, майданчики, мости ----------
-  function strokesAll(c, pass) {
-    const pt = patterns(c); c.lineJoin = c.lineCap = 'round';
-    for (const s of B.strokes) { const p = pathOf(s), W = (s.w - (s.main ? .55 : 1.05)) * TP;
-      if (pass === 0) { lineS(c, p, W + 10, '#1d1a3a'); lineS(c, p, W + 6, s.main ? '#5a5596' : '#454078'); }
-      else { if (s.main) { c.setLineDash([10, 12]); lineS(c, p, W + 1, '#3be8ff', .75); c.setLineDash([]); } lineS(c, p, W - 3, pt.path); } }
+  /** БРУКІВКА БЕЗ ОБВІДКИ (власник 27.12: «контур — сама плиточка»). Стежку складено з окремих каменів: спершу малюємо
+   *  маску, де пролягають стежки й майданчики, а тоді кладемо плити рядами «врозбіж» — плита лягає, лише якщо її середина
+   *  в масці, тож край стежки утворюють самі камені (цілі й половинки), а не лінія. У кожної плити світла верхня грань і
+   *  темний шов знизу й праворуч; подекуди тріщина, мох, щербина. Алеї й майданчики — великі плити станції, стежки
+   *  секторів — дрібніша бруківка. */
+  function paving(c, c0, r0, c1, r1) {
+    const w = (c1 - c0 + 1) * TP, h = (r1 - r0 + 1) * TP, X0 = c0 * TP, Y0 = r0 * TP, [mcv, m] = mk(w, h); m.translate(-X0, -Y0); m.lineJoin = m.lineCap = 'round';
+    const width = s => (s.w - (s.main ? .55 : 1.05)) * TP + 4;
+    for (const pass of [0, 1]) for (const s of B.strokes) { if (s.bridge || !!s.main !== !!pass) continue; lineS(m, pathOf(s), width(s), pass ? '#00ff00' : '#ff0000'); }
+    for (const p of B.plazas) { const q = pathOf(p); m.fillStyle = '#0000ff'; m.fill(q); }
+    const d = m.getImageData(0, 0, w, h).data, at = (x, y) => { x = Math.round(x - X0); y = Math.round(y - Y0); if (x < 0 || y < 0 || x >= w || y >= h) return 0; const i = (y * w + x) * 4; return d[i + 2] > 127 ? 3 : d[i + 1] > 127 ? 2 : d[i] > 127 ? 1 : 0; };
+    c.lineJoin = c.lineCap = 'round';
+    for (const s of B.strokes) if (!s.bridge) lineS(c, pathOf(s), width(s) - 14, s.main ? '#252249' : '#1c1a3a');                      // ложе під камінням: у швах посеред стежки — темна земля, на краях — трава
     c.lineJoin = c.lineCap = 'miter';
+    const KIND = [null, { col: ['#3f3b70', '#373365', '#47437c', '#3b376a'], hi: '#5c5796', lo: '#191735' }, { tw: 32, th: 16, col: ['#4b4786', '#444080', '#524e90', '#48447f'], hi: '#6d68b2', lo: '#24214a' }];
+    const stone = (x, y, tw, th, k, seed) => { const q = KIND[k], v = hh(seed, 7), col = v > .96 ? q.lo : q.col[Math.floor(hh(seed, 3) * 4)]; R(c, x + 1, y + 1, tw - 2, th - 2, col); R(c, x + 1, y + 1, tw - 2, 2, q.hi); R(c, x + 1, y + 1, 1, th - 2, q.hi); R(c, x + 1, y + th - 3, tw - 2, 2, q.lo); R(c, x + tw - 2, y + 2, 1, th - 3, q.lo);
+      if (tw < 14) return;
+      if (v < .07) { for (let i = 0; i < Math.min(tw, th) - 5; i += 2) R(c, x + 3 + i * (tw - 6) / th, y + 3 + i, 2, 1, q.lo); }                                                    // тріщина
+      else if (v < .15) { R(c, x + 1, y + th - 5, 5, 4, '#1f5a50'); R(c, x + 2, y + th - 6, 3, 1, '#2f7a64'); R(c, x + 5, y + th - 3, 3, 2, '#1f5a50'); }                         // мох у кутку
+      else if (v < .2) { R(c, x + tw - 5, y + 1, 4, 3, '#252249'); R(c, x + tw - 6, y + 2, 1, 1, q.hi); }                                                                         // щербина
+      else if (v > .9) R(c, x + 4 + hh(seed, 9) * (tw - 10), y + 4, 3, 1, q.hi); };
+    // алеї: великі плити рядами врозбіж; край складають чверті плит, тож на вигинах він дрібно-зубчастий, а не східцями
+    const slabs = (k, test) => { const { tw, th } = KIND[2], qw = tw / 4, j0 = Math.floor(Y0 / th), j1 = Math.ceil((Y0 + h) / th);
+      for (let j = j0; j < j1; j++) { const off = (j % 2 ? tw / 2 : 0) + Math.floor(hh(j, 41) * 3) * 2, y = j * th, i0 = Math.floor((X0 - off) / tw) - 1, i1 = Math.ceil((X0 + w - off) / tw) + 1;
+        for (let i = i0; i < i1; i++) { const x = i * tw + off, seed = i * 131 + j * 17 + k, f = [0, 1, 2, 3].map(n => test(x + qw * (n + .5), y + th * .5)); if (hh(seed, 5) < .16 && f[1] && f[2]) f.cut = 2;
+          for (let n = 0; n < 4; n++) { if (!f[n]) continue; let e = n; while (e < 3 && f[e + 1] && e + 1 !== f.cut) e++; stone(x + n * qw, y, (e - n + 1) * qw, th, 2, seed + n); n = e; } } } };
+    slabs(2, (x, y) => at(x, y) === 2);
+    // стежки секторів: дрібний круглястий камінь у нерівній сітці — такий край іде за вигином стежки
+    { const gw = 12, gh = 10, j0 = Math.floor(Y0 / gh), j1 = Math.ceil((Y0 + h) / gh), i0 = Math.floor(X0 / gw) - 1, i1 = Math.ceil((X0 + w) / gw) + 1, q = KIND[1];
+      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const seed = i * 57 + j * 113, x = i * gw + (j % 2 ? 6 : 0) + Math.round((hh(seed, 1) - .5) * 4), y = j * gh + Math.round((hh(seed, 2) - .5) * 3); if (at(x + 5, y + 4) !== 1) continue;
+        const sw = 9 + Math.round(hh(seed, 3) * 3), sh = 7 + Math.round(hh(seed, 4) * 2), col = q.col[Math.floor(hh(seed, 5) * 4)], v = hh(seed, 6);
+        R(c, x + 1, y, sw - 2, sh, col); R(c, x, y + 1, sw, sh - 2, col); R(c, x + 1, y, sw - 2, 1, q.hi); R(c, x, y + 1, 1, sh - 3, q.hi); R(c, x + 1, y + sh - 1, sw - 2, 1, q.lo); R(c, x + sw - 1, y + 2, 1, sh - 3, q.lo);
+        if (v < .1) { R(c, x + 2, y + sh - 3, 4, 2, '#1f5a50'); R(c, x + 3, y + sh - 4, 2, 1, '#2f7a64'); } else if (v > .92) R(c, x + 3, y + 2, 2, 1, q.hi); } }
+    // майданчики (острів, причал брами, павільйон): збудовані над водою, тож край рівний — ряд бордюрного каменю, плити всередині
+    for (const p of B.plazas) { const qp = pathOf(p); c.save(); c.clip(qp); c.fillStyle = '#252249'; c.fill(qp); slabs(3, (x, y) => at(x, y) === 3 || at(x - 6, y) === 3 || at(x + 6, y) === 3 || at(x, y - 6) === 3 || at(x, y + 6) === 3); c.restore();
+      c.setLineDash([13, 2]); lineS(c, qp, 6, '#6d68b2'); c.setLineDash([]); c.save(); c.translate(0, 3); c.setLineDash([13, 2]); lineS(c, qp, 2, '#24214a', .8); c.setLineDash([]); c.restore(); }
   }
   /** Трава й мох наповзають на краї стежок секторів — щоб край не був під лінійку. */
   function edgesGrass(c, c0, r0, c1, r1) {
@@ -146,7 +176,6 @@ NX.bioArt = (() => {
       for (let y = y0; y < y1; y += 8) { R(c, x, y, w, 5, s.ramp ? '#55508c' : '#5f5a9c'); R(c, x, y, w, 1, '#8480c4'); R(c, x, y + 5, w, 3, '#262350'); }
       for (const ex of [x - 6, x + w]) { R(c, ex, y0 - 8, 6, y1 - y0 + 10, '#2a2748'); R(c, ex + 2, y0 - 8, 2, y1 - y0 + 10, n); R(c, ex, y0 - 12, 6, 5, '#6a65a8'); R(c, ex, y1 - 2, 6, 5, '#6a65a8'); } }
   }
-  function plazasAll(c) { const pt = patterns(c); for (const p of B.plazas) { const q = pathOf(p); lineS(c, q, 12, '#1d1a3a'); lineS(c, q, 7, '#5a5596'); c.fillStyle = pt.plaza; c.fill(q); } }
   function ring(c, cx, cy, rx, ry, col, a) { A(c, a); for (let n = 0; n < 72; n++) { if (n % 3 === 2) continue; const an = n / 72 * Math.PI * 2; R(c, cx + Math.cos(an) * rx - 1, cy + Math.sin(an) * ry - 1, 3, 2, col); } A(c, 1); }
   /** Настили над водою: кам'яні острівні містки (1) і дощата кладка (3); Місячний міст (2) — дугою, окремо. */
   function bridgesAll(c) {
@@ -226,7 +255,7 @@ NX.bioArt = (() => {
     if (r0 <= B.ROCK_Y) { A(c, .55); R(c, X0, B.ROCK_Y * TP - 14, X1 - X0, 14, '#06081c'); A(c, 1); if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 2 * TP, B.topFall.w * TP, 4 * TP + 8); A(c, .35); R(c, X0, B.ROCK_Y * TP, X1 - X0, 8, '#04061a'); A(c, 1); }
     for (const s of B.solids) { const q = pathOf(s); c.fillStyle = '#17142e'; c.fill(q); c.save(); c.clip(q); rock(c, (s.cx - s.rx - 1) * TP, (s.cy - s.ry - 1) * TP, (s.rx * 2 + 2) * TP, (s.ry * 2 + 2) * TP, true); c.restore(); }
     for (const d of B.domes) domeBase(c, d);
-    strokesAll(c, 0); plazasAll(c); strokesAll(c, 1); edgesGrass(c, c0, r0, c1, r1); marks(c); stairsAll(c); wallShade(c, X0, Y0, X1, Y1); bridgesAll(c); moonDeck(c);
+    paving(c, c0, r0, c1, r1); edgesGrass(c, c0, r0, c1, r1); marks(c); stairsAll(c); wallShade(c, X0, Y0, X1, Y1); bridgesAll(c); moonDeck(c);
     const isl = B.plazas.find(p => p.id === 'island'), gt = B.plazas.find(p => p.id === 'gate');
     ring(c, isl.cx * TP, isl.cy * TP + 14, 2.5 * TP, 1.7 * TP, '#ff86c4', .8); ring(c, isl.cx * TP, isl.cy * TP + 14, 1.5 * TP, 1 * TP, '#3be8ff', .6);     // острів: кола ліфта
     ring(c, gt.cx * TP, gt.cy * TP, 3.6 * TP, 1.2 * TP, '#b48cff', .7);
