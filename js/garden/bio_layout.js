@@ -97,6 +97,11 @@
     // енергія й дані: геотермальна станція → кабель-канал уздовж правого берега
     B.thing('geo', 37.6, 67.4, {}); B.node('power', 'geo', 37.6, 67.4); B.stop('work', 'geo', 39.6, 68);
     B.pipe('power', [[37.4, 67], [37.8, 60], [36.6, 52], [37.6, 44], [36.4, 36.5], [37.8, 30], [37.4, 22], [36.8, 14], [37.3, 7.4]]);
+    // відводи від магістралей до вузла клімату кожного сектора (власник 27.12: «комунікацій не видно»): вода — з лівого берега,
+    // живлення — з правого; до секторів на другому березі труба й кабель переходять струмок по естакаді
+    { const at = (sys, y) => { const m = B.pipes.find(q => q.sys === sys && !q.sec).pts; for (let n = 1; n < m.length; n++) { const a = m[n - 1], b = m[n]; if ((y - a[1]) * (y - b[1]) <= 0) return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] || 1); } return m[0][0]; };
+      for (const th of B.things) { if (th.type !== 'console') continue; const yw = th.r - .3, ye = th.r + .12, wide = y => { let n = 0; for (let x = 20; x <= 40; x += .5) if (B.waters.some(q => q.type === 'pond' && q.inside(x, y))) n++; return n; }, pond = wide(yw) > 3 || wide(ye) > 3, far = (sys, y) => (sys === 'water') === (th.c > 30), run = (sys, y) => { let yc = y - 5; while (wide(yc) > 0 && yc > y - 12) yc -= .8; yc -= sys === 'water' ? .42 : 0; return pond && far(sys, y) ? [[at(sys, yc), yc], [at(sys === 'water' ? 'power' : 'water', yc) + (sys === 'water' ? -1.1 : 1.1), yc], [at(sys === 'water' ? 'power' : 'water', y) + (sys === 'water' ? -1.1 : 1.1), y], [th.c, y]] : [[at(sys, y), y], [th.c, y]]; };   // де навпроти став — естакада переходить струмок вище, біля водоспаду, і спускається другим берегом
+        B.pipe('water', run('water', yw), { sec: th.sec }); B.pipe('power', run('power', ye), { sec: th.sec }); B.thing('valve', th.c + (th.c < 30 ? .95 : -.95), th.r - .1, { sec: th.sec }); } }
   } });
 
   B.raster();

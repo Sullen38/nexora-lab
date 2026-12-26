@@ -94,7 +94,7 @@ NX.bio = (() => {
     sectorGeo(s, cx, cy, right) { const g = Object.assign({ sec: s.id, right }, geo.blob(cx, cy, 10.2, 7.9, s.n * 1.7, .07)); secGeo.push(g); return g; },
     stop(kindOf, id, c, r, s) { stops.push({ kind: kindOf, id, sec: s || null, c: Math.round(c), r: Math.round(r) }); },
     node(sys, id, x, y, s) { nodes.push({ sys, id, sec: s || null, x, y }); },
-    pipe(sys, pts) { pipes.push({ sys, pts, poly: geo.spline(pts) }); },
+    pipe(sys, pts, o) { pipes.push(Object.assign({ sys, pts, poly: o && o.sec ? pts : geo.spline(pts) }, o)); },
     thing(type, c, r, o) { const th = Object.assign({ type, c, r }, o); things.push(th); return th; },
     dock(id, c, r, side) { docks.push({ id, c, r, side, free: true }); },
     addModule(m) { modules.push(m); m.build(B); return m; },

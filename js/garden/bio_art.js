@@ -290,11 +290,18 @@ NX.bioArt = (() => {
   }
 
   // ---------- магістралі систем ----------
+  /** КОМУНІКАЦІЇ (етап 6 запуску графіки): труби води й кабелі живлення — помітні споруди, а не тонкі лінії. Магістраль —
+   *  товста труба на низьких опорах із фланцями; відвід до сектора — тонша труба, що над струмком іде естакадою на палях.
+   *  Малюється після стін і води, але до бруківки: під алеєю труба ховається в землю й виходить з іншого боку. */
+  const PIPE = { water: ['#2a8aa8', '#8aeaff', '#0c3a4c'], power: ['#9a3ab0', '#ffb0f0', '#34123f'] };
   function pipesAll(c) {
-    c.lineJoin = c.lineCap = 'round';
-    for (const p of B.pipes) { const col = NEON[p.sys], q = P2(p.poly); lineS(c, q, 9, '#0a0920'); lineS(c, q, 6, col[0]); c.save(); c.translate(-1.5, -1); lineS(c, q, 2, col[1]); c.restore();
-      let acc = 0; for (let n = 1; n < p.poly.length; n++) { acc += Math.hypot(p.poly[n][0] - p.poly[n - 1][0], p.poly[n][1] - p.poly[n - 1][1]); if (acc < 1.2) continue; acc = 0; R(c, p.poly[n][0] * TP - 5, p.poly[n][1] * TP - 3, 10, 5, col[3]); R(c, p.poly[n][0] * TP - 5, p.poly[n][1] * TP + 1, 10, 1, col[2]); } }
-    c.lineJoin = c.lineCap = 'miter';
+    for (const p of B.pipes) { const [col, hi, lo] = PIPE[p.sys], th = p.sec ? 6 : 10, pts = p.poly.map(([x, y]) => [x * TP, y * TP]); let acc = 0, sup = 0;
+      for (let n = 1; n < pts.length; n++) { const [x0, y0] = pts[n - 1], [x1, y1] = pts[n], L = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 2)), horiz = Math.abs(x1 - x0) > Math.abs(y1 - y0);
+        for (let i = 0; i < L; i++) { const x = Math.round(x0 + (x1 - x0) * i / L), y = Math.round(y0 + (y1 - y0) * i / L), wet = B.at(Math.floor(x / TP), Math.floor(y / TP)) === K.WATER; acc += 2; sup += 2;
+          if (sup >= (wet ? 30 : 44)) { sup = 0; if (horiz) { R(c, x - 2, y + th / 2, 5, wet ? 16 : 7, '#1a1838'); R(c, x - 2, y + th / 2, 2, wet ? 16 : 7, '#4a4686'); if (wet) R(c, x - 4, y + th / 2 + 15, 9, 2, '#bfeaff'); else R(c, x - 4, y + th / 2 + 6, 9, 2, '#1a1838'); } else { R(c, x - th / 2 - 3, y - 2, th + 6, 5, '#1a1838'); R(c, x - th / 2 - 3, y - 2, th + 6, 2, '#4a4686'); } }   // опори; над водою — палі естакади
+          if (horiz) { A(c, .3); R(c, x, y + th / 2 + 2, 2, 3, '#04061a'); A(c, 1); R(c, x, y - th / 2, 2, th, col); R(c, x, y - th / 2, 2, 2, hi); R(c, x, y + th / 2 - 2, 2, 2, lo); }
+          else { A(c, .3); R(c, x + th / 2 + 1, y, 3, 2, '#04061a'); A(c, 1); R(c, x - th / 2, y, th, 2, col); R(c, x - th / 2, y, 2, 2, hi); R(c, x + th / 2 - 2, y, 2, 2, lo); }
+          if (acc >= 38) { acc = 0; if (horiz) { R(c, x - 1, y - th / 2 - 2, 4, th + 4, hi); R(c, x + 2, y - th / 2 - 2, 1, th + 4, lo); } else { R(c, x - th / 2 - 2, y - 1, th + 4, 4, hi); R(c, x - th / 2 - 2, y + 2, th + 4, 1, lo); } } } } }   // фланці
   }
   function door(c, th) {
     const cx = th.c * TP, by = th.r * TP, w = 84, h = 60, x = cx - w / 2, y = by - h;
@@ -319,7 +326,6 @@ NX.bioArt = (() => {
       for (const g of B.secGeo) { const s = B.sector(g.sec), p = GR[s.n], q = pathOf(g); c.fillStyle = p[0]; c.fill(q); c.setLineDash([6, 9]); lineS(c, q, 10, p[0]); c.setLineDash([3, 14]); lineS(c, q, 22, p[0], .7); c.setLineDash([]); }
       c.restore();
       for (let r = Math.max(r0, B.ROCK_Y); r <= Math.min(r1, B.RIM_Y - 1); r++) for (let col = c0; col <= c1; col++) { const sn = B.secAt(col, r); ground(c, col, r, col * TP, r * TP, GR[sn], sn === 7 ? 1 : sn === 8 ? 2 : sn === 1 ? 3 : sn === 6 ? 4 : sn === 2 ? 5 : sn === 3 ? 6 : sn === 5 ? 8 : 0); } }
-    pipesAll(c);
     shore(c, c0, r0, c1, r1);
     waterAll(c);
     walls(c, X0, Y0, X1, Y1);
@@ -329,6 +335,7 @@ NX.bioArt = (() => {
     if (r0 <= B.ROCK_Y) { A(c, .55); R(c, X0, B.ROCK_Y * TP - 14, X1 - X0, 14, '#06081c'); A(c, 1); if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 2 * TP, B.topFall.w * TP, 4 * TP + 8); A(c, .35); R(c, X0, B.ROCK_Y * TP, X1 - X0, 8, '#04061a'); A(c, 1); }
     for (const s of B.solids) { const q = pathOf(s); c.fillStyle = '#17142e'; c.fill(q); c.save(); c.clip(q); rock(c, (s.cx - s.rx - 1) * TP, (s.cy - s.ry - 1) * TP, (s.rx * 2 + 2) * TP, (s.ry * 2 + 2) * TP, true); c.restore(); }
     for (const d of B.domes) domeBase(c, d);
+    pipesAll(c);
     paving(c, c0, r0, c1, r1); edgesGrass(c, c0, r0, c1, r1); marks(c); stairsAll(c); wallShade(c, X0, Y0, X1, Y1); bridgesAll(c); moonDeck(c);
     const isl = B.plazas.find(p => p.id === 'island'), gt = B.plazas.find(p => p.id === 'gate');
     ring(c, isl.cx * TP, isl.cy * TP + 14, 2.5 * TP, 1.7 * TP, '#ff86c4', .8); ring(c, isl.cx * TP, isl.cy * TP + 14, 1.5 * TP, 1 * TP, '#3be8ff', .6);     // острів: кола ліфта
@@ -392,6 +399,10 @@ NX.bioArt = (() => {
     hedge(th) { const [cv, c] = mk(34, 18), g = ['#0f3a24', '#1a5a34', '#2a7a46', '#4aa060']; A(c, .35); R(c, 2, 15, 30, 3, '#04061a'); A(c, 1); R(c, 2, 5, 30, 11, g[1]); R(c, 3, 4, 28, 2, g[2]); R(c, 2, 13, 30, 3, g[0]); for (let n = 0; n < 16; n++) R(c, 3 + hh(n, th.v * 9) * 27, 5 + hh(n, 5) * 8, 2, 2, n % 3 ? g[2] : g[3]); return { cv, ox: 17, oy: 16 }; },   // низький стрижений живопліт
     seedtray(th) { const [cv, c] = mk(34, 34); A(c, .35); R(c, 2, 31, 30, 3, '#04061a'); A(c, 1); for (const x of [3, 29]) { R(c, x, 4, 2, 28, '#6a6a7a'); R(c, x, 4, 1, 28, '#9a9aae'); } for (const y of [9, 19, 29]) { R(c, 3, y, 28, 2, '#5a5a6a'); R(c, 5, y - 3, 24, 3, '#2a2a34'); for (let x = 6; x < 28; x += 4) { R(c, x + 1, y - 6, 1, 3, '#3f9a4a'); R(c, x, y - 7, 3, 1, '#6ad070'); } } return { cv, ox: 17, oy: 32 }; },   // стелаж із розсадою в касетах
     can(th) { const [cv, c] = mk(22, 18); A(c, .35); R(c, 2, 15, 18, 3, '#04061a'); A(c, 1); R(c, 6, 5, 9, 11, '#4a8a7a'); R(c, 6, 5, 2, 11, '#7ac0b0'); R(c, 13, 5, 2, 11, '#2e5e52'); R(c, 6, 5, 9, 1, '#2e5e52'); for (let i = 0; i < 7; i++) R(c, 15 + i, 10 - i, 2, 2, '#4a8a7a'); R(c, 20, 2, 2, 3, '#7ac0b0'); R(c, 2, 7, 4, 2, '#2e5e52'); R(c, 2, 7, 2, 6, '#2e5e52'); return { cv, ox: 10, oy: 16 }; },   // лійка
+    valve(th) { const [cv, c] = mk(26, 30); A(c, .35); R(c, 3, 27, 20, 3, '#04061a'); A(c, 1); R(c, 4, 18, 18, 9, '#2a8aa8'); R(c, 4, 18, 18, 2, '#8aeaff'); R(c, 4, 25, 18, 2, '#0c3a4c'); R(c, 11, 10, 4, 9, '#3a3670'); R(c, 11, 10, 1, 9, '#6d68b2'); R(c, 6, 6, 14, 5, '#d83a4a'); R(c, 6, 6, 14, 1, '#ff8a92'); R(c, 6, 10, 14, 1, '#7a1a26'); R(c, 12, 7, 2, 3, '#7a1a26');
+      R(c, 17, 12, 8, 8, '#1a1838'); R(c, 18, 13, 6, 6, '#e8f4f0'); R(c, 21, 14, 1, 3, '#d83a4a'); R(c, 20, 16, 2, 1, '#1a1838');                                                                // манометр
+      R(c, 1, 14, 6, 11, '#34123f'); R(c, 1, 14, 6, 1, '#ffb0f0'); R(c, 2, 16, 1, 1, '#7aff9a'); R(c, 4, 16, 1, 1, '#ffd23a'); R(c, 2, 19, 3, 1, '#9a3ab0');                                         // розподільна коробка живлення з лампочками стану
+      return { cv, ox: 13, oy: 28 }; },   // вентиль із маховиком і манометром на відводі сектора
     reed(th) { const [cv, c] = mk(30, 44), g = ['#1f5a3a', '#2f8a52', '#5ab070']; for (let n = 0; n < 9; n++) { const bx = 4 + n * 2.6 + hh(n, th.v * 50) * 2, L = 22 + hh(n, 3 + th.v * 9) * 16, lean = (n - 4) * .05 + (hh(n, 8) - .5) * .12; for (let j = 0; j < L; j++) R(c, bx + lean * j * j * .08 + lean * j, 43 - j, j < L * .6 ? 2 : 1, 1, g[(n + (j > L * .5 ? 1 : 0)) % 3]);
         if (n % 3 === 1) { const tx = bx + lean * L * L * .08 + lean * L; R(c, tx - 1, 43 - L - 8, 3, 9, '#5a3a22'); R(c, tx - 1, 43 - L - 8, 1, 9, '#8a5e38'); R(c, tx, 43 - L - 11, 1, 3, '#c8b070'); } }   // очерет і рогіз: вузькі листки, бурі качалки
       return { cv, ox: 15, oy: 43 }; },
