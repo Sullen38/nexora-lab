@@ -280,6 +280,7 @@ NX.bioArt = (() => {
     c.fillStyle = '#17142e'; c.fill(el(0, 0, rx + 2, ry + 2)); c.fillStyle = '#4a4688'; c.fill(el(0, 0, rx, ry));
     c.save(); c.clip(el(0, 0, rx, ry)); R(c, cx - rx, cy - ry, rx * 2, ry * .7, '#6a65a8'); R(c, cx - rx, cy - ry, rx * 2, 3, '#8480c4'); c.restore();     // освітлений верх борту
     const q = el(0, 1, rx - 5, ry - 4); c.save(); c.clip(q); (SOIL[b.soil] || SOIL.earth)(c, Math.floor(cx - rx), Math.floor(cy - ry), Math.ceil(rx * 2), Math.ceil(ry * 2)); R(c, cx - rx, cy - ry, rx * 2, 6, 'rgba(4,6,26,.4)'); c.restore();
+    if (DRIP[b.sec]) { const rx = b.rx * TP + 2, ry = b.ry * TP + 2, cx = b.x * TP, cy = b.y * TP + 4; for (let a = .12; a <= .88; a += .012) R(c, cx + Math.cos(a * Math.PI) * rx, cy + Math.sin(a * Math.PI) * ry, 2, 2, '#0a0a14'); for (const a of EMIT) { const x = cx + Math.cos(a * Math.PI) * rx, y = cy + Math.sin(a * Math.PI) * ry; R(c, x - 1, y - 1, 4, 4, '#2a8aa8'); R(c, x - 1, y - 1, 2, 1, '#8aeaff'); } }   // крапельна трубка довкола ложа з крапельницями
   }
   /** Основа скляного купола на землі: кільце фундаменту й підсвічена підлога (сам купол — спрайти dome-back і dome-front). */
   function domeBase(c, d) {
@@ -293,6 +294,7 @@ NX.bioArt = (() => {
   /** КОМУНІКАЦІЇ (етап 6 запуску графіки): труби води й кабелі живлення — помітні споруди, а не тонкі лінії. Магістраль —
    *  товста труба на низьких опорах із фланцями; відвід до сектора — тонша труба, що над струмком іде естакадою на палях.
    *  Малюється після стін і води, але до бруківки: під алеєю труба ховається в землю й виходить з іншого боку. */
+  const DRIP = { roots: 1, greens: 1, fruitveg: 1 }, EMIT = [.2, .35, .5, .65, .8];
   const PIPE = { water: ['#2a8aa8', '#8aeaff', '#0c3a4c'], power: ['#9a3ab0', '#ffb0f0', '#34123f'] };
   function pipesAll(c) {
     for (const p of B.pipes) { const [col, hi, lo] = PIPE[p.sys], th = p.sec ? 6 : 10, pts = p.poly.map(([x, y]) => [x * TP, y * TP]); let acc = 0, sup = 0;
@@ -403,6 +405,11 @@ NX.bioArt = (() => {
       R(c, 17, 12, 8, 8, '#1a1838'); R(c, 18, 13, 6, 6, '#e8f4f0'); R(c, 21, 14, 1, 3, '#d83a4a'); R(c, 20, 16, 2, 1, '#1a1838');                                                                // манометр
       R(c, 1, 14, 6, 11, '#34123f'); R(c, 1, 14, 6, 1, '#ffb0f0'); R(c, 2, 16, 1, 1, '#7aff9a'); R(c, 4, 16, 1, 1, '#ffd23a'); R(c, 2, 19, 3, 1, '#9a3ab0');                                         // розподільна коробка живлення з лампочками стану
       return { cv, ox: 13, oy: 28 }; },   // вентиль із маховиком і манометром на відводі сектора
+    probe() { const [cv, c] = mk(12, 18); R(c, 5, 8, 2, 9, '#9a9aae'); R(c, 5, 8, 1, 9, '#d0d0e0'); R(c, 4, 16, 4, 1, '#1a1838'); R(c, 1, 1, 10, 8, '#1a1838'); R(c, 2, 2, 8, 6, '#2a2748'); R(c, 3, 3, 4, 3, '#3be8ff'); R(c, 3, 3, 4, 1, '#c8f8ff'); return { cv, ox: 6, oy: 17 }; },   // щуп вологості ґрунту біля ложа: екранчик і лампочка стану (лампочку малює сцена)
+    sprinkler() { const [cv, c] = mk(22, 44); A(c, .35); R(c, 3, 41, 16, 3, '#04061a'); A(c, 1); R(c, 10, 10, 2, 30, '#6a6a7a'); R(c, 10, 10, 1, 30, '#b0b0c4'); for (const d of [-1, 1]) for (let i = 0; i < 8; i++) R(c, 10 + d * i, 34 + i, 2, 1, '#4a4a5a'); R(c, 6, 5, 10, 6, '#2a8aa8'); R(c, 6, 5, 10, 2, '#8aeaff'); R(c, 6, 9, 10, 2, '#0c3a4c'); R(c, 2, 6, 4, 2, '#8aeaff'); R(c, 16, 6, 4, 2, '#8aeaff'); R(c, 9, 2, 4, 3, '#1a1838'); return { cv, ox: 11, oy: 42 }; },   // дощувалка на стійці
+    mast() { const [cv, c] = mk(24, 62); A(c, .35); R(c, 4, 59, 16, 3, '#04061a'); A(c, 1); R(c, 11, 10, 2, 50, '#6a6a7a'); R(c, 11, 10, 1, 50, '#b0b0c4'); R(c, 4, 18, 16, 2, '#4a4a5a'); R(c, 3, 20, 5, 6, '#e8e8f0'); R(c, 3, 20, 5, 1, '#ffffff'); R(c, 3, 22, 5, 1, '#9a9aae'); R(c, 3, 24, 5, 1, '#9a9aae'); R(c, 16, 20, 5, 5, '#1a1838'); R(c, 17, 21, 3, 2, '#ffd23a'); R(c, 8, 34, 8, 8, '#1a1838'); R(c, 9, 35, 6, 4, '#3be8ff'); R(c, 9, 40, 2, 1, '#7aff9a'); return { cv, ox: 12, oy: 60 }; },   // метеостійка: анемометр (крутиться — малює сцена), датчик світла, екранована будка
+    cam() { const [cv, c] = mk(14, 40); A(c, .35); R(c, 2, 37, 10, 3, '#04061a'); A(c, 1); R(c, 6, 8, 2, 30, '#3a3670'); R(c, 6, 8, 1, 30, '#6d68b2'); R(c, 4, 36, 6, 2, '#1a1838'); R(c, 5, 6, 4, 3, '#1a1838'); return { cv, ox: 7, oy: 38 }; },   // камера на стовпчику (голову, що стежить за Nexi, малює сцена)
+    funnel() { const [cv, c] = mk(14, 16); R(c, 5, 6, 4, 9, '#a07a50'); R(c, 5, 6, 1, 9, '#c8a070'); R(c, 2, 2, 10, 4, '#b08a5c'); R(c, 2, 2, 10, 1, '#dcc088'); R(c, 4, 3, 6, 2, '#2a1f14'); return { cv, ox: 7, oy: 15 }; },   // лійка-заливка підґрунтового поливу
     reed(th) { const [cv, c] = mk(30, 44), g = ['#1f5a3a', '#2f8a52', '#5ab070']; for (let n = 0; n < 9; n++) { const bx = 4 + n * 2.6 + hh(n, th.v * 50) * 2, L = 22 + hh(n, 3 + th.v * 9) * 16, lean = (n - 4) * .05 + (hh(n, 8) - .5) * .12; for (let j = 0; j < L; j++) R(c, bx + lean * j * j * .08 + lean * j, 43 - j, j < L * .6 ? 2 : 1, 1, g[(n + (j > L * .5 ? 1 : 0)) % 3]);
         if (n % 3 === 1) { const tx = bx + lean * L * L * .08 + lean * L; R(c, tx - 1, 43 - L - 8, 3, 9, '#5a3a22'); R(c, tx - 1, 43 - L - 8, 1, 9, '#8a5e38'); R(c, tx, 43 - L - 11, 1, 3, '#c8b070'); } }   // очерет і рогіз: вузькі листки, бурі качалки
       return { cv, ox: 15, oy: 43 }; },
@@ -517,5 +524,5 @@ NX.bioArt = (() => {
     for (let n = 0; n < 220; n++) { const b = hh(n, 51); c.fillStyle = b > .9 ? '#ffffff' : b > .6 ? '#b8c8ff' : '#5a64a8'; c.fillRect(Math.floor(hh(n, 52) * W), Math.floor(hh(n, 53) * H), b > .93 ? px * 2 : px, b > .93 ? px * 2 : px); }
     return cv;
   }
-  return { S, TP, paint, sprite, glowSprite, planet, sky, rise, hh };
+  return { DRIP, EMIT, S, TP, paint, sprite, glowSprite, planet, sky, rise, hh };
 })();
