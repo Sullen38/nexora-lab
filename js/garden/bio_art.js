@@ -81,7 +81,25 @@ NX.bioArt = (() => {
       else { R(c, tx, ty, 2, 4, p[3]); R(c, tx + 2, ty - 2, 2, 6, p[4]); R(c, tx + 4, ty + 1, 2, 3, p[3]); if (dry === 4 && v > .55) { const fl = v > .85 ? '#ffffff' : v > .7 ? '#ffd83a' : '#ff9ad0'; R(c, tx + 8, ty + 2, 2, 2, fl); R(c, tx + 8, ty + 4, 1, 3, p[4]); if (v > .92) { R(c, tx + 12, ty + 6, 3, 3, '#d83a3a'); R(c, tx + 12, ty + 6, 1, 1, '#ff9a8a'); } } } }   // сад: лугові квіти, подекуди опале яблуко
   }
   /** Скельна стіна: ряди нерівних брил; розкладка брил — від світових координат, тож шматки сходяться. */
-  function rock(c, x, y, w, h, dark) {
+  /* СТІНИ ЗОН (власник 27.12: «стіна між поверхами в кожній зоні своя»): кладка підпірної стіни — за зоною верхньої тераси.
+   * [основа, 4 кольори каменів, світла грань, шов, мох | null, висота ряду, ширина каменя від, розкид ширини] */
+  const WALLP = [null,
+    ['#1c2420', ['#2a3630', '#24302a', '#313e36', '#202a26'], '#4a5e50', '#0f1512', '#3f8050', 14, 22, 30],     // гриби: темні замшілі брили
+    ['#2c241f', ['#6a625a', '#5c544c', '#766e64', '#544c46'], '#948a7e', '#221b17', null, 10, 12, 18],          // коренеплоди: суха кладка з польового каменю
+    ['#5a4628', ['#b08e56', '#a4824c', '#ba9860', '#9a7a46'], '#d4b47a', '#5e4826', null, 12, 26, 12],          // зернові: саманна цегла
+    ['#4a4a44', ['#a8a698', '#9c9a8c', '#b2b0a2', '#94928a'], '#d0cec0', '#55544c', '#3fa860', 16, 30, 14],     // зелень: світлий вапняк із плющем
+    ['#4a2212', ['#a85a36', '#9c5030', '#b26440', '#94482a'], '#d08458', '#4e2410', null, 8, 18, 4],            // плодові овочі: теракотова цегла
+    ['#2a2a24', ['#8a8a92', '#a09484', '#7a6a5e', '#9a7a62'], '#c8c0b0', '#22221c', '#52b45e', 11, 11, 9]];     // сад: річковий кругляк
+  const ROCK0 = ['#2a2650', ROCKP, '#4a4588', '#17142e', '#2f7d5f', 12, 18, 26];
+  function rock(c, x, y, w, h, dark, P) {
+    if (P) { const [base, cols, top, seam, moss, bh, bw0, bwr] = P; R(c, x, y, w, h, base);
+      for (let j = Math.floor(y / bh); j * bh < y + h; j++) { let bx = -Math.floor(hh(j, 3) * 30);
+        for (let n = 0; bx < x + w; n++) { const bw = bw0 + Math.floor(hh(j * 5 + n, n * 3 + j) * bwr);
+          if (bx + bw > x) { const x0 = Math.max(x, bx), x1 = Math.min(x + w, bx + bw), y0 = Math.max(y, j * bh), y1 = Math.min(y + h, j * bh + bh);
+            if (x1 > x0 && y1 > y0) { R(c, x0, y0, x1 - x0, y1 - y0, cols[Math.floor(hh(j * 7 + n, n + j * 13) * 4)]); if (j * bh >= y) R(c, x0, y0, x1 - x0, 1, top); if (bx + bw <= x + w) R(c, bx + bw - 1, y0, 1, y1 - y0, seam); if (j * bh + bh - 1 < y + h) R(c, x0, y1 - 1, x1 - x0, 1, seam);
+              if (moss && hh(j * 3 + n, n * 9) > .7 && y0 === j * bh) { R(c, x0 + 2, y0, Math.min(10, x1 - x0 - 2), 3, moss); R(c, x0 + 4, y0 + 3, 2, 3 + hh(n, j) * 6, moss); } } }
+          bx += bw; } }
+      return; }
     R(c, x, y, w, h, dark ? '#1d1a3c' : '#2a2650');
     for (let j = Math.floor(y / 12); j * 12 < y + h; j++) { let bx = -Math.floor(hh(j, 3) * 30);
       for (let n = 0; bx < x + w; n++) { const bw = 18 + Math.floor(hh(j * 5 + n, n * 3 + j) * 26);
@@ -103,14 +121,14 @@ NX.bioArt = (() => {
   function walls(c, X0, Y0, X1, Y1) {
     const WH = B.WALL * TP;
     B.edges.forEach((e, n) => { const ym = e.f(30) * TP; if (ym + WH + 80 < Y0 || ym - 80 > Y1) return;
-      c.save(); c.clip(wallPath(e, 0, WH)); rock(c, X0, Math.max(Y0, ym - 60), X1 - X0, Math.min(Y1, ym + WH + 60) - Math.max(Y0, ym - 60));
+      c.save(); c.clip(wallPath(e, 0, WH)); { const ry = Math.max(Y0, ym - 60), rh = Math.min(Y1, ym + WH + 60) - ry, mid = B.W * S / 2; if (X0 < mid) rock(c, X0, ry, Math.min(X1, mid) - X0, rh, false, WALLP[1 + n * 2]); if (X1 > mid) rock(c, Math.max(X0, mid), ry, X1 - Math.max(X0, mid), rh, false, WALLP[2 + n * 2]); }
       for (let x = Math.floor(X0 / 8) * 8; x < X1; x += 8) { const y = e.f((x + 4) / TP) * TP; A(c, .45); R(c, x, y + WH - 18, 8, 18, '#06081c'); A(c, .3); R(c, x, y + WH - 34, 8, 16, '#06081c'); A(c, .25); R(c, x, y + 8, 8, 6, '#06081c'); A(c, 1); }
       c.restore();
       for (let x = Math.floor(X0 / 4) * 4; x < X1; x += 4) { const y = Math.round(e.f((x + 2) / TP) * TP), col = Math.floor(x / TP), g = GR[B.zoneAt(col, Math.floor(y / TP) - 1)] || GR[0];
         R(c, x, y - 2, 4, 7, g[0]); R(c, x, y + 4, 4, 2, g[4]); if (hh(x, n) > .55) R(c, x + 1, y + 6, 2, 2 + hh(x, n + 5) * 7, g[3]);                                    // трав'яний звис
         A(c, .35); R(c, x, y + WH, 4, 7, '#04061a'); A(c, 1);                                                                                                           // тінь стіни на нижній терасі
         const k = B.at(col, Math.floor(y / TP)); if (k === K.STAIRS || k === K.FALL || k === K.PATH) continue;
-        R(c, x, y - 13, 4, 2, '#4a4686'); A(c, .7); R(c, x, y - 14, 4, 1, '#b48cff'); A(c, 1); if (x % 24 === 0) { R(c, x, y - 13, 3, 12, '#2a2748'); R(c, x, y - 13, 1, 12, '#5a5596'); } else if (x % 8 === 0) R(c, x + 1, y - 7, 2, 2, '#3a3670'); }   // поручень над краєм
+        const WP = WALLP[(x < B.W * S / 2 ? 1 : 2) + n * 2], nc = B.SECTORS[(x < B.W * S / 2 ? 0 : 1) + n * 2].col; R(c, x, y - 13, 4, 2, WP[1][1]); A(c, .7); R(c, x, y - 14, 4, 1, nc); A(c, 1); if (x % 24 === 0) { R(c, x, y - 13, 3, 12, WP[3]); R(c, x, y - 13, 1, 12, WP[2]); } else if (x % 8 === 0) R(c, x + 1, y - 7, 2, 2, WP[1][3]); }   // поручень над краєм
     });
   }
   // ---------- вода ----------
@@ -130,10 +148,11 @@ NX.bioArt = (() => {
   function waterAll(c) {
     c.lineJoin = c.lineCap = 'round';
     for (const w of B.waters) { const p = pathOf(w); if (w.type === 'stream') lineS(c, p, w.w * TP + 2, '#7fdcff', .55); else { c.save(); c.globalAlpha = .55; c.fillStyle = '#7fdcff'; c.fill(p); c.restore(); } }
-    for (const w of B.waters) { const p = pathOf(w), a = w.warm ? ['#17608c', '#124f78', '#104870'] : ['#15508f', '#114282', '#0f3c7a'];
-      const sh = w.warm ? '#2a86a8' : '#2470b4';                                                                                           // мілина біля берега світліша: видно дно
-      if (w.type === 'stream') { const W = w.w * TP; lineS(c, p, W - 2, sh); lineS(c, p, W - 12, a[0]); lineS(c, p, W - 30, a[1]); }
-      else { const q = P2(w.poly.map(([x, y]) => [w.cx + (x - w.cx) * .97, w.cy + (y - w.cy) * .96]), true), q2 = P2(w.poly.map(([x, y]) => [w.cx + (x - w.cx) * .88, w.cy + (y - w.cy) * .84]), true); c.fillStyle = sh; c.fill(q); c.fillStyle = a[0]; c.fill(P2(w.poly.map(([x, y]) => [w.cx + (x - w.cx) * .93, w.cy + (y - w.cy) * .91]), true)); c.fillStyle = a[1]; c.fill(q2); } }
+    // ВОДА ЦІЛЬНА (власник 27.12: «смужок у воді не має бути»): русло й плеса малюються шарами разом — спершу мілина всіх,
+    // тоді середина всіх, тоді глибина всіх; плеса — після русел, тож там, де струмок входить у плесо, його берегової смуги не видно
+    const order = [...B.waters].sort((a, b) => (a.type === 'pond') - (b.type === 'pond')), sc = (w, kx, ky) => P2(w.poly.map(([x, y]) => [w.cx + (x - w.cx) * kx, w.cy + (y - w.cy) * ky]), true);
+    for (const lay of [0, 1, 2]) for (const w of order) { const col = lay === 0 ? (w.warm ? '#2a86a8' : '#2470b4') : (w.warm ? ['#17608c', '#124f78'] : ['#15508f', '#114282'])[lay - 1];   /* мілина біля берега світліша: видно дно */
+      if (w.type === 'stream') lineS(c, pathOf(w), w.w * TP - [2, 12, 30][lay], col); else { c.fillStyle = col; c.fill(lay === 0 ? sc(w, .97, .96) : lay === 1 ? sc(w, .93, .91) : sc(w, .88, .84)); } }
     c.lineJoin = c.lineCap = 'miter';
   }
   function fallRect(c, x, y, w, h) { R(c, x, y, w, h, '#16407e'); for (let n = 0; n < w / 6; n++) { const u = hh(n * 11 + x, 5); R(c, x + u * (w - 4), y, 2 + (n % 2) * 2, h, n % 2 ? '#2f7fd0' : '#4fa4ea'); } R(c, x, y, 3, h, '#17142e'); R(c, x + w - 3, y, 3, h, '#17142e'); }
@@ -157,28 +176,28 @@ NX.bioArt = (() => {
     for (const p of B.plazas) { const q = pathOf(p); m.fillStyle = '#0000ff'; m.fill(q); }
     const d = m.getImageData(0, 0, w, h).data, at = (x, y) => { x = Math.round(x - X0); y = Math.round(y - Y0); if (x < 0 || y < 0 || x >= w || y >= h) return 0; const i = (y * w + x) * 4; return d[i + 2] > 127 ? 3 : d[i + 1] > 127 ? 2 : d[i] > 127 ? 1 : 0; };
     c.lineJoin = c.lineCap = 'round';
-    for (const s of B.strokes) if (!s.bridge) lineS(c, pathOf(s), width(s) - 14, s.main ? '#252249' : '#1c1a3a');                      // ложе під камінням: у швах посеред стежки — темна земля, на краях — трава
     c.lineJoin = c.lineCap = 'miter';
-    const KIND = [null, { col: ['#3f3b70', '#373365', '#47437c', '#3b376a'], hi: '#5c5796', lo: '#191735' }, { tw: 32, th: 16, col: ['#4b4786', '#444080', '#524e90', '#48447f'], hi: '#6d68b2', lo: '#24214a' }];
+    const KIND = [null, { col: ['#3f3b70', '#373365', '#47437c', '#3b376a'], hi: '#5c5796', lo: '#191735' }, { tw: 32, th: 16, col: ['#4b4786', '#444080', '#524e90', '#48447f'], hi: '#6d68b2', lo: '#24214a' }, { col: ['#8c8a9a', '#7e7c8e', '#9896a6', '#868494'], hi: '#bcbaca', lo: '#4a4858' }];   /* 3 — світлий сірий камінь острова й майданчика брами */
     const stone = (x, y, tw, th, k, seed) => { const q = KIND[k], v = hh(seed, 7), col = v > .96 ? q.lo : q.col[Math.floor(hh(seed, 3) * 4)]; R(c, x + 1, y + 1, tw - 2, th - 2, col); R(c, x + 1, y + 1, tw - 2, 2, q.hi); R(c, x + 1, y + 1, 1, th - 2, q.hi); R(c, x + 1, y + th - 3, tw - 2, 2, q.lo); R(c, x + tw - 2, y + 2, 1, th - 3, q.lo);
       if (tw < 14) return;
       if (v < .07) { for (let i = 0; i < Math.min(tw, th) - 5; i += 2) R(c, x + 3 + i * (tw - 6) / th, y + 3 + i, 2, 1, q.lo); }                                                    // тріщина
       else if (v < .15 && ![3, 5, 7].includes(B.zoneAt(Math.floor(x / TP), Math.floor(y / TP)))) { R(c, x + 1, y + th - 5, 5, 4, '#1f5a50'); R(c, x + 2, y + th - 6, 3, 1, '#2f7a64'); R(c, x + 5, y + th - 3, 3, 2, '#1f5a50'); }                         // мох у кутку
-      else if (v < .2) { R(c, x + tw - 5, y + 1, 4, 3, '#252249'); R(c, x + tw - 6, y + 2, 1, 1, q.hi); }                                                                         // щербина
+      else if (v < .2) { R(c, x + tw - 5, y + 1, 4, 3, q.lo); R(c, x + tw - 6, y + 2, 1, 1, q.hi); }                                                                         // щербина
       else if (v > .9) R(c, x + 4 + hh(seed, 9) * (tw - 10), y + 4, 3, 1, q.hi); };
     // алеї: великі плити рядами врозбіж; край складають чверті плит, тож на вигинах він дрібно-зубчастий, а не східцями
     const slabs = (k, test) => { const { tw, th } = KIND[2], qw = tw / 4, j0 = Math.floor(Y0 / th), j1 = Math.ceil((Y0 + h) / th);
       for (let j = j0; j < j1; j++) { const off = (j % 2 ? tw / 2 : 0) + Math.floor(hh(j, 41) * 3) * 2, y = j * th, i0 = Math.floor((X0 - off) / tw) - 1, i1 = Math.ceil((X0 + w - off) / tw) + 1;
         for (let i = i0; i < i1; i++) { const x = i * tw + off, seed = i * 131 + j * 17 + k, f = [0, 1, 2, 3].map(n => test(x + qw * (n + .5), y + th * .5)); if (hh(seed, 5) < .16 && f[1] && f[2]) f.cut = 2;
-          for (let n = 0; n < 4; n++) { if (!f[n]) continue; let e = n; while (e < 3 && f[e + 1] && e + 1 !== f.cut) e++; stone(x + n * qw, y, (e - n + 1) * qw, th, 2, seed + n); n = e; } } } };
-    slabs(2, (x, y) => at(x, y) === 2);
+          for (let n = 0; n < 4; n++) { if (!f[n]) continue; let e = n; while (e < 3 && f[e + 1] && e + 1 !== f.cut) e++; stone(x + n * qw, y, (e - n + 1) * qw, th, k, seed + n); n = e; } } } };
+    // фіолетових плит на алеях більше немає (власник 27.12): алея в кожній зоні — тією самою стежкою, що й у секторі
+    const on = (x, y) => { const v = at(x, y); return v === 1 || v === 2; };
     // стежки секторів: дрібний круглястий камінь у нерівній сітці — такий край іде за вигином стежки
     { const gw = 12, gh = 10, j0 = Math.floor(Y0 / gh), j1 = Math.ceil((Y0 + h) / gh), i0 = Math.floor(X0 / gw) - 1, i1 = Math.ceil((X0 + w) / gw) + 1, q = KIND[1];
-      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const seed = i * 57 + j * 113, x = i * gw + (j % 2 ? 6 : 0) + Math.round((hh(seed, 1) - .5) * 4), y = j * gh + Math.round((hh(seed, 2) - .5) * 3); if (at(x + 5, y + 4) !== 1) continue; const sn = B.zoneAt(Math.floor((x + 5) / TP), Math.floor((y + 4) / TP)); if (sn) continue;
+      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const seed = i * 57 + j * 113, x = i * gw + (j % 2 ? 6 : 0) + Math.round((hh(seed, 1) - .5) * 4), y = j * gh + Math.round((hh(seed, 2) - .5) * 3); if (!on(x + 5, y + 4)) continue; const sn = B.zoneAt(Math.floor((x + 5) / TP), Math.floor((y + 4) / TP)); if (sn) continue;
         const sw = 9 + Math.round(hh(seed, 3) * 3), sh = 7 + Math.round(hh(seed, 4) * 2), col = q.col[Math.floor(hh(seed, 5) * 4)], v = hh(seed, 6);
         R(c, x + 1, y, sw - 2, sh, col); R(c, x, y + 1, sw, sh - 2, col); R(c, x + 1, y, sw - 2, 1, q.hi); R(c, x, y + 1, 1, sh - 3, q.hi); R(c, x + 1, y + sh - 1, sw - 2, 1, q.lo); R(c, x + sw - 1, y + 2, 1, sh - 3, q.lo);
         if (v < .1) { R(c, x + 2, y + sh - 3, 4, 2, '#1f5a50'); R(c, x + 3, y + sh - 4, 2, 1, '#2f7a64'); } else if (v > .92) R(c, x + 3, y + 2, 2, 1, q.hi); } }
-    const SECP = (x, y, n) => at(x, y) === 1 && B.zoneAt(Math.floor(x / TP), Math.floor(y / TP)) === n;
+    const SECP = (x, y, n) => on(x, y) && B.zoneAt(Math.floor(x / TP), Math.floor(y / TP)) === n;
     // коренеплоди: плоский сірий плитняк неправильної форми, у широких швах земля й трава
     { const gw = 21, gh = 16, FS = ['#7a7a84', '#6c6c76', '#86868e', '#72727c'];
       for (let j = Math.floor(Y0 / gh) - 1; j < Math.ceil((Y0 + h) / gh); j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 41 + j * 73, x = i * gw + (j % 2 ? 10 : 0) + Math.round((hh(seed, 1) - .5) * 5), y = j * gh + Math.round((hh(seed, 2) - .5) * 4); if (!SECP(x + 10, y + 8, 2)) continue;
@@ -199,27 +218,32 @@ NX.bioArt = (() => {
         for (const hx of [0, 12]) { if (!SECP(x + hx + 6, y + 8, 5)) continue; R(c, x + hx, y, 12, gh, TC[Math.floor(hh(seed, 1) * 4)]); R(c, x + hx, y, 12, 1, '#5e2c14'); R(c, x + hx, y + 1, 12, 1, '#d08458'); R(c, x + hx, y + gh - 1, 12, 1, '#7a3c1e'); if (hx === 0) { R(c, x, y, 1, gh, '#5e2c14'); R(c, x + 1, y + 1, 1, gh - 2, '#d08458'); } else if (!SECP(x + 6, y + 8, 5)) R(c, x + hx, y, 1, gh, '#5e2c14'); if (hh(seed + hx, 2) < .08) R(c, x + hx + 3, y + 5, 5, 1, '#7a3c1e'); } } }
     // гриби: круглі дерев'яні спили різного розміру, втоплені в мох
     { const gw = 19, gh = 15, j0 = Math.floor(Y0 / gh) - 1, j1 = Math.ceil((Y0 + h) / gh);
-      for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 37 + j * 83, x = i * gw + (j % 2 ? 9 : 0) + Math.round((hh(seed, 1) - .5) * 5), y = j * gh + Math.round((hh(seed, 2) - .5) * 4); if (at(x + 9, y + 7) !== 1 || B.zoneAt(Math.floor((x + 9) / TP), Math.floor((y + 7) / TP)) !== 1) continue;
+      for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 37 + j * 83, x = i * gw + (j % 2 ? 9 : 0) + Math.round((hh(seed, 1) - .5) * 5), y = j * gh + Math.round((hh(seed, 2) - .5) * 4); if (!on(x + 9, y + 7) || B.zoneAt(Math.floor((x + 9) / TP), Math.floor((y + 7) / TP)) !== 1) continue;
         R(c, x - 1, y - 1, gw + 2, gh + 2, '#1f3d2c'); if (hh(seed, 9) < .5) R(c, x + hh(seed, 8) * 12, y + hh(seed, 7) * 10, 5, 3, '#2f6a44');
         const r = 5 + Math.round(hh(seed, 3) * 2.4), cx = x + 9, cy = y + 7; for (let q = -r; q <= r; q++) { const hw = Math.round(Math.sqrt(r * r - q * q) * 1.25); R(c, cx - hw, cy + q, hw * 2 + 1, 1, q > r - 2 ? '#3e2a1c' : '#9a7652'); R(c, cx - hw, cy + q, 1, 1, '#3e2a1c'); R(c, cx + hw, cy + q, 1, 1, '#3e2a1c'); }
         for (const rr of [r - 2, r - 4]) if (rr > 0) for (let a = 0; a < 6.28; a += .5) R(c, cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr, 1, 1, '#6e5038'); R(c, cx - 1, cy, 2, 1, '#5a4030'); R(c, cx - r, cy - r + 1, r, 1, '#c09a70'); if (hh(seed, 5) < .2) R(c, cx, cy - r + 2, 1, r, '#3e2a1c'); } }   // річні кільця, тріщина
     // сад: круглі річкові камінці різних кольорів мозаїкою
     { const gw = 9, gh = 8, j0 = Math.floor(Y0 / gh) - 1, j1 = Math.ceil((Y0 + h) / gh), PB = [['#8a8a92', '#b4b4bc', '#5a5a64'], ['#a09484', '#c8bca8', '#6e6456'], ['#7a6a5e', '#a08e80', '#4e4038'], ['#c4c0b4', '#e8e4d8', '#8a867a'], ['#6a7a8a', '#92a2b2', '#44505e'], ['#9a7a62', '#c09e84', '#64492f']];
-      for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 29 + j * 67, x = i * gw + (j % 2 ? 4 : 0) + Math.round((hh(seed, 1) - .5) * 3), y = j * gh + Math.round((hh(seed, 2) - .5) * 3); if (at(x + 4, y + 4) !== 1 || B.zoneAt(Math.floor((x + 4) / TP), Math.floor((y + 4) / TP)) !== 6) continue;
+      for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 29 + j * 67, x = i * gw + (j % 2 ? 4 : 0) + Math.round((hh(seed, 1) - .5) * 3), y = j * gh + Math.round((hh(seed, 2) - .5) * 3); if (!on(x + 4, y + 4) || B.zoneAt(Math.floor((x + 4) / TP), Math.floor((y + 4) / TP)) !== 6) continue;
         R(c, x - 1, y - 1, gw + 2, gh + 2, '#22301f'); const q = PB[Math.floor(hh(seed, 3) * 6)], sw = 6 + Math.round(hh(seed, 4) * 2), sh = 5 + Math.round(hh(seed, 5) * 2); R(c, x + 1, y, sw - 2, sh, q[0]); R(c, x, y + 1, sw, sh - 2, q[0]); R(c, x + 1, y, sw - 3, 1, q[1]); R(c, x, y + 1, 1, sh - 3, q[1]); R(c, x + 1, y + sh - 1, sw - 2, 1, q[2]); R(c, x + sw - 1, y + 2, 1, sh - 3, q[2]); } }
     // тропіки: дощатий настил — короткі дошки рядами врозбіж, теплі, з цвяхами; під ним вологий темний пісок
     { const gw = 26, gh = 8, j0 = Math.floor(Y0 / gh) - 1, j1 = Math.ceil((Y0 + h) / gh), WDC = ['#8a6a4e', '#7a5c44', '#94745a', '#826248'];
       for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const x = i * gw + (j % 3) * 9 + Math.floor(hh(j, 77) * 3) * 2, y = j * gh, seed = i * 31 + j * 91;
-        for (const hx of [0, gw / 2]) { if (at(x + hx + gw / 4, y + 4) !== 1 || B.zoneAt(Math.floor((x + hx + gw / 4) / TP), Math.floor((y + 4) / TP)) !== 8) continue;
+        for (const hx of [0, gw / 2]) { if (!on(x + hx + gw / 4, y + 4) || B.zoneAt(Math.floor((x + hx + gw / 4) / TP), Math.floor((y + 4) / TP)) !== 8) continue;
           R(c, x + hx, y, gw / 2, gh, '#3a2c22'); R(c, x + hx, y + 1, gw / 2, gh - 2, WDC[Math.floor(hh(seed, 1) * 4)]); R(c, x + hx, y + 1, gw / 2, 1, '#b08e6c'); R(c, x + hx, y + gh - 2, gw / 2, 1, '#5a4232'); if (hx === 0) { R(c, x, y, 1, gh, '#3a2c22'); R(c, x + 3, y + 3, 1, 1, '#2e2018'); } else R(c, x + gw - 4, y + 3, 1, 1, '#2e2018'); if (hh(seed + hx, 2) < .1) R(c, x + hx + 4, y + 3, 5, 2, '#5a4232'); } } }
     // сухий клімат: плити жовтого пісковику неправильної форми, наполовину занесені піском
     { const gw = 22, gh = 15, j0 = Math.floor(Y0 / gh) - 1, j1 = Math.ceil((Y0 + h) / gh), SS = ['#c0a268', '#b0925a', '#ccae76', '#b89a60'];
-      for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 43 + j * 71, x = i * gw + (j % 2 ? 11 : 0) + Math.round((hh(seed, 1) - .5) * 4), y = j * gh + Math.round((hh(seed, 2) - .5) * 3); if (at(x + 10, y + 7) !== 1 || B.zoneAt(Math.floor((x + 10) / TP), Math.floor((y + 7) / TP)) !== 7) continue;
+      for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 43 + j * 71, x = i * gw + (j % 2 ? 11 : 0) + Math.round((hh(seed, 1) - .5) * 4), y = j * gh + Math.round((hh(seed, 2) - .5) * 3); if (!on(x + 10, y + 7) || B.zoneAt(Math.floor((x + 10) / TP), Math.floor((y + 7) / TP)) !== 7) continue;
         R(c, x - 1, y - 1, gw + 2, gh + 2, GR[7][0]); if (hh(seed, 8) < .13) continue; /* подекуди плити немає — лише пісок */ const sw = 17 + Math.round(hh(seed, 3) * 4), sh = 11 + Math.round(hh(seed, 4) * 3); R(c, x + 2, y + 1, sw - 2, sh, SS[Math.floor(hh(seed, 5) * 4)]); R(c, x + 1, y + 2, sw, sh - 2, SS[Math.floor(hh(seed, 5) * 4)]); R(c, x + 2, y + 1, sw - 2, 2, '#e0c68c'); R(c, x + 1, y + 2, 1, sh - 3, '#e0c68c'); R(c, x + 2, y + sh - 1, sw - 2, 2, '#8a7044'); R(c, x + sw, y + 3, 1, sh - 4, '#8a7044');
         const v = hh(seed, 6); if (v < .42) { R(c, x + (v < .15 ? 1 : sw - 8), y + sh - 5, 9, 5, GR[7][1]); R(c, x + (v < .15 ? 3 : sw - 6), y + sh - 7, 5, 2, GR[7][1]); } else if (v > .9) for (let q = 0; q < 6; q += 2) R(c, x + 5 + q, y + 3 + q, 2, 1, '#7a6238'); } }
-    // майданчики (острів, причал брами, павільйон): збудовані над водою, тож край рівний — ряд бордюрного каменю, плити всередині
-    for (const p of B.plazas) { const qp = pathOf(p); c.save(); c.clip(qp); c.fillStyle = '#252249'; c.fill(qp); slabs(3, (x, y) => at(x, y) === 3 || at(x - 6, y) === 3 || at(x + 6, y) === 3 || at(x, y - 6) === 3 || at(x, y + 6) === 3); c.restore();
-      c.setLineDash([13, 2]); lineS(c, qp, 6, '#6d68b2'); c.setLineDash([]); c.save(); c.translate(0, 3); c.setLineDash([13, 2]); lineS(c, qp, 2, '#24214a', .8); c.setLineDash([]); c.restore(); }
+    // ОСТРОВИ (власник 27.12: «пропрацюй острівці»): острів сакури й майданчик брами — справжні острівці з товщиною: кам'яний
+    // бік, що йде у воду, з піною біля води; по краю — смуга гальки й великі бордюрні камені; всередині — світлі сірі плити
+    for (const p of B.plazas) { const qp = pathOf(p), inner = P2(p.poly.map(([x, y]) => [p.cx + (x - p.cx) * .86, p.cy + (y - p.cy) * .82]), true);
+      c.save(); c.translate(0, 12); c.fillStyle = '#bfeaff'; c.globalAlpha = .5; c.fill(qp); c.globalAlpha = 1; c.translate(0, -2); c.fillStyle = '#2c2a3a'; c.fill(qp); c.translate(0, -5); c.fillStyle = '#4a4858'; c.fill(qp); c.restore();   // бік острова у воді
+      c.fillStyle = '#847a64'; c.fill(qp); c.save(); c.clip(qp);
+      for (let n = 0; n < 220; n++) { const an = hh(n, 61) * 6.283, rr = .86 + hh(n, 62) * .14, x = (p.cx + Math.cos(an) * p.rx * rr) * TP, y = (p.cy + Math.sin(an) * p.ry * rr) * TP, v = hh(n, 63); R(c, x, y, v < .3 ? 5 : 3, v < .3 ? 3 : 2, v < .3 ? '#b4aca0' : v < .65 ? '#5c5850' : '#9e9474'); if (v < .3) R(c, x, y + 3, 5, 1, '#4a4658'); }   // галька по краю
+      c.restore(); c.save(); c.clip(inner); c.fillStyle = '#4a4858'; c.fill(inner); slabs(3, () => true); c.restore();
+      c.setLineDash([13, 2]); lineS(c, inner, 5, '#bcbaca'); c.setLineDash([]); c.save(); c.translate(0, 3); c.setLineDash([13, 2]); lineS(c, inner, 2, '#4a4858', .8); c.setLineDash([]); c.restore(); }
   }
   /** Трава й мох наповзають на краї стежок секторів — щоб край не був під лінійку. */
   function edgesGrass(c, c0, r0, c1, r1) {
@@ -230,10 +254,11 @@ NX.bioArt = (() => {
   }
   function marks(c) { for (const s of B.strokes) { if (!s.main) continue; let acc = 0; for (let n = 1; n < s.poly.length; n++) { const a = s.poly[n - 1], b = s.poly[n]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); if (acc < 4) continue; acc = 0; const x = b[0] * TP, y = b[1] * TP; if (!B.walkable(Math.floor(b[0]), Math.floor(b[1])) || B.at(Math.floor(b[0]), Math.floor(b[1])) === K.STAIRS) continue; A(c, .8); R(c, x - 3, y - 6, 6, 12, '#3be8ff'); R(c, x - 6, y - 3, 12, 6, '#3be8ff'); R(c, x - 3, y - 3, 6, 6, '#c8f8ff'); A(c, 1); } } }
   function stairsAll(c) {
-    for (const s of B.stairs) { const e = B.edges[s.e], y0 = Math.round(e.f(s.x) * TP) - 10, y1 = Math.round((e.f(s.x) + B.WALL) * TP) + 10, w = (s.w - 1.5) * TP, x = Math.round(s.x * TP - w / 2), n = s.ramp ? '#ffb46a' : '#b48cff';
-      R(c, x - 6, y0 - 2, w + 12, y1 - y0 + 4, '#17142e');
-      for (let y = y0; y < y1; y += 8) { R(c, x, y, w, 5, s.ramp ? '#55508c' : '#5f5a9c'); R(c, x, y, w, 1, '#8480c4'); R(c, x, y + 5, w, 3, '#262350'); }
-      for (const ex of [x - 6, x + w]) { R(c, ex, y0 - 8, 6, y1 - y0 + 10, '#2a2748'); R(c, ex + 2, y0 - 8, 2, y1 - y0 + 10, n); R(c, ex, y0 - 12, 6, 5, '#6a65a8'); R(c, ex, y1 - 2, 6, 5, '#6a65a8'); } }
+    for (const s of B.stairs) { const e = B.edges[s.e], y0 = Math.round(e.f(s.x) * TP) - 10, y1 = Math.round((e.f(s.x) + B.WALL) * TP) + 10, w = (s.w - 1.5) * TP, x = Math.round(s.x * TP - w / 2);
+      const zi = (s.x < B.COLS / 2 ? 1 : 2) + s.e * 2, WP = WALLP[zi], n = B.SECTORS[zi - 1].col;   /* сходи — з того самого каменю, що й стіна зони; неон — кольору сектора */
+      R(c, x - 6, y0 - 2, w + 12, y1 - y0 + 4, WP[3]);
+      for (let y = y0; y < y1; y += 8) { R(c, x, y, w, 5, WP[1][s.ramp ? 3 : 0]); R(c, x, y, w, 1, WP[2]); R(c, x, y + 5, w, 3, WP[3]); }
+      for (const ex of [x - 6, x + w]) { R(c, ex, y0 - 8, 6, y1 - y0 + 10, WP[0]); R(c, ex + 2, y0 - 8, 2, y1 - y0 + 10, n); R(c, ex, y0 - 12, 6, 5, WP[2]); R(c, ex, y1 - 2, 6, 5, WP[2]); } }
   }
   function ring(c, cx, cy, rx, ry, col, a) { A(c, a); for (let n = 0; n < 72; n++) { if (n % 3 === 2) continue; const an = n / 72 * Math.PI * 2; R(c, cx + Math.cos(an) * rx - 1, cy + Math.sin(an) * ry - 1, 3, 2, col); } A(c, 1); }
   /** Настили над водою: кам'яні острівні містки (1) і дощата кладка (3); Місячний міст (2) — дугою, окремо. */
@@ -242,10 +267,10 @@ NX.bioArt = (() => {
    *  спереду низький борт (високий передній поручень затуляв би того, хто йде). Острівні містки — кам'яні, кладка над
    *  ставом — дерев'яна. */
   function bridgesAll(c) {
-    const ST = { deck: ['#5a5596', '#4f4b8c'], seam: '#2a2752', hi: '#7d78c0', side: ['#3a3670', '#24214a'], rail: '#8480c4', post: '#3a3670', step: 16 }, WD = { deck: ['#7c5e4c', '#6e5242'], seam: '#3a2a22', hi: '#a88462', side: ['#54392c', '#2e2018'], rail: '#b08a64', post: '#5a4030', step: 8 };
+    const ST = { deck: ['#8c8a9a', '#7e7c8e'], seam: '#4a4858', hi: '#bcbaca', side: ['#5c5a6c', '#3a3848'], rail: '#bcbaca', post: '#5c5a6c', step: 16 }, WD = { deck: ['#7c5e4c', '#6e5242'], seam: '#3a2a22', hi: '#a88462', side: ['#54392c', '#2e2018'], rail: '#b08a64', post: '#5a4030', step: 8 };
     for (const s of B.strokes) { if (!s.bridge || s.bridge === 2) continue; const over = s.poly.map(p => { const k = B.at(Math.floor(p[0]), Math.floor(p[1])); return k === K.BRIDGE || k === K.WATER; }), a = over.indexOf(true), b = over.lastIndexOf(true); if (a < 0) continue;
       const M = s.bridge === 1 ? ST : WD, W = Math.round((s.w - .9) * TP), T0 = 9;
-      const seg = (from, to) => { const pts = s.poly.slice(Math.max(0, from - 1), Math.min(s.poly.length, to + 2)).map(([x, y]) => [x * TP, y * TP]); if (pts[0][0] > pts[pts.length - 1][0]) pts.reverse();
+      const seg = (from, to) => { const pts = s.poly.slice(Math.max(0, from - 2), Math.min(s.poly.length, to + 3)).map(([x, y]) => [x * TP, y * TP]); if (pts[0][0] > pts[pts.length - 1][0]) pts.reverse();
         const col = []; for (let n = 1; n < pts.length; n++) { const [x0, y0] = pts[n - 1], [x1, y1] = pts[n]; for (let x = Math.ceil(x0 / 2) * 2; x < x1; x += 2) col.push([x, Math.round(y0 + (y1 - y0) * (x - x0) / Math.max(1, x1 - x0))]); } if (!col.length) return;
         const xa = col[0][0], wet = (x, y) => B.at(Math.floor(x / TP), Math.floor(y / TP)) === K.WATER;
         A(c, .32); for (const [x, y] of col) R(c, x + 4, y + W / 2 + T0 + 3, 2, 7, '#04061a'); A(c, 1);                                                              // тінь на воді
