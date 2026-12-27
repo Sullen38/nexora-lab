@@ -336,10 +336,10 @@ NX.bioScene = (() => {
   /** Світло й клімат: напівтемрява та туман секторів, ліхтарі, неон вивісок, сон брами, пелюстки. */
   function light(c, t, vx0, vy0, vx1, vy1) {
     for (const s of B.SECTORS) { const b = sectorBox(s), x = b.x * S, y = b.y * S, w = b.w * S, h = b.h * S; if (x > vx1 || y > vy1 || x + w < vx0 || y + h < vy0) continue;
-      if (s.id === 'mush') { c.globalCompositeOperation = 'source-over'; c.globalAlpha = .28; c.fillStyle = '#05041a'; c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w * .56, h * .52, 0, 0, 6.3); c.fill();                                    // гриби: напівтемрява
-        c.globalCompositeOperation = 'lighter'; for (let n = 0; n < 7; n++) { const mx = x + ((hh(n, 71) + t * .012 * (n % 2 ? 1 : -1)) % 1 + 1) % 1 * w, my = y + 70 + hh(n, 72) * (h - 150); c.globalAlpha = .1; c.drawImage(AR.glowSprite('#b8a8ff'), mx - 90, my - 34, 180, 68); } }   // туман
+      /* темного овалу довкола центру зони більше немає (власник 27.12: «щоб не було тускніше») — ні напівтемряви грибів, ні «ночі сектора»; ніч видно з ламп, що гаснуть */
+      if (s.id === 'mush') { c.globalCompositeOperation = 'lighter'; for (let n = 0; n < 7; n++) { const mx = x + ((hh(n, 71) + t * .012 * (n % 2 ? 1 : -1)) % 1 + 1) % 1 * w, my = y + 70 + hh(n, 72) * (h - 150); c.globalAlpha = .1; c.drawImage(AR.glowSprite('#b8a8ff'), mx - 90, my - 34, 180, 68); } }   // туман
       else if (s.id === 'tropic') { c.globalCompositeOperation = 'lighter'; for (let n = 0; n < 5; n++) { const mx = x + ((hh(n, 73) + t * .009) % 1) * w, my = y + 60 + hh(n, 74) * (h - 130); c.globalAlpha = .07; c.drawImage(AR.glowSprite('#a8ffc8'), mx - 100, my - 30, 200, 60); } }
-      const dk = SIM.state(s.id).day; if (dk < .98) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = (s.id === 'mush' ? .1 : .3) * (1 - dk); c.fillStyle = '#05041a'; c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w * .56, h * .52, 0, 0, 6.3); c.fill(); }   // лампи сектора згасли — у секторі ніч
+      const dk = SIM.state(s.id).day;
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = (s.light === 'dim' ? .05 : s.light === 'hot' ? .16 : s.light === 'bright' ? .13 : .09) * (.2 + .8 * dk);                                                  // світло ламп сектора — свого кольору
       c.drawImage(AR.glowSprite(s.col), x - w * .15, y - h * .2, w * 1.3, h * 1.4); }
     c.globalCompositeOperation = 'lighter';
