@@ -237,6 +237,10 @@ NX.bioScene = (() => {
   /** Вода й водоспади: відблиски течії, струмені, піна. */
   function live(c, t, vx0, vy0, vx1, vy1, s) {
     const far = s < .5;
+    // ескалатори: сходинки біжать угору; якщо хтось їде вниз — ескалатор везе його вниз (нерухоме — bio_art.js: stairsAll)
+    for (const st of B.stairs) { const g = AR.stairBox(st); if (g.x > vx1 || g.y0 > vy1 || g.x + g.w < vx0 || g.y1 < vy0) continue; const H = g.y1 - g.y0, dtt = Math.min(.1, t - (st.pt === undefined ? t : st.pt)); st.pt = t;
+      const rider = AC.list.find(a => a.riding && Math.abs(a.x * S - (g.x + g.w / 2)) < g.w && a.y * S > g.y0 - 24 && a.y * S < g.y1 + 24); st.ph = ((st.ph || 0) + (rider && rider.down ? 1 : -1) * dtt * AC.ESC * S) % H;
+      for (let k = 0; k * 8 < H; k++) { const y = g.y0 + Math.floor(((k * 8 + st.ph) % H + H) % H); if (y > g.y1 - 7) continue; c.fillStyle = '#7c8298'; c.fillRect(g.x, y, g.w, 5); c.fillStyle = '#d0d4e4'; c.fillRect(g.x, y, g.w, 1); c.fillStyle = '#5c6178'; for (let i = 3; i < g.w; i += 6) c.fillRect(g.x + i, y + 2, 1, 3); c.fillStyle = '#ffd83a'; c.fillRect(g.x, y, 2, 5); c.fillRect(g.x + g.w - 2, y, 2, 5); } }
     c.fillStyle = '#7fc8ff';
     for (const [col, r, still] of waterCells) { const x = col * TP, y = r * TP; if (x > vx1 || y > vy1 || x + TP < vx0 || y + TP < vy0) continue;
       const sp = still ? 5 : 16, u = (hh(col, r) + t * sp / TP) % 1, v = hh(col * 3, r * 7);

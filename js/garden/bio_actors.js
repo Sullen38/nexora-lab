@@ -8,6 +8,8 @@
  *     goTo(x, y)          — прокласти шлях стежками (NX.bio.route: персонаж завширшки 2 клітинки, сходи й мости) і піти;
  *                           повертає false, якщо туди не дійти. Довгий шлях — бігом.
  *     update(dt)          — крок уздовж шляху; lift() — на скільки піднятий над землею (дуга Місячного мосту).
+ *                           На ескалаторі (клітинка STAIRS) персонаж не йде, а ЇДЕ: стоїть, і його везе зі швидкістю ESC
+ *                           (riding, down — щоб сцена знала, куди крутити сходинки). Власник 27.12.
  *     draw(c, t)          — намалювати себе в растрі світу (ноги в точці x, y), з тінню.
  *   nexi()                — створити Nexi: малюється ТИМ САМИМ спрайтом, що в кімнаті (actors/nexi/sprite.js: renderBot,
  *                           poseFor; скін — NX.nexi.look), тож вигляд і скін ті самі; файли чату «Nexi» не змінено.
@@ -16,7 +18,7 @@
  * Сцена (garden/bio_scene.js) сортує персонажів за глибиною разом із високими предметами.
  * ========================================================================== */
 NX.bioActors = (() => {
-  const B = NX.bio, T = B.T, list = [];
+  const B = NX.bio, T = B.T, list = [], ESC = 55;
   class Actor {
     constructor(o) { Object.assign(this, { x: 0, y: 0, dir: 1, back: false, moving: false, path: null, seg: 0, speed: 0, idle: 0, look: 0, id: 'actor' }, o); }
     /** Піти стежками до точки (x, y) в одиницях світу. */
@@ -28,10 +30,11 @@ NX.bioActors = (() => {
     /** Куди він іде зараз (кінець шляху) — або null. */
     target() { return this.path ? this.path[this.path.length - 1] : null; }
     update(dt) {
-      if (!this.path) { this.moving = false; this.idle += dt; return; }
-      let step = this.speed * dt;
+      if (!this.path) { this.moving = false; this.riding = false; this.idle += dt; return; }
+      this.riding = B.at(Math.floor(this.x / T), Math.floor(this.y / T)) === B.K.STAIRS;
+      let step = (this.riding ? ESC : this.speed) * dt;
       while (step > 0 && this.path) { const q = this.path[this.seg], dx = q[0] - this.x, dy = q[1] - this.y, d = Math.hypot(dx, dy);
-        if (d > .01) { if (Math.abs(dx) > .5) this.dir = dx > 0 ? 1 : -1; this.back = dy < -Math.abs(dx) * .7; }
+        if (d > .01) { if (Math.abs(dx) > .5) this.dir = dx > 0 ? 1 : -1; this.back = dy < -Math.abs(dx) * .7; this.down = dy > 0; }
         if (d <= step) { this.x = q[0]; this.y = q[1]; step -= d; if (++this.seg >= this.path.length) { this.path = null; this.moving = false; this.back = false; if (this.arrive) this.arrive(this); } }
         else { this.x += dx / d * step; this.y += dy / d * step; step = 0; } }
     }
@@ -43,8 +46,8 @@ NX.bioActors = (() => {
     const cv = document.createElement('canvas'), S = NX.bioArt.S;
     const a = new Actor({ id: 'nexi', x, y, hero: true,
       draw(c, t) {
-        const p = poseFor(this.moving ? (this.run ? 'run' : 'walk') : 'stand', t, this.moving); if (this.back || (!this.moving && t < this.look)) p.back = 1;
-        p.antX = this.moving ? -this.dir * 1.5 : Math.sin(t * 2) * .6; p.antY = 0; p.vel = this.moving ? this.dir * (this.run ? .9 : .4) : 0; p.thrust = 0;
+        const mv = this.moving && !this.riding, p = poseFor(mv ? (this.run ? 'run' : 'walk') : 'stand', t, mv); if (this.back || (!this.moving && t < this.look)) p.back = 1;
+        p.antX = mv ? -this.dir * 1.5 : Math.sin(t * 2) * .6; p.antY = 0; p.vel = mv ? this.dir * (this.run ? .9 : .4) : 0; p.thrust = 0;
         renderBot(NX.nexi.look, p, t, cv);
         const X = Math.round(this.x * S), Y = Math.round((this.y - this.lift()) * S), w = SW * S, h = SH * S;
         c.save(); c.globalAlpha = .45; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X, Y + 2, 20, 5, 0, 0, 7); c.fill(); c.globalAlpha = 1; c.imageSmoothingEnabled = false;
@@ -59,5 +62,5 @@ NX.bioActors = (() => {
     if (a.moving || a.idle < (a.wait || 14)) return; const st = B.stops.filter(s => s.kind === 'bed' || s.kind === 'view'), s = st[Math.floor(Math.random() * st.length)];
     a.wait = 12 + Math.random() * 10; a.auto = true; if (a.goTo((s.c + .5) * T, (s.r + .5) * T)) { a.run = false; a.speed = NX.cfg.WALK_SPEED; a.arrive = q => { if (s.kind === 'bed') q.look = NX.time + 3.5; q.arrive = null; }; } else a.idle = 0;
   }
-  return { Actor, list, nexi, life, add(a) { list.push(a); return a; }, clear() { list.length = 0; } };
+  return { Actor, list, nexi, life, ESC, add(a) { list.push(a); return a; }, clear() { list.length = 0; } };
 })();
