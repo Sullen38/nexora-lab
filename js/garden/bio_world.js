@@ -15,7 +15,10 @@
  *                           стіна), ROCK, BED, PAD, RIM (не ходять).
  *   edges                 — краї терас: y = f(x), під кожним стіна заввишки WALL клітинок; lvlAt — рівень висоти точки.
  *   stroke / water / plaza / stair / bed / dome — додати форму; raster() — перерахувати сітку з усіх форм.
- *   SECTORS, secGeo       — 8 кліматичних секторів і їхні плями на землі.
+ *   SECTORS, secGeo       — 8 кліматичних секторів і їхні плями на землі (sec — серцевина сектора, для логіки).
+ *   zone, zoneAt          — КЛІМАТИЧНА ЗОНА кожної клітинки (власник 27.12: «кожна зона — повністю свій клімат»): уся
+ *                           половина тераси від краю світу до води належить своєму сектору — земля, зелень, дерева.
+ *   pipeHidden            — де труба йде під землею: на підпірних стінах труб немає (власник 27.12).
  *   beds, stops, nodes, pipes, things, docks — експонати, місця зупинки ('view' оглядові, 'work' робочі — на майбутнє
  *                           героям, 'bed' біля експоната), вузли й магістралі систем, високі предмети, причали.
  *   walkable / wide / reach — прохідність; wide — клітинка, де проходить персонаж завширшки 2 клітинки; reach — куди
@@ -27,7 +30,7 @@ NX.bio = (() => {
   const T = 16, COLS = 60, ROWS = 86, WALL = 3;
   const K = { VOID: 0, GROUND: 1, PATH: 2, PLAZA: 3, STAIRS: 4, BRIDGE: 5, WATER: 6, FALL: 7, CLIFF: 8, ROCK: 9, BED: 10, PAD: 11, RIM: 12 };
   const WALK = new Set([K.PATH, K.PLAZA, K.STAIRS, K.BRIDGE]);
-  const N = COLS * ROWS, kind = new Uint8Array(N), lvl = new Int8Array(N), sec = new Uint8Array(N), tag = new Uint8Array(N);
+  const N = COLS * ROWS, kind = new Uint8Array(N), lvl = new Int8Array(N), sec = new Uint8Array(N), tag = new Uint8Array(N), zone = new Uint8Array(N);
   const SECTORS = [
     { id: 'mush', n: 1, col: '#b48cff', t: 14, h: 92, light: 'dim', soil: 'moss' },       // гриби: прохолодно, темно, туман
     { id: 'roots', n: 2, col: '#ffb46a', t: 15, h: 60, light: 'cool', soil: 'earth' },    // коренеплоди й цибулини: пухкий ґрунт
@@ -70,6 +73,12 @@ NX.bio = (() => {
     ROCK_Y: 6, RIM_Y: 82,
     at: (c, r) => (inb(c, r) ? kind[i(c, r)] : K.VOID),
     secAt: (c, r) => (inb(c, r) ? sec[i(c, r)] : 0),
+    /** Кліматична зона клітинки (1…8; 0 — скеля й край купола): тераса визначає пару секторів, берег — який із двох. */
+    zoneAt: (c, r) => (inb(c, r) ? zone[i(c, r)] : 0),
+    zoneOf(x, y) { if (y < B.ROCK_Y || y >= B.RIM_Y) return 0; return (edges.length - B.relief(x, y).lvl) * 2 + (x < COLS / 2 ? 1 : 2); },
+    /** Чи схована труба в точці (клітинки). На стіні труб немає: магістраль (main) пірнає в землю трохи перед краєм
+     *  тераси й виходить на нижній терасі трохи нижче стіни; відвід — лише якщо сам потрапив на стіну. */
+    pipeHidden(x, y, main) { const m = main ? .75 : 0; for (const e of edges) { const ey = e.f(x); if (y > ey - m && y < ey + WALL + m) return true; } return false; },
     tagAt: (c, r) => (inb(c, r) ? tag[i(c, r)] : 0),
     walkable: (c, r) => inb(c, r) && WALK.has(kind[i(c, r)]),
     sector: id => SECTORS.find(s => s.id === id),
@@ -100,10 +109,10 @@ NX.bio = (() => {
     addModule(m) { modules.push(m); m.build(B); return m; },
     /** Форми → сітка клітинок. Порядок важливий: рельєф, вода, ложа, стежки (над водою — міст, крізь стіну — лише сходи), майданчики. */
     raster() {
-      kind.fill(0); lvl.fill(0); sec.fill(0); tag.fill(0);
+      kind.fill(0); lvl.fill(0); sec.fill(0); tag.fill(0); zone.fill(0);
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const x = c + .5, y = r + .5, n = i(c, r);
         if (y < B.ROCK_Y) { kind[n] = K.ROCK; lvl[n] = 4; continue; } if (y >= B.RIM_Y) { kind[n] = K.RIM; continue; }
-        const rf = B.relief(x, y); lvl[n] = rf.lvl; kind[n] = rf.wall ? K.CLIFF : K.GROUND;
+        const rf = B.relief(x, y); lvl[n] = rf.lvl; kind[n] = rf.wall ? K.CLIFF : K.GROUND; zone[n] = B.zoneOf(x, y);
         for (const g of secGeo) if (g.inside(x, y)) { sec[n] = B.sector(g.sec).n; break; }
         let wet = false; for (const w of waters) if (w.type === 'pond' ? w.inside(x, y) : geo.dist(w.poly, x, y) <= w.w / 2) { wet = true; break; }
         if (wet) kind[n] = rf.wall ? K.FALL : K.WATER;
