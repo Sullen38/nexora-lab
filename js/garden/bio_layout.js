@@ -117,6 +117,7 @@
       if (g.sec === 'grain' || g.sec === 'orchard') for (const an of [2.25, 1.57, .2, 3.0]) { const q = spot(g.cx + Math.cos(an) * 9.6, g.cy + Math.sin(an) * 7); if (q) B.thing('sprinkler', q[0], q[1], { sec: g.sec }); }
       if (open) { const q = spot(g.cx + sd * 7.4, g.cy - 5.4); if (q) B.thing('mast', q[0], q[1], { sec: g.sec }); }
       const k = spot(g.cx - sd * 8.2, g.cy - 4.6) || spot(g.cx - sd * 8.2, g.cy + 4.6); if (k) B.thing('cam', k[0], k[1], { sec: g.sec }); }
+    for (const b of B.beds) if (b.sec === 'fruitveg') B.thing('hoop', b.x, b.y + b.ry * .5 - .12, { w: Math.round(b.rx * 64) + 12, h: 150 });
     for (const b of B.beds) if (b.sec === 'dry') B.thing('funnel', b.x - b.rx * .95, b.y + b.ry * .2, { sec: 'dry' });
     const hv = spot(57, 48.5); if (hv) { B.thing('hive', hv[0], hv[1], {}); B.hive = hv; B.node('pollination', 'hive', hv[0], hv[1], 'orchard'); }
     const db = spot(33.5, 8.2) || spot(34, 12); if (db) { B.thing('dronebase', db[0], db[1], {}); B.droneBase = db; B.node('care', 'drones', db[0], db[1]); }

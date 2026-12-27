@@ -47,5 +47,5 @@ NX.bioSim = (() => {
     if (kind === 'dock') return [['status', T('free')]];
     return [];
   }
-  return { DAY, HOURS, lit, hour, watering, step, state: id => st[id], read, domed };
+  return { DAY, HOURS, lit, hour, watering, step, state: id => st[id], read, domed, sys };
 })();
