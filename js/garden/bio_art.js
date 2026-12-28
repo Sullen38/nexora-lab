@@ -383,10 +383,23 @@ NX.bioArt = (() => {
   const MOON = { cy: '#3be8ff', cyL: '#c8f8ff', cyD: '#1a8fb0', pk: '#ff86c4', pkL: '#ffd0ea', vi: '#b48cff', fr: '#17142e', fr2: '#2a2c44', fr3: '#5c6178' };
   const moonBox = () => ({ x0: moonAt()[0] * TP, w: 10 * TP, y0: Math.round((moonAt()[1] - 1.3) * TP), h: Math.round(2.6 * TP) });
   /* один стовпчик (2 пікселі) світлового поручня: y — верх поручня, настил на 16 нижче. Решітка — китайський «меандр». */
-  function moonRail(c, X, y, i) { const M = MOON, k = i % 16;
+  function moonRail(c, X, y, i, noPost) { const M = MOON, k = i % 16;
     A(c, .22); R(c, X, y - 2, 2, 18, M.cy); A(c, .8); if (k === 0 || k === 8) R(c, X, y + 3, 2, 11, M.cy); if (k < 8) R(c, X, y + 6, 2, 1, M.cyL); else R(c, X, y + 10, 2, 1, M.cyL);
     A(c, 1); R(c, X, y, 2, 2, M.cyL); R(c, X, y + 2, 2, 1, M.cy); A(c, .9); R(c, X, y + 14, 2, 1, M.pk); A(c, 1);
-    if (i % 40 === 20) { R(c, X - 1, y - 4, 4, 20, M.fr); R(c, X, y - 4, 1, 20, M.fr3); R(c, X - 1, y + 6, 4, 1, M.cy); A(c, .35); R(c, X - 4, y - 13, 10, 10, M.pk); A(c, 1); R(c, X - 2, y - 11, 6, 7, M.pk); R(c, X - 1, y - 10, 4, 5, M.pkL); R(c, X, y - 9, 2, 3, '#ffffff'); R(c, X - 3, y - 12, 8, 1, M.cyL); R(c, X - 3, y - 4, 8, 1, M.cyL); R(c, X, y - 15, 2, 3, M.cyL); } }   /* стовпчик із ліхтариком-голограмою */
+    if (i % 40 === 20 && !noPost) { R(c, X - 1, y - 4, 4, 20, M.fr); R(c, X, y - 4, 1, 20, M.fr3); R(c, X - 1, y + 6, 4, 1, M.cy); A(c, .35); R(c, X - 4, y - 13, 10, 10, M.pk); A(c, 1); R(c, X - 2, y - 11, 6, 7, M.pk); R(c, X - 1, y - 10, 4, 5, M.pkL); R(c, X, y - 9, 2, 3, '#ffffff'); R(c, X - 3, y - 12, 8, 1, M.cyL); R(c, X - 3, y - 4, 8, 1, M.cyL); R(c, X, y - 15, 2, 3, M.cyL); } }   /* стовпчик із ліхтариком-голограмою */
+  /** СТОВП АЛЬТАНКИ — ЧАСТИНА ПОРУЧНЯ (власник 29.12: «зроби стовпці прикольні»; «стовпці мають входити в перила і починатися з краю моста…
+   *  об'єднай стовпці з перилами, і спереду, і ззаду»). Стоїть на самому краї настилу в лінії поручня — на місці його стовпчика (MCOL — відстань
+   *  від середини мосту): поручень входить просто в базу. Задні стовпи малює moonDeck (у задньому поручні), передні — спрайт moonrail (у передньому).
+   *  Східчаста темна база з неоновим кільцем, колона зі світла, рожева стрічка-спіраль, кільця-перехвати, нагорі — кронштейн із трьох полиць.
+   *  m — вісь стовпа, y1 — низ бази, y0 — верх. */
+  const MCOL = 60, MCOLH = 118;
+  function moonCol(c, m, y1, y0, a) { const M = MOON;
+        A(c, .2 * a); R(c, m - 8, y0, 16, y1 - y0 - 6, M.cy); A(c, .9 * a); R(c, m - 4, y0, 8, y1 - y0 - 6, M.cyD); R(c, m - 3, y0, 6, y1 - y0 - 6, M.cy); A(c, a); R(c, m - 1, y0, 2, y1 - y0 - 6, '#ffffff'); R(c, m - 3, y0, 1, y1 - y0 - 6, M.cyL);
+        for (let y = y0 + 10; y < y1 - 12; y += 2) { const ph = (y - y0) * .26, sx = Math.round(Math.sin(ph) * 5), fr = Math.cos(ph) > 0; if (!fr) continue; A(c, a); R(c, m + sx - 2, y, 4, 2, M.pk); R(c, m + sx - 1, y, 2, 2, M.pkL); }
+        A(c, a); for (let y = y0 + 30; y < y1 - 22; y += 30) { R(c, m - 5, y, 10, 2, M.cyL); R(c, m - 4, y + 2, 8, 1, M.pk); }
+        R(c, m - 5, y0 + 8, 10, 2, M.cyL); R(c, m - 8, y0 + 4, 16, 2, M.cy); R(c, m - 11, y0, 22, 2, M.cyL); R(c, m - 12, y0 + 1, 2, 3, M.pk); R(c, m + 10, y0 + 1, 2, 3, M.pk); R(c, m - 9, y0 + 5, 2, 2, M.pkL); R(c, m + 7, y0 + 5, 2, 2, M.pkL);
+        A(c, 1); R(c, m - 9, y1 - 4, 18, 5, M.fr); R(c, m - 9, y1 - 4, 18, 1, M.fr3); R(c, m - 7, y1 - 9, 14, 5, M.fr2); R(c, m - 7, y1 - 9, 14, 1, M.fr3); R(c, m - 5, y1 - 13, 10, 4, M.fr); R(c, m - 5, y1 - 13, 10, 1, M.fr3);
+        R(c, m - 6, y1 - 6, 12, 2, M.cy); R(c, m - 2, y1 - 6, 4, 2, M.cyL); R(c, m - 8, y1 - 2, 2, 1, M.pk); R(c, m + 6, y1 - 2, 2, 1, M.pk); A(c, .25 * a); R(c, m - 11, y1 + 1, 22, 2, M.cy); A(c, 1); }
   /* темна тумба-проектор із голограмою ліхтаря над нею; yb — низ тумби */
   function moonPost(c, x, yb) { const M = MOON; A(c, .3); R(c, x + 2, yb, 14, 3, '#04061a'); A(c, 1); R(c, x - 1, yb - 3, 14, 3, M.fr); R(c, x, yb - 14, 12, 12, M.fr2); R(c, x, yb - 14, 12, 1, M.fr3); R(c, x, yb - 14, 1, 12, M.fr3); R(c, x + 9, yb - 12, 3, 10, M.fr);
     R(c, x + 2, yb - 9, 8, 2, M.cy); R(c, x + 3, yb - 15, 6, 1, M.cyL);
@@ -405,9 +418,10 @@ NX.bioArt = (() => {
       { const k = i % 16, m0 = y + r0 + 4, mh = r1 - r0 - 8; if (k === 2 || k === 12) R(c, X, m0, 2, mh, M.pkL); else if (k > 2 && k < 12) { R(c, X, m0, 2, 1, M.pkL); if (k > 5) R(c, X, m0 + mh - 1, 2, 1, M.pkL); if (k === 6) R(c, X, m0 + 3, 2, mh - 3, M.pkL); } }
       A(c, .55); R(c, X, y + 5, 2, 1, M.cyL); R(c, X, fb - 7, 2, 1, M.cyL); if (i % 14 === 6) { R(c, X, y + 8, 2, r0 - 12, '#ffffff'); R(c, X, y + r1 + 4, 2, h - r1 - 12, '#ffffff'); } A(c, 1);   /* внутрішні бордюри й світлі ребра сходинок */
       R(c, X, y, 2, 2, M.cyL); R(c, X, fb - 2, 2, 2, M.cyL); R(c, X, fb, 2, 2, M.cy); A(c, .9); R(c, X, fb + 3, 2, 1, M.pk); A(c, .35); R(c, X, fb + 4, 2, 2, M.cy); A(c, 1);   /* неонові краї настилу */
-      moonRail(c, X, y - 16, i); }
+      moonRail(c, X, y - 16, i, Math.abs(Math.abs(i - w / 2) - MCOL) < 2); }
     for (const px of [x0 + Math.round(w * .2) - 14, x0 + Math.round(w * .8) + 2]) { R(c, px, wl - 8, 12, 8, M.fr); R(c, px, wl - 8, 12, 1, M.fr3); R(c, px + 2, wl - 5, 8, 2, M.cy); }   /* підпори вічка у воді */
     moonPost(c, x0 + 2, y0 + 2); moonPost(c, x0 + w - 14, y0 + 2);
+    for (const sg of [-1, 1]) { const X = x0 + w / 2 + sg * MCOL, yb = y0 - Math.round(rise(X / S) * S) + 2; moonCol(c, X, yb, yb - MCOLH, .85); }   /* задні стовпи альтанки — у задньому поручні, на краї настилу */
   }
   /** ГОРЩИК ЕКСПОНАТА — У КОЖНІЙ ЗОНІ СВІЙ (власник 28.12: «горщики — свої в кожній зоні… все має бути різне на кожній із зон»).
    *  Спільне в усіх — технічна основа: темний цоколь у світінні кольору сектора, неонова смуга, три вогники стану (це одна система
@@ -696,16 +710,7 @@ NX.bioArt = (() => {
     pavilion() { const [cv, c] = mk(220, 284), cx = 110, M = MOON, FY = 262, BY = FY - 70, PH = 116, EF = FY - PH + 8, EB = BY - PH - 8, XL = 14, XR = 206;   /* EF, EB — передній і задній край даху на екрані */
       const poly = (pts, col, a) => { c.globalAlpha = a; c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); c.globalAlpha = 1; };
       const ln = (x0, y0, x1, y1, col, a, w) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2; A(c, a == null ? 1 : a); for (let k = 0; k <= n; k++) R(c, Math.round((x0 + (x1 - x0) * k / n) / 2) * 2, Math.round((y0 + (y1 - y0) * k / n) / 2) * 2, w || 2, 2, col); A(c, 1); };
-      /* СТОВП (власник 29.12: «зроби стовпці прикольні»): східчаста темна база з неоновим кільцем, колона зі світла, довкола неї в'ється рожева
-       * стрічка-спіраль (спереду яскрава, ззаду бліда), світлові кільця-перехвати, нагорі — китайський кронштейн-«доугун» із трьох полиць. */
-      const post = (x, y1, y0, a) => { const m = x + 2;
-        A(c, .2 * a); R(c, m - 8, y0, 16, y1 - y0 - 6, M.cy); A(c, .9 * a); R(c, m - 4, y0, 8, y1 - y0 - 6, M.cyD); R(c, m - 3, y0, 6, y1 - y0 - 6, M.cy); A(c, a); R(c, m - 1, y0, 2, y1 - y0 - 6, '#ffffff'); R(c, m - 3, y0, 1, y1 - y0 - 6, M.cyL);
-        for (let y = y0 + 10; y < y1 - 12; y += 2) { const ph = (y - y0) * .26, sx = Math.round(Math.sin(ph) * 5), fr = Math.cos(ph) > 0; if (!fr) continue; A(c, a); R(c, m + sx - 2, y, 4, 2, M.pk); R(c, m + sx - 1, y, 2, 2, M.pkL); }
-        A(c, a); for (let y = y0 + 30; y < y1 - 22; y += 30) { R(c, m - 5, y, 10, 2, M.cyL); R(c, m - 4, y + 2, 8, 1, M.pk); }
-        R(c, m - 5, y0 + 8, 10, 2, M.cyL); R(c, m - 8, y0 + 4, 16, 2, M.cy); R(c, m - 11, y0, 22, 2, M.cyL); R(c, m - 12, y0 + 1, 2, 3, M.pk); R(c, m + 10, y0 + 1, 2, 3, M.pk); R(c, m - 9, y0 + 5, 2, 2, M.pkL); R(c, m + 7, y0 + 5, 2, 2, M.pkL);
-        A(c, 1); R(c, m - 9, y1 - 4, 18, 5, M.fr); R(c, m - 9, y1 - 4, 18, 1, M.fr3); R(c, m - 7, y1 - 9, 14, 5, M.fr2); R(c, m - 7, y1 - 9, 14, 1, M.fr3); R(c, m - 5, y1 - 13, 10, 4, M.fr); R(c, m - 5, y1 - 13, 10, 1, M.fr3);
-        R(c, m - 6, y1 - 6, 12, 2, M.cy); R(c, m - 2, y1 - 6, 4, 2, M.cyL); R(c, m - 8, y1 - 2, 2, 1, M.pk); R(c, m + 6, y1 - 2, 2, 1, M.pk); A(c, .25 * a); R(c, m - 11, y1 + 1, 22, 2, M.cy); A(c, 1); };
-      post(58, BY, EB + 12, .75); post(158, BY, EB + 12, .75);                                               /* задні стовпи — на задньому краї настилу (видно крізь дах) */
+      /* стовпів тут немає: вони стоять у поручнях мосту (moonCol) — задні малює moonDeck, передні — спрайт moonrail */
       /* ярус даху: прямокутник краю (xl…xr, задній yb, передній yf) і менший прямокутник верху (піднятий); h = 0 → верх сходиться в точку */
       const tier = (xl, xr, yb, yf, il, ir, ib, iff, a) => {
         poly([[xl, yb], [xr, yb], [ir, ib], [il, ib]], '#12688c', .5 * a); for (let k = 1; k < 3; k++) { const u = k / 3; ln(xl + (il - xl) * u, yb + (ib - yb) * u, xr + (ir - xr) * u, yb + (ib - yb) * u, M.cy, .35 * a); }                                                 /* задній схил — вузька смужка */
@@ -726,13 +731,13 @@ NX.bioArt = (() => {
       A(c, .5); R(c, cx - 5, cyG - 25, 10, 6, M.pk); A(c, 1); R(c, cx - 3, cyG - 24, 6, 4, M.pkL); R(c, cx - 1, cyG - 23, 2, 2, '#ffffff'); R(c, cx - 1, cyG - 34, 2, 10, M.pkL);   /* вершина: світна куля й короткий шпиль */
       for (let x = 60; x < 164; x += 16) { R(c, x, EF + 4, 8, 1, M.cyL); R(c, x + 2, EF + 5, 4, 2, M.cy); R(c, x + 3, EF + 7, 2, 1, M.cyL); }   /* ряд кронштейнів під краєм даху */
       A(c, .3); R(c, 40, EF + 8, 140, 8, M.vi); A(c, 1); for (let x = 44, k = 0; x < 172; x += 12, k++) { R(c, x, EF + 10, 8, 1, M.pkL); R(c, x + (k % 2 ? 0 : 7), EF + 10, 1, 4, M.pkL); R(c, x, EF + 13, 8, 1, M.pkL); }   /* передня балка з меандром */
-      post(46, FY, EF + 6, 1); post(170, FY, EF + 6, 1);                                                     /* передні стовпи — на передньому краї */
       for (const x of [78, 134]) { R(c, x + 3, EF + 16, 1, 8, M.cyL); A(c, .3); R(c, x - 2, EF + 22, 12, 18, M.pk); A(c, .7); R(c, x, EF + 24, 8, 13, M.pk); A(c, 1); R(c, x + 2, EF + 26, 4, 9, M.pkL); R(c, x + 3, EF + 27, 2, 7, '#ffffff'); R(c, x, EF + 23, 8, 1, M.cyL); R(c, x, EF + 37, 8, 1, M.cyL); R(c, x + 3, EF + 38, 2, 5, M.pk); }   /* голограми ліхтарів */
       return { cv, ox: cx, oy: FY + 22, glow: [M.cy, 0, -150, 100, .2] }; },
-    moonrail() { const w = 10 * TP, [cv, c] = mk(w + 28, 84);                                                // передній поручень Місячного мосту з тумбами (персонаж іде ЗА ним)
-      for (let i = 0; i < w; i += 2) moonRail(c, 14 + i, 54 - Math.round(rise((moonAt()[0] * TP + i) / S) * S), i);
-      moonPost(c, 16, 76); moonPost(c, w, 76);
-      return { cv, ox: w / 2 + 14, oy: 70 }; },
+    moonrail() { const w = 10 * TP, UP = 96, [cv, c] = mk(w + 28, 84 + UP);                                  // передній поручень Місячного мосту з тумбами й передніми стовпами альтанки (персонаж іде ЗА ним)
+      for (let i = 0; i < w; i += 2) moonRail(c, 14 + i, UP + 54 - Math.round(rise((moonAt()[0] * TP + i) / S) * S), i, Math.abs(Math.abs(i - w / 2) - MCOL) < 2);
+      moonPost(c, 16, UP + 76); moonPost(c, w, UP + 76);
+      for (const sg of [-1, 1]) { const i = w / 2 + sg * MCOL, yb = UP + 72 - Math.round(rise((moonAt()[0] * TP + i) / S) * S); moonCol(c, 14 + i, yb, yb - MCOLH, 1); }   /* передні стовпи — у передньому поручні, на краї настилу */
+      return { cv, ox: w / 2 + 14, oy: UP + 70 }; },
     gate() { const [cv, c] = mk(230, 200), cx = 115, cy = 122;
       for (let j = 0; j < 124; j += 12) for (let i = 0; i < 170; i += 22) { const x = 30 + i + (j % 24 ? 8 : 0); R(c, Math.max(30, x), 70 + j, Math.min(22, 200 - x), 12, ROCKP[Math.floor(hh(i, j) * 4)]); R(c, Math.max(30, x), 70 + j, Math.min(22, 200 - x), 1, '#4a4588'); R(c, Math.min(199, x + 21), 70 + j, 1, 12, '#17142e'); }
       blob(c, cx, cy, 58, '#6a65a8'); blob(c, cx, cy, 54, '#4a4686'); for (let n = 0; n < 24; n++) { const an = n / 24 * 6.283; R(c, cx + Math.cos(an) * 50 - 1, cy + Math.sin(an) * 50 - 1, 3, 3, '#2f2b5c'); }
