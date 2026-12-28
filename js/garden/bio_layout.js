@@ -57,8 +57,8 @@
       B.sectorGeo(s, cx, cy, right);
       const ring = []; for (let n = 0; n < 10; n++) { const a = n / 10 * Math.PI * 2, k = 1 + .05 * sin(a * 3 + sn); ring.push([cx + Math.cos(a) * 6.6 * k, cy + Math.sin(a) * 4.6 * k]); }
       B.stroke('ring' + sn, ring, PW, { closed: true });                                      // кільцева стежка сектора
-      B.stroke('in' + sn, P([[15, cy], [17.5, cy + .2], [20.4, cy]]), PW);                    // вхід з алеї
-      B.stroke('dock' + sn, P([[3.8, cy], [.4, cy + .2]]), PW);                               // до причалу на краю світу
+      B.stroke('in' + sn, P([[15.7, cy], [17.5, cy + .2], [20.4, cy]]), PW);                    // вхід з алеї
+      /* окремої стежки до причалу немає: вона стирчала всередину кільця й ішла в нікуди (власник 28.12) — причал стоїть біля самого кільця */
       if (tier > 0) { const e = 3 - tier, ex = 1.7, ey = E[e](right ? 60 - ex : ex);           // сходи вниз край світу — другий шлях між терасами
         B.stroke('out' + sn, P([[2.4, cy + .6], [ex, cy + 3], [ex, ey + 1], [ex, ey + B.WALL + 1.4], [2.4, CY[3 - tier + 1] - .6]]), PW); B.stair('so' + sn, e, X(ex), 4, { ramp: true }); }
       const inner = list.filter(l => l[1] === 'i'), slots = INNER[inner.length] || []; let k = 0;
@@ -67,7 +67,7 @@
         else { const a = at * Math.PI / 180; B.bed(id, s, cx + (right ? -1 : 1) * Math.cos(a) * 9.5, cy + Math.sin(a) * 7.2, r, soil); }
       }
       if (dome) B.dome(s, cx, cy, 5, 3, dome);
-      B.dock('d' + sn, right ? 59 : 0, Math.round(cy), right ? 'E' : 'W');
+      B.dock('d' + sn, right ? 57 : 2, Math.round(cy), right ? 'E' : 'W');
       B.thing('sign', X(17.4), cy - 1.5, { sec: s.id });                                       // вивіска сектора біля входу з алеї
       B.thing('console', X(16.6), cy + 1.9, { sec: s.id }); B.node('climate', s.id, X(16.6), cy + 1.9, s.id); B.stop('work', s.id + '-node', X(17.4), cy + .2, s.id);
     } };
