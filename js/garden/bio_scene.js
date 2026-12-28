@@ -293,7 +293,7 @@ NX.bioScene = (() => {
     c.globalAlpha = 1;
   }
   /** Тіні на землі під усім, що стоїть: світло падає згори ліворуч, тож тінь лягає трохи праворуч — це дає світу об'єм. */
-  const SHW = { mast: .9,   sprinkler: .9, palm: .45,  flora: .62, tree: .5, pine: .5, bush: .75, 'sakura-s': .5, sakura: .5, bamboo: .5, lantern: 1.3, growlamp: .6, hive: .9, dronebase: .9, sign: .8, console: .9, filters: .9, geo: .9, tank: .8, gate: .7, pavilion: .8 };
+  const SHW = { mast: .9,   sprinkler: .9, palm: .45,  flora: .62, tree: .5, pine: .5, bush: .75, 'sakura-s': .5, sakura: .5, bamboo: .5, lantern: 1.3, growlamp: .6, hive: .9, dronebase: .9, sign: .8, console: .9, filters: .9, geo: .9, tank: .8, gate: .7 };
   let shCv = null;
   function shadows(c, vx0, vy0, vx1, vy1) {
     if (!shCv) { shCv = document.createElement('canvas'); shCv.width = 64; shCv.height = 24; const q = shCv.getContext('2d'); q.fillStyle = '#04061a'; for (let j = 0; j < 24; j++) { const hw = Math.round(32 * Math.sqrt(Math.max(0, 1 - Math.pow((j - 11.5) / 12, 2)))); q.fillRect(32 - hw, j, hw * 2, 1); } }
