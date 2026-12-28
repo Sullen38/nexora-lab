@@ -18,7 +18,7 @@
  * Сцена (garden/bio_scene.js) сортує персонажів за глибиною разом із високими предметами.
  * ========================================================================== */
 NX.bioActors = (() => {
-  const B = NX.bio, T = B.T, list = [], ESC = 55;
+  const B = NX.bio, T = B.T, list = [], ESC = 22;   /* ескалатор везе неквапно, повільніше за ходу (власник 28.12: «не такий швидкий») */
   class Actor {
     constructor(o) { Object.assign(this, { x: 0, y: 0, dir: 1, back: false, moving: false, path: null, seg: 0, speed: 0, idle: 0, look: 0, id: 'actor' }, o); }
     /** Піти стежками до точки (x, y) в одиницях світу. */

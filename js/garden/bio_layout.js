@@ -20,13 +20,14 @@
   const E = [x => 23 + 1.1 * sin(x * .21 + 1), x => 43 + 1.1 * sin(x * .18 + 2.2), x => 62 + sin(x * .2 + .5)];   // краї терас (згори вниз)
   const CY = [14.5, 34.5, 54, 73.5];                                     // середина тераси 3, 2, 1, 0
   const M = p => p.map(([x, y]) => [60 - x, y]);                         // дзеркало для правого берега
+  const PW = 3;                                                        /* ширина всіх стежок і алей — однакова всюди й алеї більше не ширші за стежки зон (власник 28.12) */
   const hsh = n => { const x = sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
   // ---------- рельєф і вода ----------
   B.addModule({ id: 'base', build() {
     E.forEach((f, n) => B.edge(3 - n, f));
     B.topFall = { x: 30, w: 3.6 };
-    B.pond('pool', 30, 9.3, 5.4, 3.1, 2);
+    B.pond('pool', 30, 9.3, 4.5, 2.9, 2);   /* чаша вужча: між нею й алеєю лишається бережок (власник 28.12) */
     B.stream('s3', [[30, 6], [30, 10], [29.2, 13.5], [31.3, 17.5], [30.2, 21.5], [30, 24], [30, 27.5]], 3.6);
     B.pond('lake', 30, 34.4, 9.4, 6.5, 5);
     B.stream('s2', [[30, 40], [30.2, 42], [30.2, 47], [31.5, 50.5], [28.7, 55.5], [30, 59.5], [30, 62], [30, 67]], 4.4);
@@ -36,15 +37,15 @@
   // ---------- головні стежки: дві звивисті алеї, сходи, мости, набережна ----------
   const ALLEY = [[22.4, 9.8], [20.4, 10.8], [19.4, 14.5], [19, 19.5], [19, 22], [19, 27.8], [19.8, 31], [20.6, 34.5], [19.6, 38.5], [19.2, 41.5], [19.2, 47.8], [20, 51], [21.2, 54.7], [20.2, 58], [19.6, 60.5], [19.6, 66.8], [19.6, 70], [20.8, 74.8], [24, 78.9], [30, 79.7]];
   B.addModule({ id: 'paths', build() {
-    B.stroke('alley-l', ALLEY, 3.2, { main: true }); B.stroke('alley-r', M(ALLEY), 3.2, { main: true });
+    B.stroke('alley-l', ALLEY, PW, { main: true }); B.stroke('alley-r', M(ALLEY), PW, { main: true });
     [[19, 0], [19.2, 1], [19.6, 2]].forEach(([x, e]) => { B.stair('st-l' + e, e, x, 4); B.stair('st-r' + e, e, 60 - x, 4); });
     const pair = (id, pts, w, o) => { B.stroke(id + '-l', pts, w, o); B.stroke(id + '-r', M(pts), w, o); };
-    pair('door', [[22.4, 9.8], [22.7, 8], [22.7, 6.6]], 3);                                  // до сховища насіння й лабораторії в скелі
-    pair('pool', [[21.5, 10.2], [24, 10.4]], 3);                                             // оглядові місця біля чаші водоспаду
-    pair('isle', [[20.6, 34.5], [24, 34.3], [27.6, 34.3]], 3, { bridge: 1 });                // острівні містки
-    B.stroke('moon', [[21.2, 54.9], [25, 55], [35, 55], [38.8, 54.9]], 3, { bridge: 2 });    // Місячний міст
-    B.stroke('zig', [[19.9, 71.4], [23, 70.2], [25.6, 68.7], [30, 68.1], [34.4, 68.7], [37, 70.2], [40.1, 71.4]], 3, { bridge: 3 });   // кладка над ставом
-    B.stop('view', 'pool-l', 23.5, 10.2); B.stop('view', 'pool-r', 36, 10.2); B.stop('view', 'moon', 29.5, 54.6); B.stop('view', 'zigzag', 29.5, 67.8);
+    pair('door', [[22.4, 9.8], [22.7, 8], [22.7, 6.6]], PW);                                  // до сховища насіння й лабораторії в скелі
+    pair('pool', [[21.5, 10.2], [23, 10.3]], PW);                                             // оглядові місця біля чаші водоспаду
+    pair('isle', [[20.6, 34.5], [24, 34.3], [27.6, 34.3]], PW, { bridge: 1 });                // острівні містки
+    B.stroke('moon', [[21.2, 54.9], [25, 55], [35, 55], [38.8, 54.9]], PW, { bridge: 2 });    // Місячний міст
+    B.stroke('zig', [[19.9, 71.4], [23, 70.2], [25.6, 68.7], [30, 68.1], [34.4, 68.7], [37, 70.2], [40.1, 71.4]], PW, { bridge: 3 });   // кладка над ставом
+    B.stop('view', 'pool-l', 22.5, 10.2); B.stop('view', 'pool-r', 37, 10.2); B.stop('view', 'moon', 29.5, 54.6); B.stop('view', 'zigzag', 29.5, 67.8);
   } });
 
   // ---------- сектори ----------
@@ -55,11 +56,11 @@
     return { id: 's' + sn, sector: s, build() {
       B.sectorGeo(s, cx, cy, right);
       const ring = []; for (let n = 0; n < 10; n++) { const a = n / 10 * Math.PI * 2, k = 1 + .05 * sin(a * 3 + sn); ring.push([cx + Math.cos(a) * 6.6 * k, cy + Math.sin(a) * 4.6 * k]); }
-      B.stroke('ring' + sn, ring, 3, { closed: true });                                      // кільцева стежка сектора
-      B.stroke('in' + sn, P([[15, cy], [17.5, cy + .2], [20.4, cy]]), 3);                    // вхід з алеї
-      B.stroke('dock' + sn, P([[3.8, cy], [.4, cy + .2]]), 3);                               // до причалу на краю світу
+      B.stroke('ring' + sn, ring, PW, { closed: true });                                      // кільцева стежка сектора
+      B.stroke('in' + sn, P([[15, cy], [17.5, cy + .2], [20.4, cy]]), PW);                    // вхід з алеї
+      B.stroke('dock' + sn, P([[3.8, cy], [.4, cy + .2]]), PW);                               // до причалу на краю світу
       if (tier > 0) { const e = 3 - tier, ex = 1.7, ey = E[e](right ? 60 - ex : ex);           // сходи вниз край світу — другий шлях між терасами
-        B.stroke('out' + sn, P([[2.4, cy + .6], [ex, cy + 3], [ex, ey + 1], [ex, ey + B.WALL + 1.4], [2.4, CY[3 - tier + 1] - .6]]), 3); B.stair('so' + sn, e, X(ex), 4, { ramp: true }); }
+        B.stroke('out' + sn, P([[2.4, cy + .6], [ex, cy + 3], [ex, ey + 1], [ex, ey + B.WALL + 1.4], [2.4, CY[3 - tier + 1] - .6]]), PW); B.stair('so' + sn, e, X(ex), 4, { ramp: true }); }
       const inner = list.filter(l => l[1] === 'i'), slots = INNER[inner.length] || []; let k = 0;
       for (const [id, at, r, soil] of list) {
         if (at === 'i') { const p = slots[k++]; B.bed(id, s, cx + (right ? -p[0] : p[0]), cy + p[1], r, soil); }
@@ -122,7 +123,7 @@
       const k = spot(g.cx - sd * 8.2, g.cy - 4.6) || spot(g.cx - sd * 8.2, g.cy + 4.6); if (k) B.thing('cam', k[0], k[1], { sec: g.sec }); }
     { const ZS = { mush: [['shroomrack', -1, -1], ['shroomrack', 1, -1]], orchard: [['pergola', -1, -1]], dry: [['awning', -1, -1], ['dune', 1, -1], ['dune', -1, 1], ['well', 1, 1]], tropic: [['tfall', -1, -1]], greens: [['spiral', 1, 1]], grain: [['windmill', 1, -1], ['scarebot', -1, 1]] };   // споруди зон по кутах сектора (поза кільцем стежки)
       for (const g of B.secGeo) for (const [ty, dx, dy] of ZS[g.sec] || []) { const q = spot(g.cx + dx * 7.8, g.cy + dy * 5.7); if (q) B.thing(ty, q[0], q[1], { sec: g.sec, v: (g.cx * 7 + dx * 3 + dy) % 1 }); } }
-    for (const b of B.beds) if (b.sec === 'fruitveg') B.thing('hoop', b.x, b.y + b.ry * .5 - .12, { w: Math.round(b.rx * 64) + 12, h: 150 });
+    for (const b of B.beds) if (b.sec === 'fruitveg') B.thing('hoop', b.x, b.y + b.ry * .12 - .12, { w: Math.round(b.rx * 64) + 12, h: 150 });
     for (const b of B.beds) if (b.sec === 'dry') B.thing('funnel', b.x - b.rx * .95, b.y + b.ry * .2, { sec: 'dry' });
     const hv = spot(57, 48.5); if (hv) { B.thing('hive', hv[0], hv[1], {}); B.hive = hv; B.node('pollination', 'hive', hv[0], hv[1], 'orchard'); }
     const db = spot(33.5, 8.2) || spot(34, 12); if (db) { B.thing('dronebase', db[0], db[1], {}); B.droneBase = db; B.node('care', 'drones', db[0], db[1]); }

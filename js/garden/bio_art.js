@@ -175,7 +175,8 @@ NX.bioArt = (() => {
    *  секторів — дрібніша бруківка. */
   function paving(c, c0, r0, c1, r1) {
     const w = (c1 - c0 + 1) * TP, h = (r1 - r0 + 1) * TP, X0 = c0 * TP, Y0 = r0 * TP, [mcv, m] = mk(w, h); m.translate(-X0, -Y0); m.lineJoin = m.lineCap = 'round';
-    const width = s => (s.w - (s.main ? .55 : 1.05)) * TP + 4;
+    /* бруківка однакової ширини всюди — алеї такі самі, як стежки зон, і вужчі, ніж були (власник 28.12) */
+    const width = s => (s.w - 1.25) * TP + 4;
     for (const pass of [0, 1]) for (const s of B.strokes) { if (s.bridge || !!s.main !== !!pass) continue; lineS(m, pathOf(s), width(s), pass ? '#00ff00' : '#ff0000'); }
     for (const p of B.plazas) { const q = pathOf(p); m.fillStyle = '#0000ff'; m.fill(q); }
     const d = m.getImageData(0, 0, w, h).data, at = (x, y) => { x = Math.round(x - X0); y = Math.round(y - Y0); if (x < 0 || y < 0 || x >= w || y >= h) return 0; const i = (y * w + x) * 4; return d[i + 2] > 127 ? 3 : d[i + 1] > 127 ? 2 : d[i] > 127 ? 1 : 0; };

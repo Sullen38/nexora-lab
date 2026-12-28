@@ -30,6 +30,8 @@
  * ========================================================================== */
 NX.bioScene = (() => {
   const B = NX.bio, AR = NX.bioArt, AC = NX.bioActors, SIM = NX.bioSim, K = B.K, S = AR.S, TP = AR.TP, CW = 15, CR = 10, hh = AR.hh;
+  /* де в горщику стоїть рослина: майже в центрі ґрунту (власник 28.12: «по центру горщика»); було .5 — ближче до переднього борту */
+  const PLANT_Y = .12;
   const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null, free: false }, nexi: null, mark: null, fade: 0, out: 0, leave: null, card: null };
   const chunks = [], sprites = [], waterCells = [], falls = [];
   let warm = null;
@@ -45,7 +47,7 @@ NX.bioScene = (() => {
     for (const th of B.things) if (th.type !== 'door') sprites.push({ th, x: th.c * TP, y: th.r * TP });
     for (const b of B.beds) sprites.push({ th: { type: 'probe', sec: b.sec }, bed: b, x: (b.x - b.rx * .82) * TP, y: (b.y + b.ry * .72) * TP + 16 });
     for (const b of B.beds) sprites.push({ th: { type: 'plaque', bed: b.id }, x: (b.x + b.rx * .78) * TP, y: (b.y + b.ry * .72) * TP + 16 });
-    for (const b of B.beds) if (NX.bioFlora.has(b.id)) sprites.push({ th: { type: 'flora', id: b.id }, sec: b.sec, x: b.x * TP, y: (b.y + b.ry * .5) * TP, ph: b.x * 7 });   // рослина стоїть у своєму ложі
+    for (const b of B.beds) if (NX.bioFlora.has(b.id)) sprites.push({ th: { type: 'flora', id: b.id }, sec: b.sec, x: b.x * TP, y: (b.y + b.ry * (NX.bioFlora.front(b.id) ? .5 : PLANT_Y)) * TP, ph: b.x * 7 });   // рослина стоїть у своєму ложі
     for (const d of B.domes) { sprites.push({ th: { type: 'dome-back', d }, x: d.cx * TP, y: (d.cy - d.ry) * TP }); sprites.push({ th: { type: 'dome-front', d }, x: d.cx * TP, y: (d.cy + d.ry) * TP + 6 }); }
     sprites.sort((a, b) => a.y - b.y);
     for (let r = 0; r < B.ROWS; r++) for (let c = 0; c < B.COLS; c++) { const k = B.at(c, r);
@@ -105,7 +107,7 @@ NX.bioScene = (() => {
     const [x, y] = toWorld(sx, sy);
     if (G.card && !G.card.out) { G.card.out = .001; G.card.vx = 0; G.card.vy = 60; }                              // тап повз картку — закрити її
     const hit = plantAt(x, y), tc = techAt(x, y);
-    if (tc && (!hit || tc.d < Math.abs(x - hit.x * B.T) + Math.abs(y - (hit.y + hit.ry * .5) * B.T) * .3)) { openTech(tc); return; }
+    if (tc && (!hit || tc.d < Math.abs(x - hit.x * B.T) + Math.abs(y - (hit.y + hit.ry * PLANT_Y) * B.T) * .3)) { openTech(tc); return; }
     if (hit) { G.card = { bed: hit, t0: NX.time, dx: 0, dy: 0, out: 0 }; n.auto = false; n.arrive = q => { q.look = NX.time + 6; q.arrive = null; }; if (!(hit.stop && n.goTo((hit.stop[0] + 1) * B.T, (hit.stop[1] + 1) * B.T))) n.arrive = null; G.mark = null;
       const im = NX.bioFlora.sprite(hit.id), kk = Math.max(G.cam.k, levels()[1]), top = (im ? im.oy / S : 20); G.cam.free = true; look(hit.x * B.T, hit.y * B.T - top / 2 + L().vh * .235 / kk, kk); return; }   // камера ставить рослину над карткою   // тап по рослині чи її табличці — картка виду, Nexi йде до неї
     if (G.leave && !G.out && Math.abs(x - 30 * B.T) < 34 && y > 33.7 * B.T - 72 && y < 33.7 * B.T + 4) { n.auto = false; const go = () => { G.out = .001; }; if (!n.goTo((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)) go(); else n.arrive = () => { n.arrive = null; go(); }; return; }   // тап по сакурі на острові — Nexi йде до ліфта й повертається в кімнату
@@ -114,7 +116,7 @@ NX.bioScene = (() => {
   }
   /** Яке ложе під точкою світу (одиниці): сама чаша, табличка або рослина над нею. */
   function plantAt(x, y) {
-    let best = null, bd = 1e9; for (const b of B.beds) { const im = NX.bioFlora.sprite(b.id), bx = b.x * B.T, by = (b.y + b.ry * .5) * B.T, hw = Math.max(b.rx * B.T, im ? im.cv.width / S / 2 * .8 : 0) + 3, top = by - (im ? im.oy / S : 10) - 2, bot = (b.y + b.ry) * B.T + 12;
+    let best = null, bd = 1e9; for (const b of B.beds) { const im = NX.bioFlora.sprite(b.id), bx = b.x * B.T, by = (b.y + b.ry * PLANT_Y) * B.T, hw = Math.max(b.rx * B.T, im ? im.cv.width / S / 2 * .8 : 0) + 3, top = by - (im ? im.oy / S : 10) - 2, bot = (b.y + b.ry) * B.T + 12;
       if (x < bx - hw || x > bx + hw || y < top || y > bot) continue; const d = Math.abs(x - bx) + Math.abs(y - by) * .3; if (d < bd) { bd = d; best = b; } }
     return best;
   }
