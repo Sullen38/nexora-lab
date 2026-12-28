@@ -142,6 +142,7 @@
 
   // ---------- декор: ліхтарі, причали, зелень (лише фон — їстівне стоїть на ложах) ----------
   B.addModule({ id: 'decor', build() {
+    const N0 = B.things.length;
     const K = B.K, free = (c, r) => B.at(c, r) === K.GROUND, near = (c, r, d, f) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (f(c + a, r + b)) return true; return false; };
     // ліхтарів уздовж алей немає (власник 27.12: «прибери взагалі всі фонарики») — світять лише лампи секторів і неон
     // техніка: щогли з лампами довкола відкритих секторів (кожен сектор — своє світло), вулик у саду, база дронів біля лабораторії
@@ -196,5 +197,10 @@
       else if (!tight && v < .26) B.thing(v2 < .5 ? 'bush' : 'flowers', c + .5, r + .9, { v: v2 });
       else if (tight && v < .24 && !B.walkable(c, r + 1)) B.thing('flowers', c + .5, r + .9, { v: v2 });
     }
+    /* КРАЙ СКЕЛІ ВІЛЬНИЙ (власник 29.12: «не мають дерева чи щось знаходити на перила зі скали»): нічого з декору не стоїть у смузі поручня —
+     * ближче ніж 1,2 клітинки над краєм тераси (і на самій скелі). Широкі предмети (дерева, колоди) — ще на пів клітинки далі. */
+    { const WIDE = { tree: 1, pine: 1, 'sakura-s': 1, palm: 1, log: 1, bamboo: 1, treefern: 1, haystack: 1, hedge: 1, pampas: 1, bigfern: 1 };
+      for (let n = B.things.length - 1; n >= N0; n--) { const th = B.things[n]; if (th.type === 'hoop') continue; const m = WIDE[th.type] ? 1.7 : 1.2;
+        if (B.edges.some(e => { const ey = Math.min(e.f(th.c - .8), e.f(th.c), e.f(th.c + .8)); return th.r > ey - m && th.r < Math.max(e.f(th.c - .8), e.f(th.c), e.f(th.c + .8)) + .4; })) B.things.splice(n, 1); } }
   } });
 })();

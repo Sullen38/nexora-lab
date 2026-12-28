@@ -495,7 +495,11 @@ NX.bioArt = (() => {
       B.edges.forEach((e, n) => { const q = new Path2D(); for (let x = -8; x <= B.W * S + 8; x += 8) q[x < 0 ? 'moveTo' : 'lineTo'](x, e.f(x / TP) * TP); q.lineTo(B.W * S + 8, B.RIM_Y * TP); q.lineTo(-8, B.RIM_Y * TP); q.closePath(); half(0, GR[3 + n * 2][0], q); half(1, GR[4 + n * 2][0], q); });
       for (let n = 0; n < 260; n++) { const x = hh(n, 201) * B.W * S, y = hh(n, 202) * B.H * S; if (x < X0 - 120 || x > X1 + 120 || y < Y0 - 80 || y > Y1 + 80) continue; c.fillStyle = n % 2 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.09)'; c.beginPath(); c.ellipse(x, y, 50 + hh(n, 203) * 70, 26 + hh(n, 204) * 40, 0, 0, 6.3); c.fill(); }   // великі світліші й темніші плями — земля не однотонна (без кольору: лягають на будь-яку зону)
       c.restore();
-      for (let r = Math.max(r0, B.ROCK_Y); r <= Math.min(r1, B.RIM_Y - 1); r++) for (let col = c0; col <= c1; col++) { const sn = B.zoneAt(col, r); if (!sn) continue; ground(c, col, r, col * TP, r * TP, GR[sn], sn === 7 ? 1 : sn === 8 ? 2 : sn === 1 ? 3 : sn === 6 ? 4 : sn === 2 ? 5 : sn === 3 ? 6 : sn === 5 ? 8 : 0); } }
+      /* КРАЙ СКЕЛІ (власник 29.12: «зверху скали чомусь ґрунт нижньої зони… край — тільки цільна скала, а зверху вже інша зона»): клітинка, крізь яку
+       * проходить край тераси, вся вкривається землею ВЕРХНЬОЇ зони — нижче від краю її однаково закриває скеля. Раніше така клітинка бралась за
+       * нижню зону, і над скелею лишалась смужка чужого ґрунту. */
+      const topZone = (col, r) => { for (const e of B.edges) { const a = e.f(col), b = e.f(col + .5), d = e.f(col + 1), hi = Math.max(a, b, d), lo = Math.min(a, b, d); if (r < hi && r + 1 > lo) return B.zoneOf(col + .5, lo - .05) || B.zoneAt(col, r); } return B.zoneAt(col, r); };
+      for (let r = Math.max(r0, B.ROCK_Y); r <= Math.min(r1, B.RIM_Y - 1); r++) for (let col = c0; col <= c1; col++) { const sn = topZone(col, r); if (!sn) continue; ground(c, col, r, col * TP, r * TP, GR[sn], sn === 7 ? 1 : sn === 8 ? 2 : sn === 1 ? 3 : sn === 6 ? 4 : sn === 2 ? 5 : sn === 3 ? 6 : sn === 5 ? 8 : 0); } }
     shore(c, c0, r0, c1, r1);
     waterAll(c, X0, Y0, X1, Y1);
     walls(c, X0, Y0, X1, Y1);
@@ -767,29 +771,37 @@ NX.bioArt = (() => {
    *  різних форм»). Камінь не має готової картинки: кожен будується зі свого місця в саду (зерно — його координати), тож двох однакових не буває.
    *  Різне в кожного: рід (круглий валун, плаский, високий гострий, пара, купка з трьох), розмір, нерівний контур, грані світла й тіні, тріщина,
    *  цятки, мох чи травинки. Порода — за кліматом зони (STONEP): темний замшілий у грибах, пісковик у сухій, базальт у тропіках тощо. */
-  const STONEP = { 1: ['#141c18', '#2c3a32', '#44564a', '#627868', '#8aa090', '#3f8a3a'], 2: ['#1e1a18', '#3e3632', '#5a504a', '#7a6e66', '#a0948a', null], 3: ['#3a2c14', '#6e5a34', '#927a4a', '#b89c66', '#dcc48c', null],
-    4: ['#2a3238', '#6a7880', '#8e9ca4', '#b4c0c6', '#dce6ea', '#4aa85a'], 5: ['#2e1610', '#6a3424', '#8e4a32', '#b46848', '#d88c68', null], 6: ['#22202e', '#4a4860', '#686680', '#8c8aa4', '#b6b4cc', '#5ab85a'],
-    7: ['#4a3a1e', '#8a7044', '#a88c5c', '#c8a874', '#ecd49c', null], 8: ['#0c0c14', '#22222e', '#363644', '#50505e', '#74748a', '#2f9c5a'] };
+  const STONEP = { 1: ['#10181a', '#2c4040', '#47625e', '#6c8c82', '#a2c0b0', '#4aa84a'], 2: ['#1c1614', '#4a3e3a', '#6e5e56', '#96867a', '#c4b6a8', null], 3: ['#3a2a10', '#7a6030', '#a08446', '#c8aa64', '#f0d890', null],
+    4: ['#26323c', '#66808e', '#8ea6b2', '#bacdd4', '#e8f2f4', '#4aa85a'], 5: ['#2e140c', '#7a3a24', '#a45434', '#cc7a50', '#f0a67a', null], 6: ['#201e30', '#4c4a6c', '#6e6c92', '#9896b8', '#c8c6e0', '#5ab85a'],
+    7: ['#4a3818', '#946e3c', '#b88e54', '#dcb474', '#fadc9c', null], 8: ['#0a0a14', '#24243a', '#3c3c58', '#5c5c7c', '#8888aa', '#2f9c5a'] };
   function stone(th) {
+    /* Камінь — огранена брила, а не пляма (власник 29.12: «деякі виглядають як комки пилу… зроби, щоб камінчики були красиві»): чіткий гранчастий
+     * контур, кілька великих рівних граней (світла маківка, середні боки, темний низ), світлі ребра між гранями, блік, темна підошва. Без «шуму». */
     const sd = th.c * 13.37 + th.r * 7.91 + 1, h1 = n => hh(sd + n * 3.1, n * 1.7 + sd * .37), zn = B.zoneAt(Math.floor(th.c), Math.floor(th.r)) || 6, P = STONEP[zn] || STONEP[6];
-    const GW = 34, GH = 26, base = GH - 3, kind = Math.floor(h1(1) * 5), rx = 4 + h1(2) * 8, ry = Math.min(17, rx * (kind === 1 ? .34 + h1(3) * .2 : kind === 2 ? 1.15 + h1(3) * .55 : .6 + h1(3) * .4)), mx = GW / 2 + (h1(4) - .5) * 4;
-    const lobe = (x, r1, r2, n) => ({ x, y: base - r2 * (.62 + h1(n) * .2), rx: r1, ry: r2, a: [.05 + h1(n + 1) * .12, .03 + h1(n + 2) * .1, .04 + h1(n + 3) * .1], p: [h1(n + 4) * 6.3, h1(n + 5) * 6.3, h1(n + 6) * 6.3], ang: h1(n + 7) > .5 ? 3 + Math.floor(h1(n + 8) * 4) : 0, fx: 2 + Math.floor(h1(n + 9) * 3), sh: (h1(n + 10) - .5) * .3 });
+    const GW = 36, GH = 28, base = GH - 3, kind = Math.floor(h1(1) * 5), rx = 5.5 + h1(2) * 7.5, ry = Math.min(18, rx * (kind === 1 ? .42 + h1(3) * .2 : kind === 2 ? 1.1 + h1(3) * .5 : .66 + h1(3) * .36)), mx = GW / 2 + (h1(4) - .5) * 3;
+    const lobe = (x, r1, r2, n) => { const sides = 5 + Math.floor(h1(n + 8) * 4), rot = h1(n + 4) * 6.3, F = [[-.28 + (h1(n + 1) - .5) * .3, -.5, 4]];   /* грані: маківка, боки, низ */
+      const nf = 2 + Math.floor(h1(n + 2) * 3); for (let k = 0; k < nf; k++) { const fx = -.75 + 1.5 * (k + .5 + (h1(n + 12 + k) - .5) * .6) / nf; F.push([fx, .12 + (h1(n + 20 + k) - .5) * .3, fx < -.2 ? 3 : fx < .35 ? 2 : 1]); }
+      F.push([.1, .95, 1]); return { x, y: base - r2 * (.6 + h1(n) * .18), rx: r1, ry: r2, sides, rot, jag: .05 + h1(n + 3) * .08, p: h1(n + 5) * 6.3, F }; };
     const L = [lobe(mx, rx, ry, 10)];
-    if (kind >= 3) { const sgn = h1(5) > .5 ? 1 : -1, k = .42 + h1(6) * .3; L.push(lobe(mx + sgn * rx * (.75 + h1(7) * .3), Math.max(2.5, rx * k), Math.max(2, ry * k * (.7 + h1(8) * .5)), 30)); if (kind === 4) { const k2 = .3 + h1(9) * .25; L.push(lobe(mx - sgn * rx * (.8 + h1(11) * .3), Math.max(2.2, rx * k2), Math.max(1.8, ry * k2), 50)); } }
-    const g = new Int8Array(GW * GH).fill(-1), tn = new Int8Array(GW * GH);
-    L.forEach((o, n) => { for (let y = 0; y < base; y++) for (let x = 0; x < GW; x++) { const dx = (x + .5 - o.x) / o.rx, dy = (y + .5 - o.y) / o.ry; let th2 = Math.atan2(dy, dx); if (o.ang) { const st = Math.PI / o.ang; th2 = th2 * .35 + Math.round(th2 / st) * st * .65; }
-        const k = 1 + o.a[0] * Math.sin(3 * th2 + o.p[0]) + o.a[1] * Math.sin(5 * th2 + o.p[1]) + o.a[2] * Math.sin(2 * th2 + o.p[2]), d = Math.sqrt(dx * dx + dy * dy) / k; if (d > 1) continue;
-        const sv = (-dx * .5 - dy * .85) / k + (hh(Math.floor(x / o.fx) + sd + n * 9, Math.floor(y / 2) + n) - .5) * .5 + o.sh; g[y * GW + x] = n; tn[y * GW + x] = sv > .5 ? 4 : sv > .08 ? 3 : sv > -.38 ? 2 : 1; } });
-    const [cv, c] = mk(GW * 2, GH * 2), at = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH ? -1 : g[y * GW + x]), px = (x, y, col) => R(c, x * 2, y * 2, 2, 2, col);
-    for (let y = 0; y < base; y++) for (let x = 0; x < GW; x++) { const n = at(x, y); if (n < 0) continue; const edge = at(x - 1, y) < 0 || at(x + 1, y) < 0 || at(x, y - 1) < 0, seam = at(x + 1, y) > n || at(x - 1, y) > n;
-        let col = edge ? P[0] : seam ? P[1] : P[tn[y * GW + x]]; if (!edge && y === base - 1) col = P[1];
-        if (!edge && zn === 7 && (y + Math.floor(h1(12) * 3)) % 3 === 0 && tn[y * GW + x] > 1) col = P[tn[y * GW + x] - 1];                                   /* пісковик — пласти */
-        if (!edge && zn === 8 && (x + Math.floor(h1(12) * 3)) % 4 === 0 && tn[y * GW + x] > 1) col = P[tn[y * GW + x] - 1];                                   /* базальт — стовпчики */
+    if (kind >= 3) { const sgn = h1(5) > .5 ? 1 : -1, k = .45 + h1(6) * .25; L.push(lobe(mx + sgn * rx * (.8 + h1(7) * .25), Math.max(3.5, rx * k), Math.max(3, ry * k * (.75 + h1(8) * .4)), 30)); if (kind === 4) { const k2 = .34 + h1(9) * .2; L.push(lobe(mx - sgn * rx * (.85 + h1(11) * .25), Math.max(3, rx * k2), Math.max(2.6, ry * k2), 50)); } }
+    const g = new Int8Array(GW * GH).fill(-1), tn = new Int8Array(GW * GH), fc = new Int8Array(GW * GH);
+    L.forEach((o, n) => { for (let y = 0; y < base; y++) for (let x = 0; x < GW; x++) { const dx = (x + .5 - o.x) / o.rx, dy = (y + .5 - o.y) / o.ry, st = 6.2832 / o.sides, a = Math.atan2(dy, dx) - o.rot, a2 = a - Math.round(a / st) * st;
+        const k = Math.cos(st / 2) / Math.cos(a2) * (1 + o.jag * Math.sin(3 * (a + o.rot) + o.p)) * 1.08; if (Math.sqrt(dx * dx + dy * dy) > k) continue;                     /* багатокутник зі скругленням-хвилею */
+        let bf = 0, bd = 9; o.F.forEach((f, q) => { const d = (dx - f[0]) * (dx - f[0]) + (dy - f[1]) * (dy - f[1]) * 1.6; if (d < bd) { bd = d; bf = q; } });
+        g[y * GW + x] = n; fc[y * GW + x] = n * 8 + bf; tn[y * GW + x] = o.F[bf][2]; } });
+    const [cv, c] = mk(GW * 2, GH * 2), at = (x, y) => (x < 0 || y < 0 || x >= GW || y >= GH ? -1 : g[y * GW + x]), F = (x, y) => fc[y * GW + x], T = (x, y) => tn[y * GW + x], px = (x, y, col) => R(c, x * 2, y * 2, 2, 2, col);
+    for (let y = 0; y < base; y++) for (let x = 0; x < GW; x++) { const n = at(x, y); if (n < 0) continue; const t = T(x, y), edge = at(x - 1, y) < 0 || at(x + 1, y) < 0 || at(x, y - 1) < 0;
+        let col = P[t];
+        if (edge) col = P[0];
+        else if (y === base - 1 || at(x + 1, y) > n || at(x - 1, y) > n) col = P[1];                                                   /* підошва й стик із сусідньою брилою */
+        else if (at(x, y + 1) >= 0 && F(x, y + 1) !== F(x, y) && T(x, y + 1) < t) col = P[Math.min(4, t + 1)];                              /* світле ребро над темнішою гранню */
+        else if (at(x + 1, y) >= 0 && F(x + 1, y) !== F(x, y) && T(x + 1, y) < t) col = P[Math.min(4, t + 1)];
+        else if (zn === 7 && t > 1 && (y + Math.floor(h1(12) * 4)) % 4 === 0) col = P[t - 1];                                               /* пісковик — пласти */
         px(x, y, col);
-        if (P[5] && !edge && at(x, y - 1) >= 0 && at(x, y - 2) < 0 && hh(x + sd, 3) < .3 + h1(13) * .6) { px(x, y, P[5]); if (hh(x, sd) > .6 && at(x, y + 1) >= 0) px(x, y + 1, P[5]); } }   /* мох на маківці */
-    if (h1(14) > .45) { let x = Math.round(mx + (h1(15) - .5) * rx), y = Math.round(L[0].y - ry * .5); for (let n = 0; n < 3 + h1(16) * 6; n++) { if (at(x, y) >= 0 && at(x, y - 1) >= 0 && at(x - 1, y) >= 0 && at(x + 1, y) >= 0) px(x, y, P[0]); y++; if (hh(n + sd, 8) > .55) x += hh(n, sd) > .5 ? 1 : -1; } }   /* тріщина */
-    for (let n = 0; n < 2 + h1(17) * 5; n++) { const x = Math.floor(h1(20 + n) * GW), y = Math.floor(h1(40 + n) * base); if (at(x, y) >= 0 && at(x - 1, y) >= 0 && at(x, y - 1) >= 0 && at(x + 1, y) >= 0 && at(x, y + 1) >= 0) px(x, y, n % 2 ? P[4] : P[1]); }   /* цятки */
-    if (P[5] && h1(18) > .4) for (let n = 0; n < 2 + h1(19) * 3; n++) { const sgn = n % 2 ? 1 : -1; let x = Math.round(mx + sgn * (rx + 1 + h1(60 + n) * 2)); if (kind >= 3) x += sgn * 3; if (x < 1 || x >= GW - 1 || at(x, base - 1) >= 0) continue; px(x, base - 1, P[5]); px(x, base - 2, P[5]); if (h1(70 + n) > .5) px(x + sgn, base - 3, P[5]); }   /* травинки при землі */
+        if (!edge && t === 4 && at(x - 1, y - 1) >= 0 && (at(x - 2, y - 1) < 0 || at(x - 1, y - 2) < 0)) { A(c, .55); px(x, y, '#ffffff'); A(c, 1); }   /* блік на маківці */
+        if (P[5] && !edge && at(x, y - 1) >= 0 && at(x, y - 2) < 0 && h1(13) > .45 && hh(Math.floor(x / 3) + sd, 3) < .55) px(x, y, P[5]); }                 /* мох на маківці — лише в деяких */
+    if (h1(14) > .6) { let x = Math.round(mx + (h1(15) - .3) * rx * .8), y = Math.round(L[0].y - ry * .25); for (let n = 0; n < 3 + h1(16) * 4; n++) { if (at(x, y) >= 0 && at(x, y - 1) >= 0 && at(x - 1, y) >= 0 && at(x + 1, y) >= 0 && y < base - 1) px(x, y, P[0]); y++; if (n % 2) x += h1(17) > .5 ? 1 : -1; } }   /* тріщина — рідко */
+    if (P[5] && h1(18) > .5) for (let n = 0; n < 2 + h1(19) * 2; n++) { const sgn = n % 2 ? 1 : -1; let x = Math.round(mx + sgn * (rx + 1 + h1(60 + n) * 2)); if (kind >= 3) x += sgn * 4; if (x < 1 || x >= GW - 1 || at(x, base - 1) >= 0) continue; px(x, base - 1, P[5]); px(x, base - 2, P[5]); if (h1(70 + n) > .5) px(x + sgn, base - 3, P[5]); }   /* травинки при землі */
     return { cv, ox: Math.round(mx * 2), oy: base * 2 + 1 };
   }
   function sprite(th) {
