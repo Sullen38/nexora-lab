@@ -132,14 +132,14 @@ NX.bioArt = (() => {
   /** Глибока тінь підпірної стіни на нижній терасі — три смуги, що слабшають; лягає й на стежки (малюється після них). */
   function wallShade(c, X0, Y0, X1, Y1) {
     const WH = B.WALL * TP;
-    for (const e of B.edges) { const ym = e.f(30) * TP; if (ym + WH + 120 < Y0 || ym - 120 > Y1) continue;
+    for (const e of B.edges) { const ym = e.f(B.COLS / 2) * TP; if (ym + WH + 120 < Y0 || ym - 120 > Y1) continue;
       for (let x = Math.floor(X0 / 4) * 4; x < X1; x += 4) { const y = Math.round(e.f((x + 2) / TP) * TP) + WH, k = B.at(Math.floor(x / TP), Math.floor((y + 6) / TP)); if (k === K.STAIRS || k === K.FALL || k === K.CLIFF || k === K.ROCK || k === K.WATER) continue;
         A(c, .3); R(c, x, y, 4, 10, '#04061a'); A(c, .18); R(c, x, y + 10, 4, 12, '#04061a'); A(c, .08); R(c, x, y + 22, 4, 12, '#04061a'); A(c, 1); } }
   }
   /** Підпірні стіни терас: кам'яна кладка за хвилястим краєм, трав'яний звис, поручень, тінь унизу. */
   function walls(c, X0, Y0, X1, Y1) {
     const WH = B.WALL * TP;
-    B.edges.forEach((e, n) => { const ym = e.f(30) * TP; if (ym + WH + 80 < Y0 || ym - 80 > Y1) return;
+    B.edges.forEach((e, n) => { const ym = e.f(B.COLS / 2) * TP; if (ym + WH + 80 < Y0 || ym - 80 > Y1) return;
       c.save(); c.clip(wallPath(e, 0, WH)); { const ry = Math.max(Y0, ym - 60), rh = Math.min(Y1, ym + WH + 60) - ry, mid = B.W * S / 2; if (X0 < mid) rock(c, X0, ry, Math.min(X1, mid) - X0, rh, false, WALLP[3 + n * 2]); if (X1 > mid) rock(c, Math.max(X0, mid), ry, X1 - Math.max(X0, mid), rh, false, WALLP[4 + n * 2]); }
       for (let x = Math.floor(X0 / 8) * 8; x < X1; x += 8) { const y = e.f((x + 4) / TP) * TP; A(c, .45); R(c, x, y + WH - 18, 8, 18, '#06081c'); A(c, .3); R(c, x, y + WH - 34, 8, 16, '#06081c'); A(c, .25); R(c, x, y + 8, 8, 6, '#06081c'); A(c, 1); }
       c.restore();
@@ -178,7 +178,7 @@ NX.bioArt = (() => {
   /** Водоспади: де русло перетинає стіну (і верхній — зі скелі). */
   function fallsAll(c) {
     const WH = B.WALL * TP;
-    B.edges.forEach(e => { for (const w of B.waters) { if (w.type !== 'stream') continue; const ey = e.f(30), hit = w.poly.find(p => p[1] >= ey && p[1] <= ey + B.WALL); if (!hit) continue;
+    B.edges.forEach(e => { for (const w of B.waters) { if (w.type !== 'stream') continue; const ey = e.f(B.COLS / 2), hit = w.poly.find(p => p[1] >= ey && p[1] <= ey + B.WALL); if (!hit) continue;
       const x = (hit[0] - w.w / 2) * TP, ww = w.w * TP; c.save(); c.clip(wallPath(e, -2, WH + 4)); fallRect(c, x, ey * TP - 60, ww, WH + 120); c.restore(); } });
     if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 2 * TP, B.topFall.w * TP, 4 * TP + 6);
   }
@@ -306,10 +306,12 @@ NX.bioArt = (() => {
         for (const [x, y] of col) { const ry = y - W / 2 - 13; R(c, x, ry, 2, 2, M.rail); R(c, x, ry + 2, 2, 1, M.post); R(c, x, ry + 7, 2, 1, M.post); if ((x - xa) % 28 === 0) { R(c, x - 1, ry - 2, 4, 15, M.post); R(c, x - 1, ry - 2, 1, 15, M.rail); R(c, x - 2, ry - 4, 6, 2, M.rail); } } };   // задній поручень: два бруси й стовпчики
       let from = -1; for (let n = a; n <= b + 1; n++) { if (over[n] && from < 0) from = n; if ((!over[n] || n > b) && from >= 0) { seg(from, n - 1); from = -1; } } }
   }
-  /** Підйом настилу Місячного мосту над берегом у точці x (одиниці): дуга між колонками 25 і 35. */
-  const rise = x => { const u = (x / B.T - 25) / 10; return u <= 0 || u >= 1 ? 0 : 13 * Math.sin(Math.PI * u); };
+  /** Підйом настилу Місячного мосту над берегом у точці x (одиниці): дуга завдовжки 10 клітинок посеред річки. */
+  /* де стоїть міст — береться зі стежки 'moon' (її друга точка — лівий край дуги), а не з чисел: сад може рости */
+  const moonAt = () => { const m = B.strokes.find(q => q.id === 'moon'); return m ? m.pts[1] : [25, 55]; };
+  const rise = x => { const u = (x / B.T - moonAt()[0]) / 10; return u <= 0 || u >= 1 ? 0 : 13 * Math.sin(Math.PI * u); };
   function moonDeck(c) {
-    const x0 = 25 * TP, w = 10 * TP, y0 = Math.round(53.7 * TP), h = Math.round(2.6 * TP);
+    const x0 = moonAt()[0] * TP, w = 10 * TP, y0 = Math.round((moonAt()[1] - 1.3) * TP), h = Math.round(2.6 * TP);
     for (let i = 0; i < w; i += 2) { const u = i / w, up = Math.round(rise((x0 + i) / S) * S), y = y0 - up, wl = y0 + h + 8;
       A(c, .32); R(c, x0 + i + 4, wl + 2 + up * .3, 2, 6, '#04061a'); A(c, 1);                                           // тінь арки на воді
       R(c, x0 + i, y + h, 2, wl - y - h, '#343064'); R(c, x0 + i, y + h, 2, 3, '#24214a');                                 // бічна грань: кам'яна арка
@@ -524,7 +526,7 @@ NX.bioArt = (() => {
       for (let x = 54; x < 148; x += 4) { R(c, x, 118, 4, 3, '#4a4686'); if (x % 16 === 2) R(c, x, 118, 3, 20, '#2a2748'); } A(c, .85); R(c, 54, 117, 94, 1, '#b48cff'); A(c, 1);   // поручень альтанки
       return { cv, ox: 100, oy: 142 }; },
     moonrail() { const w = 10 * TP, [cv, c] = mk(w, 60);                                                     // передній поручень Місячного мосту (персонаж іде ЗА ним)
-      for (let i = 0; i < w; i += 4) { const up = Math.round(rise((25 * TP + i) / S) * S), y = 44 - up; R(c, i, y, 4, 3, '#4a4686'); A(c, .85); R(c, i, y - 1, 4, 1, '#b48cff'); A(c, 1); if (i % 24 === 8) { R(c, i, y + 3, 3, 13, '#2a2748'); R(c, i, y + 3, 1, 13, '#5a5596'); } else if (i % 8 === 0) R(c, i + 1, y + 8, 2, 2, '#3a3670'); }
+      for (let i = 0; i < w; i += 4) { const up = Math.round(rise((moonAt()[0] * TP + i) / S) * S), y = 44 - up; R(c, i, y, 4, 3, '#4a4686'); A(c, .85); R(c, i, y - 1, 4, 1, '#b48cff'); A(c, 1); if (i % 24 === 8) { R(c, i, y + 3, 3, 13, '#2a2748'); R(c, i, y + 3, 1, 13, '#5a5596'); } else if (i % 8 === 0) R(c, i + 1, y + 8, 2, 2, '#3a3670'); }
       return { cv, ox: w / 2, oy: 60 }; },
     gate() { const [cv, c] = mk(230, 200), cx = 115, cy = 122;
       for (let j = 0; j < 124; j += 12) for (let i = 0; i < 170; i += 22) { const x = 30 + i + (j % 24 ? 8 : 0); R(c, Math.max(30, x), 70 + j, Math.min(22, 200 - x), 12, ROCKP[Math.floor(hh(i, j) * 4)]); R(c, Math.max(30, x), 70 + j, Math.min(22, 200 - x), 1, '#4a4588'); R(c, Math.min(199, x + 21), 70 + j, 1, 12, '#17142e'); }

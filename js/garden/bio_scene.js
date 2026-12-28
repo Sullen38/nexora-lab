@@ -32,9 +32,11 @@ NX.bioScene = (() => {
   const B = NX.bio, AR = NX.bioArt, AC = NX.bioActors, SIM = NX.bioSim, K = B.K, S = AR.S, TP = AR.TP, CW = 15, CR = 10, hh = AR.hh;
   /* де в горщику стоїть рослина: майже в центрі ґрунту (власник 28.12: «по центру горщика»); було .5 — ближче до переднього борту */
   const PLANT_Y = .12;
+  const SAK = B.things.find(q => q.type === 'sakura') || { c: B.COLS / 2, r: 0 };   /* сакура на острові — де б не стояв острів */
   const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null, free: false }, nexi: null, mark: null, fade: 0, out: 0, leave: null, card: null };
   const chunks = [], sprites = [], waterCells = [], falls = [];
   let warm = null;
+  const bake = { cv: null, key: '', want: '', t: 0 };   /* запасне полотно предметів для загального огляду (див. frame) */
 
   // ---------- збірка растрів ----------
   function* buildG() {
@@ -110,7 +112,7 @@ NX.bioScene = (() => {
     if (tc && (!hit || tc.d < Math.abs(x - hit.x * B.T) + Math.abs(y - (hit.y + hit.ry * PLANT_Y) * B.T) * .3)) { openTech(tc); return; }
     if (hit) { G.card = { bed: hit, t0: NX.time, dx: 0, dy: 0, out: 0 }; n.auto = false; n.arrive = q => { q.look = NX.time + 6; q.arrive = null; }; if (!(hit.stop && n.goTo((hit.stop[0] + 1) * B.T, (hit.stop[1] + 1) * B.T))) n.arrive = null; G.mark = null;
       const im = NX.bioFlora.sprite(hit.id), kk = Math.max(G.cam.k, levels()[1]), top = (im ? im.oy / S : 20); G.cam.free = true; look(hit.x * B.T, hit.y * B.T - top / 2 + L().vh * .235 / kk, kk); return; }   // камера ставить рослину над карткою   // тап по рослині чи її табличці — картка виду, Nexi йде до неї
-    if (G.leave && !G.out && Math.abs(x - 30 * B.T) < 34 && y > 33.7 * B.T - 72 && y < 33.7 * B.T + 4) { n.auto = false; const go = () => { G.out = .001; }; if (!n.goTo((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)) go(); else n.arrive = () => { n.arrive = null; go(); }; return; }   // тап по сакурі на острові — Nexi йде до ліфта й повертається в кімнату
+    if (G.leave && !G.out && Math.abs(x - SAK.c * B.T) < 34 && y > SAK.r * B.T - 72 && y < SAK.r * B.T + 4) { n.auto = false; const go = () => { G.out = .001; }; if (!n.goTo((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)) go(); else n.arrive = () => { n.arrive = null; go(); }; return; }   // тап по сакурі на острові — Nexi йде до ліфта й повертається в кімнату
     const q = B.nearest(x / B.T, y / B.T, 3.5); if (!q) return;
     n.auto = false; n.arrive = null; if (n.goTo(q[0] * B.T, q[1] * B.T)) { G.mark = { x: q[0] * B.T, y: q[1] * B.T, t: NX.time }; if (G.cam.k >= levels()[1] * .7) G.cam.free = false; }
   }
@@ -209,13 +211,22 @@ NX.bioScene = (() => {
     c.setTransform(s, 0, 0, s, ox, oy);
     live(c, t, vx0, vy0, vx1, vy1, s);
     if (G.mark) { const m = G.mark, q = (t - m.t) % 1.2 / 1.2, n = G.nexi; if (!n || !n.moving || n.auto) G.mark = null; else { c.globalAlpha = .9 * (1 - q); c.fillStyle = '#3be8ff'; const r = 6 + q * 14, X = m.x * S, Y = m.y * S; c.fillRect(X - r, Y - 1, r * 2, 2); c.fillRect(X - 1, Y - r * .5, 2, r); c.globalAlpha = 1; c.fillStyle = '#c8f8ff'; c.fillRect(X - 3, Y - 2, 6, 4); } }   // куди йде Nexi
-    shadows(c, vx0, vy0, vx1, vy1);
+    /* ЗАГАЛЬНИЙ ОГЛЯД: здалеку (s < .45) предмети не гойдаються, тож тіні й усі предмети малюються один раз у запасне полотно
+     * й далі кладуться одним шматком, доки камера стоїть (оновлення раз на 3 с — рослини ростуть). Без цього великий сад
+     * (1300+ предметів у кадрі) на огляді давав 33 кадри/с замість 60. Персонажі здалеку малюються поверх предметів. */
     const acts = AC.list.slice().sort((a, b) => a.y - b.y); let ai = 0;
-    for (const sp of sprites) { while (ai < acts.length && acts[ai].y * S <= sp.y) acts[ai++].draw(c, t);                                    // персонажі — за глибиною між предметами
-      if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (!im) continue; const X = Math.round(sp.x - im.ox), Y = Math.round(sp.y - im.oy);
-      if (!im.sway || s < .45) { c.drawImage(im.cv, X, Y); continue; }                                                                    // здалеку гойдання не видно — малюємо цілим
-      const w = im.cv.width, ph = sp.x * .05 + sp.y * .03, a1 = Math.sin(t * 1.3 + ph) * im.sway, a2 = Math.sin(t * 2.9 + ph * 1.7) * im.sway * .35;
-      for (let y0 = 0; y0 < im.cv.height; y0 += 12) { const bh = Math.min(12, im.cv.height - y0), h = Math.max(0, (im.oy - y0 - bh / 2) / im.oy); c.drawImage(im.cv, 0, y0, w, bh, X + Math.round((a1 + a2) * h * h), Y + y0, w, bh); } }   // рослина гойдається смугами: низ стоїть, верхівка ходить
+    const far = s < .45 && !cm.to && !pts.size, key = far ? W + ',' + H + ',' + s.toFixed(5) + ',' + ox.toFixed(1) + ',' + oy.toFixed(1) : '';
+    const statics = (q, withActors) => { shadows(q, vx0, vy0, vx1, vy1);
+      for (const sp of sprites) { if (withActors) while (ai < acts.length && acts[ai].y * S <= sp.y) acts[ai++].draw(q, t);                 // персонажі — за глибиною між предметами
+        if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (!im) continue; const X = Math.round(sp.x - im.ox), Y = Math.round(sp.y - im.oy);
+        if (!im.sway || s < .45) { q.drawImage(im.cv, X, Y); continue; }                                                                  // здалеку гойдання не видно — малюємо цілим
+        const w = im.cv.width, ph = sp.x * .05 + sp.y * .03, a1 = Math.sin(t * 1.3 + ph) * im.sway, a2 = Math.sin(t * 2.9 + ph * 1.7) * im.sway * .35;
+        for (let y0 = 0; y0 < im.cv.height; y0 += 12) { const bh = Math.min(12, im.cv.height - y0), h = Math.max(0, (im.oy - y0 - bh / 2) / im.oy); q.drawImage(im.cv, 0, y0, w, bh, X + Math.round((a1 + a2) * h * h), Y + y0, w, bh); } } };   // рослина гойдається смугами: низ стоїть, верхівка ходить
+    if (far && key === bake.want) {
+      if (bake.key !== key || t - bake.t > 3) { if (!bake.cv) bake.cv = document.createElement('canvas'); const bc = bake.cv; if (bc.width !== W || bc.height !== H) { bc.width = W; bc.height = H; } const q = bc.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, H); q.imageSmoothingEnabled = false; q.setTransform(s, 0, 0, s, ox, oy); statics(q, false); bake.key = key; bake.t = t; }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(bake.cv, 0, 0); c.setTransform(s, 0, 0, s, ox, oy);
+    } else statics(c, true);
+    bake.want = key;
     while (ai < acts.length) acts[ai++].draw(c, t);
     bees(c, t, vx0, vy0, vx1, vy1); foragers(c, t, dt, vx0, vy0, vx1, vy1); care(c, t, dt, vx0, vy0, vx1, vy1);
     light(c, t, vx0, vy0, vx1, vy1);

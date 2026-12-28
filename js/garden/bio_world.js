@@ -27,7 +27,7 @@
  * Світ збирає garden/bio_layout.js; новий модуль = NX.bio.addModule({ id, build(B) }) + raster().
  * ========================================================================== */
 NX.bio = (() => {
-  const T = 16, COLS = 60, ROWS = 86, WALL = 3;
+  const T = 16, COLS = 84, ROWS = 119, WALL = 3;   /* «великий сад» (власник 28.12): ділянка 84×119 замість 60×86 — у 1,4 раза ширша й довша */
   const K = { VOID: 0, GROUND: 1, PATH: 2, PLAZA: 3, STAIRS: 4, BRIDGE: 5, WATER: 6, FALL: 7, CLIFF: 8, ROCK: 9, BED: 10, PAD: 11, RIM: 12 };
   const WALK = new Set([K.PATH, K.PLAZA, K.STAIRS, K.BRIDGE]);
   const N = COLS * ROWS, kind = new Uint8Array(N), lvl = new Int8Array(N), sec = new Uint8Array(N), tag = new Uint8Array(N), zone = new Uint8Array(N);
@@ -70,7 +70,7 @@ NX.bio = (() => {
   const B = {
     T, COLS, ROWS, WALL, W: COLS * T, H: ROWS * T, K, SECTORS, geo, kind, lvl, sec, tag,
     beds, stops, nodes, pipes, things, docks, modules, strokes, waters, plazas, stairs, edges, secGeo, domes, solids,
-    ROCK_Y: 6, RIM_Y: 82,
+    ROCK_Y: 6, RIM_Y: 115,
     at: (c, r) => (inb(c, r) ? kind[i(c, r)] : K.VOID),
     secAt: (c, r) => (inb(c, r) ? sec[i(c, r)] : 0),
     /** Кліматична зона клітинки (1…8; 0 — скеля й край купола): тераса визначає пару секторів, берег — який із двох. */
@@ -83,7 +83,7 @@ NX.bio = (() => {
     walkable: (c, r) => inb(c, r) && WALK.has(kind[i(c, r)]),
     sector: id => SECTORS.find(s => s.id === id),
     /** Край тераси: під лінією y = f(x) стоїть підпірна стіна заввишки WALL клітинок; lvl — рівень землі над краєм. */
-    edge(level, f) { edges.push({ lvl: level, f }); edges.sort((a, b) => a.f(30) - b.f(30)); },
+    edge(level, f) { edges.push({ lvl: level, f }); edges.sort((a, b) => a.f(COLS / 2) - b.f(COLS / 2)); },
     /** Що в точці за висотою: { lvl, wall } — рівень землі й чи це стіна. */
     relief(x, y) { let l = edges.length; for (const e of edges) { const ey = e.f(x); if (y < ey) return { lvl: l, wall: false }; if (y < ey + WALL) return { lvl: l - 1, wall: true }; l--; } return { lvl: 0, wall: false }; },
     /** Стежка: крива через точки pts, ширина w клітинок. o.bridge — як малювати настил над водою (1 кам'яний, 2 Місячний, 3 кладка). */
@@ -100,7 +100,7 @@ NX.bio = (() => {
     bed(id, s, x, y, r, soil) { const b = { id, sec: s.id, x, y, rx: r * 1.15, ry: r * .85, r, soil, stop: null }; beds.push(b); return b; },
     /** Скляний купол над серцевиною сектора (закритий клімат). */
     dome(s, cx, cy, rx, ry, col) { domes.push({ sec: s.id, cx, cy, rx, ry, col }); },
-    sectorGeo(s, cx, cy, right) { const g = Object.assign({ sec: s.id, right }, geo.blob(cx, cy, 10.2, 7.9, s.n * 1.7, .07)); secGeo.push(g); return g; },
+    sectorGeo(s, cx, cy, right) { const g = Object.assign({ sec: s.id, right }, geo.blob(cx, cy, 10.2 * 1.4, 7.9 * 1.4, s.n * 1.7, .07)); secGeo.push(g); return g; },
     stop(kindOf, id, c, r, s) { stops.push({ kind: kindOf, id, sec: s || null, c: Math.round(c), r: Math.round(r) }); },
     node(sys, id, x, y, s) { nodes.push({ sys, id, sec: s || null, x, y }); },
     pipe(sys, pts, o) { pipes.push(Object.assign({ sys, pts, poly: o && o.sec ? pts : geo.spline(pts) }, o)); },
