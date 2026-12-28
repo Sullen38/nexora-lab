@@ -50,6 +50,8 @@
     B.stroke('moon', [[z(21.2), z(55)], [MID - 5, z(55)], [MID + 5, z(55)], [CW - z(21.2), z(55)]], PW, { bridge: 2 });    // Місячний міст
     pair('moonway', [[z(21.2), z(55)], [MID - 5.4, z(55)]], PW);                                 // бруківка від алей до Місячного мосту (сам міст — настил, не бруківка)
     B.stroke('zig', zp([[19.9, 71.4], [23, 70.2], [25.6, 68.7], [30, 68.1], [34.4, 68.7], [37, 70.2], [40.1, 71.4]]), PW, { bridge: 3 });   // кладка над ставом
+    /* місток із колод нижче чаші водоспаду — четверта вода теж має свій міст (власник 28.12: «на всіх 4 поверхах… через озера йдуть мости») */
+    { const ly = z(19.4); B.stroke('log', [[MID - 5.4, ly], [MID, ly + .25], [MID + 5.4, ly]], PW, { bridge: 4 }); pair('logway', [[z(19), ly], [MID - 5, ly]], PW); B.stop('view', 'log', MID - .5, ly); }
     B.stop('view', 'pool-l', z(22.5), z(10.2)); B.stop('view', 'pool-r', CW - z(22.5) - 1, z(10.2)); B.stop('view', 'moon', MID - .5, z(55) - .4); B.stop('view', 'zigzag', MID - .5, z(68.1) - .3);
   } });
 
@@ -106,6 +108,8 @@
     B.ISLE = { B: 60 };
     B.plaza('island', MID, z(34.4), 5.3, B.ISLE.B / 32 - .05, 3);
     B.thing('sakura', MID, z(34.4) - .2, {}); B.stop('view', 'island', MID - 2.5, z(34.4) + .6); B.entry = [MID + 1, Math.round(z(34.4))];   /* Nexi стає праворуч від сакури й трохи спереду — як на камені в кімнаті */
+    /* острівці на воді — у кожної води свої (малює bio_art.js: islet) */
+    for (const [kind, x, y] of [['moss', 40.2, 14.7], ['lotus', 34.6, 43.8], ['lotus', 48.5, 54.2], ['cairn', 43.4, 72.4], ['cairn', 41.2, 81.2], ['cairn', 42.6, 24.6], ['sand', 35.6, 104.2], ['sand', 48.8, 103.6]]) B.thing('islet', x, y, { kind, big: kind !== 'cairn', v: (x * 7.3 + y) % 1 });
     const GY0 = z(79.6); B.solid('pier', MID, GY0 - 3, 3.2, 1.4);                                 // кам'яний причіл брами над ставом: вона стоїть лицем до нас
     B.plaza('gate', MID, GY0, 4.6, 1.8, 6);                              // майданчик, куди виходять гості
     B.thing('gate', MID, GY0 - 1.6, {}); B.stop('view', 'gate', MID - .5, GY0); B.guestEntry = [MID - 1, Math.round(GY0 - .6)];
