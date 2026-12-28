@@ -273,16 +273,20 @@ NX.bioArt = (() => {
           const g = GR[B.zoneAt(cc, rr)] || GR[0]; R(c, x - 3, y - 1, 7, 3, g[0]); R(c, x - 2, y - 3, 2, 4, g[3]); R(c, x, y - 5, 2, 6, g[4]); R(c, x + 2, y - 2, 2, 3, g[3]); if (v > .9 && (g === GR[4] || g === GR[6])) { R(c, x - 5, y, 3, 2, '#ff86c4'); R(c, x - 4, y, 1, 1, '#ffe27a'); } } } }
   }
   function marks(c) { for (const s of B.strokes) { if (!s.main) continue; let acc = 0; for (let n = 1; n < s.poly.length; n++) { const a = s.poly[n - 1], b = s.poly[n]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); if (acc < 4) continue; acc = 0; const x = b[0] * TP, y = b[1] * TP; if (!B.walkable(Math.floor(b[0]), Math.floor(b[1])) || B.at(Math.floor(b[0]), Math.floor(b[1])) === K.STAIRS) continue; A(c, .8); R(c, x - 3, y - 6, 6, 12, '#3be8ff'); R(c, x - 6, y - 3, 12, 6, '#3be8ff'); R(c, x - 3, y - 3, 6, 6, '#c8f8ff'); A(c, 1); } } }
-  /** ЕСКАЛАТОРИ (власник 27.12: «сходи всі однакові, сучасні, щоб рухалися й везли нагору»). Тут — нерухоме: корпус, шахта,
-   *  скляні борти з поручнем і неоном, гребінки зверху й знизу. Самі сходинки біжать щокадру — garden/bio_scene.js (live),
+  /** ЕСКАЛАТОРИ — СВІТЛОВА СТРІЧКА (власник 27.12: «сходи всі однакові, сучасні, щоб рухалися й везли нагору»; 28.12 обрав вигляд
+   *  «світлова стрічка»: без корпусу, сходинки зі світла ніби висять у повітрі). Тут — нерухоме: тінь стрічки на скелі, дві тонкі
+   *  світлові нитки по краях і плити-випромінювачі зверху й знизу. Самі сходинки зі світла біжать щокадру — garden/bio_scene.js (live),
    *  а персонажа на них везе garden/bio_actors.js. stairBox — геометрія для обох. */
   const stairBox = s => { const e = B.edges[s.e], w = (s.w - 1.5) * TP; return { x: Math.round(s.x * TP - w / 2), w, y0: Math.round(e.f(s.x) * TP) - 10, y1: Math.round((e.f(s.x) + B.WALL) * TP) + 10 }; };
   function stairsAll(c) {
     for (const s of B.stairs) { const { x, w, y0, y1 } = stairBox(s), H = y1 - y0;
-      R(c, x - 10, y0 - 12, w + 20, H + 24, '#0a0a16'); R(c, x, y0, w, H, '#14141f');
-      for (const yy of [y0 - 10, y1]) { R(c, x - 2, yy, w + 4, 10, '#9aa0b4'); R(c, x - 2, yy, w + 4, 2, '#e4e6f2'); R(c, x - 2, yy + 8, w + 4, 2, '#4a4e62'); for (let i = 2; i < w; i += 4) R(c, x + i, yy + 3, 1, 5, '#5c6178'); }   // гребінки: рифлені металеві плити
-      for (const ex of [x - 10, x + w + 2]) { R(c, ex, y0 - 14, 8, H + 28, '#23233a'); A(c, .4); R(c, ex + 1, y0 - 12, 6, H + 24, '#7fdcff'); A(c, .5); R(c, ex + 1, y0 - 12, 2, H + 24, '#ffffff'); A(c, 1);
-        R(c, ex + 5, y0 - 12, 2, H + 24, '#3be8ff'); R(c, ex - 1, y0 - 18, 10, 5, '#e4e6f2'); R(c, ex - 1, y0 - 14, 10, 1, '#8a8ea4'); R(c, ex - 1, y1 + 10, 10, 5, '#e4e6f2'); R(c, ex - 1, y1 + 14, 10, 1, '#8a8ea4'); } }   // скляні борти, поручень, неон
+      /* тінь на скелі: стрічка висить над нею */
+      A(c, .2); R(c, x + 5, y0 + 8, w, H - 2, '#05060f');
+      /* світлові нитки по краях із вузликами */
+      for (const ex of [x - 3, x + w + 1]) { A(c, .22); R(c, ex - 1, y0, 4, H, '#3be8ff'); A(c, .7); R(c, ex, y0, 2, H, '#9af2ff'); A(c, 1); for (let yy = y0 + 6; yy < y1 - 4; yy += 14) R(c, ex, yy, 2, 3, '#ffffff'); }
+      /* плити-випромінювачі: темний метал, блакитна щілина світла, рожеві вогники на кінцях */
+      for (const yy of [y0 - 9, y1 + 1]) { R(c, x - 8, yy, w + 16, 8, '#0a0a16'); R(c, x - 7, yy + 1, w + 14, 6, '#2a2c44'); R(c, x - 7, yy + 1, w + 14, 1, '#6a6f8c'); R(c, x - 2, yy + 3, w + 4, 2, '#3be8ff'); R(c, x + 2, yy + 3, w - 4, 1, '#e8fdff');
+        R(c, x - 6, yy + 3, 3, 2, '#ff86c4'); R(c, x + w + 3, yy + 3, 3, 2, '#ff86c4'); A(c, .25); R(c, x - 4, yy - 2, w + 8, 2, '#3be8ff'); R(c, x - 4, yy + 8, w + 8, 2, '#3be8ff'); A(c, 1); } }
   }
   function ring(c, cx, cy, rx, ry, col, a) { A(c, a); for (let n = 0; n < 72; n++) { if (n % 3 === 2) continue; const an = n / 72 * Math.PI * 2; R(c, cx + Math.cos(an) * rx - 1, cy + Math.sin(an) * ry - 1, 3, 2, col); } A(c, 1); }
   /** Настили над водою: кам'яні острівні містки (1) і дощата кладка (3); Місячний міст (2) — дугою, окремо. */

@@ -148,13 +148,14 @@
     },
     /** БІОСФЕРА (власник 28.12: «це має бути такий самий острівець, як у нас і в кімнаті»): намалювати ЦЕЙ САМИЙ острівець і сакуру
      *  в іншій сцені. o: x, y — центр верху диска (у координатах тієї сцени), U — розмір пікселя, B — піввисота еліпса в пікселях
-     *  (у саду дивимось більше згори, тож диск глибший), up — на скільки піднятий, bob — пружина. fn(lift) кличе drawBack / drawTree;
+     *  (у саду дивимось більше згори, тож диск глибший), up — на скільки піднятий, bob — пружина. tree — у скільки разів більша сакура
+     *  (власник 28.12: у саду «сакуру більшу»; у кімнаті завжди 1). fn(lift) кличе drawBack / drawTree;
      *  після цього все повертається, як було, — кімната нічого не помічає. */
     view(o, fn) {
-      const keep = { cx: this.cx, cy: this.cy, k: this.k, U: this.U, RX: this.RX, RY: this.RY, h: this.h, D: this.D, drop: this.drop, bob: this.bob }, d0 = DISC, b0 = discB;
+      const keep = { cx: this.cx, cy: this.cy, k: this.k, U: this.U, RX: this.RX, RY: this.RY, h: this.h, D: this.D, drop: this.drop, bob: this.bob, TK: this.TK }, d0 = DISC, b0 = discB;
       if (!ALT[o.B]) ALT[o.B] = buildDisc(o.B); if (!TREE) TREE = buildTree();
       DISC = ALT[o.B]; discB = o.B;
-      Object.assign(this, { cx: o.x, cy: o.y, U: o.U, k: o.U * 2, RX: A * o.U, RY: o.B * o.U, h: TH * o.U, D: 1, drop: -(o.up || 0), bob: o.bob || 0 });
+      Object.assign(this, { cx: o.x, cy: o.y, U: o.U, k: o.U * 2, RX: A * o.U, RY: o.B * o.U, h: TH * o.U, D: 1, drop: -(o.up || 0), bob: o.bob || 0, TK: o.tree || 1 });
       try { fn(this); } finally { Object.assign(this, keep); DISC = d0; discB = b0; }
     },
     /** Де Nexi стоїть на острівці (камінь праворуч від сакури). */
@@ -252,8 +253,8 @@
       return L;
     },
     drawTree(c, t) {
-      const { cx, cy, U, k } = this, d = this.drop * this.D + this.bob, Kk = NX.cam.k * (NX.loop.dpr || 1), X = Math.round(cx * Kk) / Kk, Y = Math.round((cy - this.h + 1 + d) * Kk) / Kk;
-      P.glow(c, cx, Y - 40 * U * TS, 34 * k * TS, 'rgba(255,120,200,.6)', .2 + .06 * Math.sin(t * 1.6));
+      const { cx, cy, k } = this, U = this.U * (this.TK || 1), d = this.drop * this.D + this.bob, Kk = NX.cam.k * (NX.loop.dpr || 1), X = Math.round(cx * Kk) / Kk, Y = Math.round((cy - this.h + 1 + d) * Kk) / Kk;
+      P.glow(c, cx, Y - 40 * U * TS, 34 * k * TS * (this.TK || 1), 'rgba(255,120,200,.6)', .2 + .06 * Math.sin(t * 1.6));
       const sh = Math.max(0, 1 - (t - this.shakeT) / .9), vort = Math.sin(Math.min(1, this.drop) * Math.PI);
       c.save(); c.imageSmoothingEnabled = false; c.translate(X, Y); c.scale(U, U); c.translate(-TB[0], -TB[1]);
       c.drawImage(TREE.trunk, 0, 0); c.drawImage(TREE.bloom, Math.round(Math.sin(t * 1.1) * .8 + Math.sin(t * 34) * 2.4 * sh), 0);       // крона ледь гойдається (і здригається від тапу чи приземлення)
