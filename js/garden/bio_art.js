@@ -802,7 +802,21 @@ NX.bioArt = (() => {
         if (P[5] && !edge && at(x, y - 1) >= 0 && at(x, y - 2) < 0 && h1(13) > .45 && hh(Math.floor(x / 3) + sd, 3) < .55) px(x, y, P[5]); }                 /* мох на маківці — лише в деяких */
     if (h1(14) > .6) { let x = Math.round(mx + (h1(15) - .3) * rx * .8), y = Math.round(L[0].y - ry * .25); for (let n = 0; n < 3 + h1(16) * 4; n++) { if (at(x, y) >= 0 && at(x, y - 1) >= 0 && at(x - 1, y) >= 0 && at(x + 1, y) >= 0 && y < base - 1) px(x, y, P[0]); y++; if (n % 2) x += h1(17) > .5 ? 1 : -1; } }   /* тріщина — рідко */
     if (P[5] && h1(18) > .5) for (let n = 0; n < 2 + h1(19) * 2; n++) { const sgn = n % 2 ? 1 : -1; let x = Math.round(mx + sgn * (rx + 1 + h1(60 + n) * 2)); if (kind >= 3) x += sgn * 4; if (x < 1 || x >= GW - 1 || at(x, base - 1) >= 0) continue; px(x, base - 1, P[5]); px(x, base - 2, P[5]); if (h1(70 + n) > .5) px(x + sgn, base - 3, P[5]); }   /* травинки при землі */
-    return { cv, ox: Math.round(mx * 2), oy: base * 2 + 1 };
+    /* КАМІНЬ І ЗЕМЛЯ / ВОДА (власник 29.12: «якщо воно вже в воду заходить, то має бути видно, що воно в воді лежить… зроби легеньку тінь по краях»).
+     * Для кожного стовпчика каменя дивимось, що під ним — суша чи вода (wetAt). На суші — легка тінь-дотик під підошвою й тонка з тіньового боку.
+     * У воді — низ каменя під водою (синіє, що нижче, то сильніше), на рівні води — смужка піни довкола, під нею темний відбиток у воді. */
+    const X0 = th.c * TP - mx * 2, YB = th.r * TP + 2, wetC = x => wetAt(X0 + x * 2 + 1, YB) >= .5, col0 = x => { for (let y = base - 1; y >= 0; y--) if (at(x, y) >= 0) return true; return false; }, WL = base - 4;
+    let wa = 99, wb = -1;
+    for (let x = 0; x < GW; x++) { const has = at(x, base - 1) >= 0 || at(x, base - 2) >= 0, w = wetC(x);
+      if (has && w) { wa = Math.min(wa, x); wb = Math.max(wb, x);
+        for (let y = WL + 1; y < base; y++) if (at(x, y) >= 0) { A(c, .42 + .14 * (y - WL)); px(x, y, y === base - 1 ? '#1f7cbc' : '#3cb4d8'); A(c, 1); }             /* під водою */
+        if (at(x, WL) >= 0 && (x + Math.floor(sd)) % 4 !== 0) { A(c, .9); px(x, WL, '#f2fcff'); A(c, 1); }                                                        /* піна на рівні води */
+        A(c, .3); px(x, base, '#134888'); A(c, .16); px(x, base + 1, '#134888'); A(c, 1); }                                                                         /* відбиток у воді */
+      else if (has) { A(c, .3); px(x, base, '#04061a'); A(c, .13); px(x, base + 1, '#04061a'); A(c, 1); }                                                            /* тінь-дотик на землі */
+      else if (!w && (at(x - 1, base - 1) >= 0 || at(x + 1, base - 1) >= 0)) { A(c, .16); px(x, base, '#04061a'); px(x, base - 1, '#04061a'); A(c, 1); }
+      else if (w && (at(x - 1, WL) >= 0 || at(x + 1, WL) >= 0) && wetC(x - 1 < 0 ? 0 : x - 1) && at(x, WL) < 0) { A(c, .85); px(x, WL, '#f2fcff'); A(c, .5); px(x, WL + 1, '#bfeaff'); A(c, 1); } }   /* піна обіймає камінь з боків */
+    for (let y = Math.round(L[0].y); y < base - 1; y++) for (let x = GW - 2; x > 0; x--) if (at(x, y) >= 0) { if (at(x + 1, y) < 0 && !wetC(x + 1)) { A(c, .14); px(x + 1, y, '#04061a'); A(c, 1); } break; }   /* тонка тінь із тіньового (правого) боку */
+    return { cv, ox: Math.round(mx * 2), oy: base * 2 + 1, wet: wb >= 0 ? [(wa - mx) * 2, (wb + 1 - mx) * 2] : null };
   }
   function sprite(th) {
     if (th.type === 'rock' || th.type === 'srock') { const key = 'stone:' + th.c + ':' + th.r; return cache[key] || (cache[key] = stone(th)); }

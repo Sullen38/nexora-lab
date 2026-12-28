@@ -34,7 +34,7 @@ NX.bioScene = (() => {
   const PLANT_Y = .12;
   const SAK = B.things.find(q => q.type === 'sakura') || { c: B.COLS / 2, r: 0 };   /* сакура на острові — де б не стояв острів */
   const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null, free: false }, nexi: null, mark: null, fade: 0, out: 0, leave: null, card: null, ride: null, air: 0, bob: 0, bobV: 0, rip: -9, fx: [] };
-  const chunks = [], sprites = [], waterCells = [], falls = [];
+  const chunks = [], sprites = [], waterCells = [], falls = [], wetStones = [];
   let warm = null;
   const bake = { cv: null, key: '', want: '', t: 0 };   /* запасне полотно предметів для загального огляду (див. frame) */
 
@@ -56,6 +56,8 @@ NX.bioScene = (() => {
     for (let r = 0; r < B.ROWS; r++) for (let c = 0; c < B.COLS; c++) { const k = B.at(c, r);
       if (k === K.WATER && B.at(c - 1, r) === K.WATER && B.at(c + 1, r) === K.WATER && B.at(c, r - 1) !== K.GROUND && B.at(c, r + 1) !== K.GROUND && AR.wetAt((c + .5) * TP, (r + .5) * TP) > .8) waterCells.push([c, r, B.waters.some(w => w.type === 'pond' && w.inside(c + .5, r + .5))]);
  }
+    /* каміння, що лежить краєм у воді: від нього розходяться хвильки (тінь і піна — у самому спрайті, bio_art.js: stone) */
+    for (const sp of sprites) if (sp.th.type === 'rock' || sp.th.type === 'srock') { const im = AR.sprite(sp.th); if (im && im.wet) wetStones.push([sp.x + im.wet[0], sp.x + im.wet[1], sp.y, (sp.x * .37) % 1]); }
     /* водоспади — рівно там, де їх намальовано (bio_art.js: fallSpans): відрізки по ~1 клітинці — [x, верх, висота, номер] */
     B.edges.forEach((e, en) => { for (const [xa, xb] of AR.fallSpans(e)) { const n = Math.max(1, Math.round((xb - xa) / TP)), w = (xb - xa) / n; for (let k = 0; k < n; k++) { const x = Math.round(xa + k * w); falls.push([x, Math.round(e.f((x + w / 2) / TP) * TP), B.WALL * TP + 6, en * 20 + k]); } } });
     if (B.topFall) { const xa = (B.topFall.x - B.topFall.w / 2) * TP, n = Math.round(B.topFall.w); for (let k = 0; k < n; k++) falls.push([Math.round(xa + k * B.topFall.w * TP / n), 2 * TP, 4 * TP + 6, 90 + k]); }
@@ -291,7 +293,7 @@ NX.bioScene = (() => {
     c.globalAlpha = 1;
   }
   /** Тіні на землі під усім, що стоїть: світло падає згори ліворуч, тож тінь лягає трохи праворуч — це дає світу об'єм. */
-  const SHW = { mast: .9,   sprinkler: .9, palm: .45,  flora: .62, tree: .5, pine: .5, bush: .75, 'sakura-s': .5, sakura: .5, bamboo: .5, lantern: 1.3, growlamp: .6, hive: .9, dronebase: .9, sign: .8, console: .9, filters: .9, geo: .9, tank: .8, rock: .9, gate: .7, pavilion: .8 };
+  const SHW = { mast: .9,   sprinkler: .9, palm: .45,  flora: .62, tree: .5, pine: .5, bush: .75, 'sakura-s': .5, sakura: .5, bamboo: .5, lantern: 1.3, growlamp: .6, hive: .9, dronebase: .9, sign: .8, console: .9, filters: .9, geo: .9, tank: .8, gate: .7, pavilion: .8 };
   let shCv = null;
   function shadows(c, vx0, vy0, vx1, vy1) {
     if (!shCv) { shCv = document.createElement('canvas'); shCv.width = 64; shCv.height = 24; const q = shCv.getContext('2d'); q.fillStyle = '#04061a'; for (let j = 0; j < 24; j++) { const hw = Math.round(32 * Math.sqrt(Math.max(0, 1 - Math.pow((j - 11.5) / 12, 2)))); q.fillRect(32 - hw, j, hw * 2, 1); } }
@@ -317,6 +319,8 @@ NX.bioScene = (() => {
         if (q < 1) for (let k = 0; k < 9; k++) { const X = Math.round((m.x0 + q * m.w + k * 2) / 2) * 2; if (X >= m.x0 + m.w) break; const up = Math.round(AR.rise(X / S) * S); c.globalAlpha = .34 * (1 - k / 9); c.fillStyle = '#ffffff'; c.fillRect(X, m.y0 - up, 2, m.h); }
         c.fillStyle = '#ffffff'; for (let k = 0; k < 6; k++) { const u = (t * .12 + k / 6) % 1, X = Math.round(m.x0 + u * m.w), up = Math.round(AR.rise(X / S) * S); c.globalAlpha = .85 * Math.sin(u * Math.PI); c.fillRect(X, m.y0 - up + Math.round(m.h * .5) - 1, 4, 2); }
         c.globalAlpha = 1; } }
+    if (!far) { c.fillStyle = '#e8fbff'; for (const [xa, xb, y, ph] of wetStones) { if (xb < vx0 - 20 || xa > vx1 + 20 || y < vy0 - 10 || y > vy1 + 20) continue;
+        for (let k = 0; k < 2; k++) { const u = (t * .45 + k * .5 + ph) % 1, w = xb - xa + 4 + u * 12, x0 = xa - 2 - u * 6, yy = Math.round(y + 2 + u * 8); c.globalAlpha = .5 * (1 - u); c.fillRect(Math.round(x0), yy, Math.round(w * .38), 2); c.fillRect(Math.round(x0 + w * .62), yy, Math.round(w * .38), 2); } } c.globalAlpha = 1; }
     /* ВОДА — ОДИН ЕФЕКТ НА ВЕСЬ САД (власник 28.12: «всюди однаковий ефект води»): відблиски повільно пливуть за течією, дрібна брижа, рідкі іскри */
     for (const [col, r] of waterCells) { const x = col * TP, y = r * TP; if (x > vx1 || y > vy1 || x + TP < vx0 || y + TP < vy0) continue;
       const u = (hh(col, r) + t * 7 / TP) % 1, v = hh(col * 3, r * 7), w = .5 + .5 * Math.sin(t * 1.6 + col * 1.3 + r * .9);
