@@ -54,8 +54,11 @@ NX.bioScene = (() => {
     sprites.push({ th: { type: 'isle' }, fn: isleTree, x: IX, y: IY });                                                    /* сакура острівця-ліфта — за глибиною серед предметів */
     sprites.sort((a, b) => a.y - b.y);
     for (let r = 0; r < B.ROWS; r++) for (let c = 0; c < B.COLS; c++) { const k = B.at(c, r);
-      if (k === K.WATER && B.at(c - 1, r) === K.WATER && B.at(c + 1, r) === K.WATER && B.at(c, r - 1) !== K.GROUND && B.at(c, r + 1) !== K.GROUND) waterCells.push([c, r, B.waters.some(w => w.type === 'pond' && w.inside(c + .5, r + .5))]);
-      if (k === K.FALL && B.at(c, r - 1) !== K.FALL) { let r1 = r; while (B.at(c, r1 + 1) === K.FALL) r1++; falls.push([c, r, r1]); } }
+      if (k === K.WATER && B.at(c - 1, r) === K.WATER && B.at(c + 1, r) === K.WATER && B.at(c, r - 1) !== K.GROUND && B.at(c, r + 1) !== K.GROUND && AR.wetAt((c + .5) * TP, (r + .5) * TP) > .8) waterCells.push([c, r, B.waters.some(w => w.type === 'pond' && w.inside(c + .5, r + .5))]);
+ }
+    /* водоспади — рівно там, де їх намальовано (bio_art.js: fallSpans): відрізки по ~1 клітинці — [x, верх, висота, номер] */
+    B.edges.forEach((e, en) => { for (const [xa, xb] of AR.fallSpans(e)) { const n = Math.max(1, Math.round((xb - xa) / TP)), w = (xb - xa) / n; for (let k = 0; k < n; k++) { const x = Math.round(xa + k * w); falls.push([x, Math.round(e.f((x + w / 2) / TP) * TP), B.WALL * TP + 6, en * 20 + k]); } } });
+    if (B.topFall) { const xa = (B.topFall.x - B.topFall.w / 2) * TP, n = Math.round(B.topFall.w); for (let k = 0; k < n; k++) falls.push([Math.round(xa + k * B.topFall.w * TP / n), 2 * TP, 4 * TP + 6, 90 + k]); }
     G.ready = true;
   }
   function ensure() { if (G.ready) return; warm = warm || buildG(); while (!warm.next().done); }
@@ -309,15 +312,20 @@ NX.bioScene = (() => {
         c.globalAlpha = .42 * a; c.fillStyle = '#7fe6ff'; c.fillRect(g.x, y, g.w, 6);
         c.globalAlpha = .95 * a; c.fillStyle = '#f0feff'; c.fillRect(g.x, y, g.w, 1); c.fillStyle = '#ff86c4'; c.fillRect(g.x, y + 1, 3, 4); c.fillRect(g.x + g.w - 3, y + 1, 3, 4); }
       c.globalAlpha = 1; }
-    c.fillStyle = '#7fc8ff';
-    for (const [col, r, still] of waterCells) { const x = col * TP, y = r * TP; if (x > vx1 || y > vy1 || x + TP < vx0 || y + TP < vy0) continue;
-      const sp = still ? 5 : 16, u = (hh(col, r) + t * sp / TP) % 1, v = hh(col * 3, r * 7);
-      c.globalAlpha = .28 + .22 * Math.sin(t * 2 + col + r); c.fillRect(x + v * 22, y + (still ? v * 26 : u * TP), 8, 2);
-      if (!far && hh(col * 5, r) > .5) { c.globalAlpha = .2; c.fillRect(x + ((u * 1.7 + v) % 1) * 24, y + ((v * 3 + u) % 1) * 28, 5, 1); } }
-    for (const [col, r0, r1] of falls) { const x = col * TP, y0 = r0 * TP, hgt = (r1 - r0 + 1) * TP; if (x > vx1 || y0 > vy1 || x + TP < vx0 || y0 + hgt < vy0) continue;
-      for (let n = 0; n < 5; n++) { const u = (hh(col * 7 + n, r0) + t * (.9 + hh(n, col) * .6)) % 1; c.globalAlpha = .75 * (1 - u * .4); c.fillStyle = n % 2 ? '#d8f4ff' : '#8fd6ff'; c.fillRect(x + 2 + hh(col + n * 3, 9) * 26, y0 + u * (hgt - 12), 2, 12); }
-      c.fillStyle = '#eafaff'; for (let n = 0; n < 4; n++) { const ph = t * 5 + n * 1.7 + col; c.globalAlpha = .55 + .3 * Math.sin(ph); c.fillRect(x + n * 8 + Math.sin(ph) * 2, y0 + hgt - 3 + Math.cos(ph * 1.3) * 2, 6, 4); }
-      c.globalAlpha = .2; c.fillRect(x - 2, y0 + hgt + 2 + Math.sin(t * 3 + col) * 2, TP + 4, 3); }
+    /* ВОДА — ОДИН ЕФЕКТ НА ВЕСЬ САД (власник 28.12: «всюди однаковий ефект води»): відблиски повільно пливуть за течією, дрібна брижа, рідкі іскри */
+    for (const [col, r] of waterCells) { const x = col * TP, y = r * TP; if (x > vx1 || y > vy1 || x + TP < vx0 || y + TP < vy0) continue;
+      const u = (hh(col, r) + t * 7 / TP) % 1, v = hh(col * 3, r * 7), w = .5 + .5 * Math.sin(t * 1.6 + col * 1.3 + r * .9);
+      c.fillStyle = '#9adcff'; c.globalAlpha = .16 + .26 * w; c.fillRect(Math.round(x + v * 20), Math.round(y + u * TP), 10, 2); c.globalAlpha = (.16 + .26 * w) * .6; c.fillRect(Math.round(x + v * 20) + 3, Math.round(y + u * TP) + 2, 6, 1);
+      if (!far) { c.globalAlpha = .18 + .14 * (1 - w); c.fillRect(Math.round(x + ((u * 1.7 + v) % 1) * 24), Math.round(y + ((v * 3 + u * .5) % 1) * 28), 5, 1);
+        const sp = hh(col * 9, r * 3); if (sp > .72) { const k = Math.pow(Math.max(0, Math.sin(t * 1.3 + sp * 40)), 10); if (k > .05) { const sx = Math.round(x + hh(col, r * 5) * 26), sy = Math.round(y + hh(col * 5, r) * 26); c.fillStyle = '#ffffff'; c.globalAlpha = k * .9; c.fillRect(sx, sy - 2, 2, 6); c.fillRect(sx - 2, sy, 6, 2); } } } }
+    /* ВОДОСПАДИ (власник 28.12: «ефектніше»): швидкі струмені різної довжини, блиск на гребені, піна, бризки дугами, туман і хвилі від підніжжя */
+    for (const [x, y0, hgt, col] of falls) { const r0 = col + 3, r1 = col + 5, yb = y0 + hgt; if (x > vx1 || y0 - 20 > vy1 || x + TP < vx0 || yb + 60 < vy0) continue;
+      for (let n = 0; n < 8; n++) { const sp = 1.1 + hh(n, col) * .9, u = (hh(col * 7 + n, r0) + t * sp) % 1, L = 10 + hh(n * 3, col) * 22; c.globalAlpha = (.5 + .4 * hh(n, r0)) * (1 - u * .35); c.fillStyle = n % 3 ? '#d8f4ff' : '#ffffff'; c.fillRect(x + Math.round(hh(col + n * 3, 9) * 15) * 2, Math.round(y0 + u * u * (hgt - L)), 2, L); }
+      c.fillStyle = '#ffffff'; for (let n = 0; n < 3; n++) { c.globalAlpha = .35 + .5 * Math.max(0, Math.sin(t * 4 + n * 2.1 + col * 1.7)); c.fillRect(x + n * 11 + Math.round(Math.sin(t * 2 + n + col) * 3), y0 - 2, 7, 2); }
+      if (!far) { c.globalAlpha = .16 + .05 * Math.sin(t * 1.4 + col); c.drawImage(AR.glowSprite('#dff4ff'), x - 34, yb - 34, 100, 56); }
+      c.fillStyle = '#f2fcff'; for (let n = 0; n < 5; n++) { const ph = t * 6 + n * 1.7 + col * 2.3; c.globalAlpha = .6 + .35 * Math.sin(ph); c.fillRect(x + n * 7 + Math.round(Math.sin(ph) * 3), yb - 5 + Math.round(Math.cos(ph * 1.3) * 3), 8, 5); }
+      if (!far) for (let n = 0; n < 4; n++) { const u = (hh(col * 3 + n, r1) + t * (.8 + hh(n, col * 2) * .5)) % 1, dx = (hh(n, col * 5) - .5) * 44; c.globalAlpha = .9 * (1 - u); c.fillRect(Math.round(x + 16 + dx * u), Math.round(yb - 4 - Math.sin(u * Math.PI) * (14 + hh(n, col) * 16) + u * 8), 2, 2); }
+      c.fillStyle = '#bfeaff'; for (let k = 0; k < 3; k++) { const u = (t * .45 + k / 3 + hh(col, 5) * .2) % 1; c.globalAlpha = .34 * (1 - u); c.fillRect(x - 2 + Math.round(hh(col, k) * 8), Math.round(yb + 6 + u * 44), TP - 6, 2); } }
     c.globalAlpha = 1;
   }
   /** Запилювачі біля квіток: джмелі (томат, перець, баклажан — запилення вібрацією) і бджоли — кружляють, сідають, летять далі. */
@@ -369,7 +377,7 @@ NX.bioScene = (() => {
       c.globalAlpha = a; c.fillStyle = '#8aeaff'; c.fillRect(Math.round((b.x - b.rx * .95) * TP) - 2, Math.round((b.y + b.ry * .2) * TP) - 13 + Math.round((t * 6) % 3), 4, 2); }   // сухий клімат: вода йде під землею — пісок біля коренів темніє, у лійці булькає
     c.globalAlpha = 1;
     { const dm = B.domes.find(d => d.sec === wet.sec); if (irr === 'mist' && dm) { const a = Math.sin(wk / .27 * Math.PI); for (let n = 0; n < 8; n++) { const mx = (dm.cx + (hh(n, 91) - .5) * dm.rx * 1.5) * TP + Math.sin(t * .5 + n) * 20, my = (dm.cy + (hh(n, 92) - .6) * dm.ry * 1.3) * TP - t * 6 % 20; c.globalAlpha = .2 * a; c.drawImage(AR.glowSprite('#dff4ff'), mx - 70, my - 26, 140, 52); } c.globalAlpha = 1; } }   // під куполами замість крапель — туман
-    for (const p of B.pipes) { if (!p.len) { p.len = 0; p.cum = [0]; for (let n = 1; n < p.poly.length; n++) { p.len += Math.hypot(p.poly[n][0] - p.poly[n - 1][0], p.poly[n][1] - p.poly[n - 1][1]); p.cum.push(p.len); } }
+    if (B.PIPES !== false) for (const p of B.pipes) { if (!p.len) { p.len = 0; p.cum = [0]; for (let n = 1; n < p.poly.length; n++) { p.len += Math.hypot(p.poly[n][0] - p.poly[n - 1][0], p.poly[n][1] - p.poly[n - 1][1]); p.cum.push(p.len); } }
       const water = p.sys === 'water', on = p.sec ? (water ? SIM.watering(p.sec, t) : SIM.state(p.sec).day > .5) : true; if (!on) continue; const gap = water ? 2.2 : 3.4, sp = water ? (p.sec ? 3 : 1.6) : 4.5, dirUp = !p.sec && water;
       for (let k = 0; k * gap < p.len; k++) { let u = (k * gap + t * sp) % p.len; if (dirUp) u = p.len - u; let n = 1; while (n < p.cum.length - 1 && p.cum[n] < u) n++; const f = (u - p.cum[n - 1]) / Math.max(.001, p.cum[n] - p.cum[n - 1]), x = (p.poly[n - 1][0] + (p.poly[n][0] - p.poly[n - 1][0]) * f) * TP, y = (p.poly[n - 1][1] + (p.poly[n][1] - p.poly[n - 1][1]) * f) * TP; if (x < vx0 - 8 || x > vx1 + 8 || y < vy0 - 8 || y > vy1 + 8) continue;
         const kd = B.at(Math.floor(x / TP), Math.floor(y / TP)); if (kd === K.PATH || kd === K.PLAZA || B.pipeHidden(x / TP, y / TP, !p.sec)) continue; c.globalAlpha = .9; c.fillStyle = water ? '#e8fcff' : '#ffe0fa'; c.fillRect(Math.round(x) - 2, Math.round(y) - 1, 4, 2); c.globalAlpha = .35; c.fillRect(Math.round(x) - 4, Math.round(y) - 2, 8, 4); } }   // вода й струм біжать трубами: до сектора — лише коли він поливається чи в ньому день
