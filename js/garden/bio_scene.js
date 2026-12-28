@@ -312,6 +312,11 @@ NX.bioScene = (() => {
         c.globalAlpha = .42 * a; c.fillStyle = '#7fe6ff'; c.fillRect(g.x, y, g.w, 6);
         c.globalAlpha = .95 * a; c.fillStyle = '#f0feff'; c.fillRect(g.x, y, g.w, 1); c.fillStyle = '#ff86c4'; c.fillRect(g.x, y + 1, 3, 4); c.fillRect(g.x + g.w - 3, y + 1, 3, 4); }
       c.globalAlpha = 1; }
+    /* Місячний міст-голограма: хвиля світла біжить настилом, доріжкою пливуть вогники (нерухоме — bio_art.js: moonDeck) */
+    { const m = AR.moonBox(); if (!(m.x0 > vx1 || m.x0 + m.w < vx0 || m.y0 - 60 > vy1 || m.y0 + m.h < vy0)) { const q = (t * .28) % 1.5;
+        if (q < 1) for (let k = 0; k < 9; k++) { const X = Math.round((m.x0 + q * m.w + k * 2) / 2) * 2; if (X >= m.x0 + m.w) break; const up = Math.round(AR.rise(X / S) * S); c.globalAlpha = .34 * (1 - k / 9); c.fillStyle = '#ffffff'; c.fillRect(X, m.y0 - up, 2, m.h); }
+        c.fillStyle = '#ffffff'; for (let k = 0; k < 6; k++) { const u = (t * .12 + k / 6) % 1, X = Math.round(m.x0 + u * m.w), up = Math.round(AR.rise(X / S) * S); c.globalAlpha = .85 * Math.sin(u * Math.PI); c.fillRect(X, m.y0 - up + Math.round(m.h * .5) - 1, 4, 2); }
+        c.globalAlpha = 1; } }
     /* ВОДА — ОДИН ЕФЕКТ НА ВЕСЬ САД (власник 28.12: «всюди однаковий ефект води»): відблиски повільно пливуть за течією, дрібна брижа, рідкі іскри */
     for (const [col, r] of waterCells) { const x = col * TP, y = r * TP; if (x > vx1 || y > vy1 || x + TP < vx0 || y + TP < vy0) continue;
       const u = (hh(col, r) + t * 7 / TP) % 1, v = hh(col * 3, r * 7), w = .5 + .5 * Math.sin(t * 1.6 + col * 1.3 + r * .9);
