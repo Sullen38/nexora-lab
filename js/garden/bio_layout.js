@@ -101,8 +101,11 @@
 
   // ---------- серце світу: острів, брама, вузли систем ----------
   B.addModule({ id: 'core', build() {
-    B.plaza('island', MID, z(34.4), 3.5, 2.8, 3);                            // острів сакури — сюди Nexi приїжджає ліфтом
-    B.thing('sakura', MID, z(34.4) - .7, {}); B.stop('view', 'island', MID - .5, z(34.4) + 1); B.entry = [MID - 1, Math.round(z(34.4) + .6)];
+    /* ОСТРІВ САКУРИ — ТОЙ САМИЙ ОСТРІВЕЦЬ-ЛІФТ, ЩО В КІМНАТІ (власник 28.12): диск 344 × 2·ISLE.B пікселів растра світу (garden/sakura_lift.js: view),
+     * тут — лише його слід для ходи; малює його сцена (bio_scene.js), у растр землі він не потрапляє, бо злітає й сідає. */
+    B.ISLE = { B: 60 };
+    B.plaza('island', MID, z(34.4), 5.3, B.ISLE.B / 32 - .05, 3);
+    B.thing('sakura', MID, z(34.4) - .2, {}); B.stop('view', 'island', MID - 2.5, z(34.4) + .6); B.entry = [MID + 1, Math.round(z(34.4))];   /* Nexi стає праворуч від сакури й трохи спереду — як на камені в кімнаті */
     const GY0 = z(79.6); B.solid('pier', MID, GY0 - 3, 3.2, 1.4);                                 // кам'яний причіл брами над ставом: вона стоїть лицем до нас
     B.plaza('gate', MID, GY0, 4.6, 1.8, 6);                              // майданчик, куди виходять гості
     B.thing('gate', MID, GY0 - 1.6, {}); B.stop('view', 'gate', MID - .5, GY0); B.guestEntry = [MID - 1, Math.round(GY0 - .6)];

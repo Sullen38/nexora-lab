@@ -129,6 +129,7 @@
   }
 
   let DISC = null, TREE = null, discB = 0;
+  const ALT = {};                                                    /* диски іншої глибини для інших сцен (Біосфера) — див. view() */
   const lift = NX.addObject({
     id: 'sakura', name: 'obj.sakura', act: 'sakura',
     cx: 768, cy: 470, k: 1, U: .5, RX: 66, RY: 12, h: 4, D: 80,      // центр і радіуси (кімната), k — перспектива, U — од. на піксель, h — висота борту, D — глибина спуску
@@ -144,6 +145,17 @@
       this.hit = { x: x - this.RX, y: y - this.RY - this.h, w: this.RX * 2, h: this.RY * 2 + this.h };
       const B = Math.max(8, Math.round(this.RY / this.U)); if (B !== discB) { discB = B; DISC = buildDisc(B); }
       if (!TREE) TREE = buildTree();
+    },
+    /** БІОСФЕРА (власник 28.12: «це має бути такий самий острівець, як у нас і в кімнаті»): намалювати ЦЕЙ САМИЙ острівець і сакуру
+     *  в іншій сцені. o: x, y — центр верху диска (у координатах тієї сцени), U — розмір пікселя, B — піввисота еліпса в пікселях
+     *  (у саду дивимось більше згори, тож диск глибший), up — на скільки піднятий, bob — пружина. fn(lift) кличе drawBack / drawTree;
+     *  після цього все повертається, як було, — кімната нічого не помічає. */
+    view(o, fn) {
+      const keep = { cx: this.cx, cy: this.cy, k: this.k, U: this.U, RX: this.RX, RY: this.RY, h: this.h, D: this.D, drop: this.drop, bob: this.bob }, d0 = DISC, b0 = discB;
+      if (!ALT[o.B]) ALT[o.B] = buildDisc(o.B); if (!TREE) TREE = buildTree();
+      DISC = ALT[o.B]; discB = o.B;
+      Object.assign(this, { cx: o.x, cy: o.y, U: o.U, k: o.U * 2, RX: A * o.U, RY: o.B * o.U, h: TH * o.U, D: 1, drop: -(o.up || 0), bob: o.bob || 0 });
+      try { fn(this); } finally { Object.assign(this, keep); DISC = d0; discB = b0; }
     },
     /** Де Nexi стоїть на острівці (камінь праворуч від сакури). */
     stand() { return [this.cx + 40 * S * this.k, this.cy - this.h]; },

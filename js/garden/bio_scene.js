@@ -33,7 +33,7 @@ NX.bioScene = (() => {
   /* де в горщику стоїть рослина: майже в центрі ґрунту (власник 28.12: «по центру горщика»); було .5 — ближче до переднього борту */
   const PLANT_Y = .12;
   const SAK = B.things.find(q => q.type === 'sakura') || { c: B.COLS / 2, r: 0 };   /* сакура на острові — де б не стояв острів */
-  const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null, free: false }, nexi: null, mark: null, fade: 0, out: 0, leave: null, card: null };
+  const G = { on: false, ready: false, level: 1, cam: { x: 480, y: 460, k: 1, to: null, free: false }, nexi: null, mark: null, fade: 0, out: 0, leave: null, card: null, ride: null, air: 0, bob: 0, bobV: 0, rip: -9, fx: [] };
   const chunks = [], sprites = [], waterCells = [], falls = [];
   let warm = null;
   const bake = { cv: null, key: '', want: '', t: 0 };   /* запасне полотно предметів для загального огляду (див. frame) */
@@ -46,11 +46,12 @@ NX.bioScene = (() => {
       c.translate(-cx * CW * TP, -cy * CR * TP); AR.paint(c, cx * CW - 4, cy * CR - 4, cx * CW + CW + 3, cy * CR + CR + 3);
       chunks.push({ cv, x: cx * CW * TP, y: cy * CR * TP }); yield (cy * nx + cx + 1) / (nx * ny);
     }
-    for (const th of B.things) if (th.type !== 'door') sprites.push({ th, x: th.c * TP, y: th.r * TP });
+    for (const th of B.things) if (th.type !== 'door' && th.type !== 'sakura') sprites.push({ th, x: th.c * TP, y: th.r * TP });
     for (const b of B.beds) sprites.push({ th: { type: 'probe', sec: b.sec }, bed: b, x: (b.x - b.rx * .82) * TP, y: (b.y + b.ry * .72) * TP + 16 });
     for (const b of B.beds) sprites.push({ th: { type: 'plaque', bed: b.id }, x: (b.x + b.rx * .78) * TP, y: (b.y + b.ry * .72) * TP + 16 });
     for (const b of B.beds) if (NX.bioFlora.has(b.id)) sprites.push({ th: { type: 'flora', id: b.id }, sec: b.sec, x: b.x * TP, y: (b.y + b.ry * (NX.bioFlora.front(b.id) ? .5 : PLANT_Y)) * TP, ph: b.x * 7 });   // рослина стоїть у своєму ложі
     for (const d of B.domes) { sprites.push({ th: { type: 'dome-back', d }, x: d.cx * TP, y: (d.cy - d.ry) * TP }); sprites.push({ th: { type: 'dome-front', d }, x: d.cx * TP, y: (d.cy + d.ry) * TP + 6 }); }
+    sprites.push({ th: { type: 'isle' }, fn: isleTree, x: IX, y: IY });                                                    /* сакура острівця-ліфта — за глибиною серед предметів */
     sprites.sort((a, b) => a.y - b.y);
     for (let r = 0; r < B.ROWS; r++) for (let c = 0; c < B.COLS; c++) { const k = B.at(c, r);
       if (k === K.WATER && B.at(c - 1, r) === K.WATER && B.at(c + 1, r) === K.WATER && B.at(c, r - 1) !== K.GROUND && B.at(c, r + 1) !== K.GROUND) waterCells.push([c, r, B.waters.some(w => w.type === 'pond' && w.inside(c + .5, r + .5))]);
@@ -104,6 +105,7 @@ NX.bioScene = (() => {
   const lost = () => { const n = G.nexi, Lp = L(), cm = G.cam; if (!n) return false; const sx = Lp.vw / 2 + (n.x - cm.x) * cm.k, sy = Lp.vh / 2 + (n.y - 28 - cm.y) * cm.k; return cm.free || sx < 10 || sx > Lp.vw - 10 || sy < 30 || sy > Lp.vh - 20; };
   /** Один тап: Nexi йде туди стежками (рушає одразу). Тап по кнопці — камера повертається до нього. */
   function tap(sx, sy) {
+    if (G.ride) return;                                                                                                   /* острівець летить — чекаємо */
     const n = G.nexi; if (!n) return; const b = btn();
     if (lost() && !G.card && sx >= b[0] && sx <= b[0] + b[2] && sy >= b[1] && sy <= b[1] + b[3]) { G.cam.free = false; const lv = levels(); look(n.x, n.y - 26, Math.max(G.cam.k, lv[1] * .8)); return; }
     const [x, y] = toWorld(sx, sy);
@@ -112,7 +114,7 @@ NX.bioScene = (() => {
     if (tc && (!hit || tc.d < Math.abs(x - hit.x * B.T) + Math.abs(y - (hit.y + hit.ry * PLANT_Y) * B.T) * .3)) { openTech(tc); return; }
     if (hit) { G.card = { bed: hit, t0: NX.time, dx: 0, dy: 0, out: 0 }; n.auto = false; n.arrive = q => { q.look = NX.time + 6; q.arrive = null; }; if (!(hit.stop && n.goTo((hit.stop[0] + 1) * B.T, (hit.stop[1] + 1) * B.T))) n.arrive = null; G.mark = null;
       const im = NX.bioFlora.sprite(hit.id), kk = Math.max(G.cam.k, levels()[1]), top = (im ? im.oy / S : 20); G.cam.free = true; look(hit.x * B.T, hit.y * B.T - top / 2 + L().vh * .235 / kk, kk); return; }   // камера ставить рослину над карткою   // тап по рослині чи її табличці — картка виду, Nexi йде до неї
-    if (G.leave && !G.out && Math.abs(x - SAK.c * B.T) < 34 && y > SAK.r * B.T - 72 && y < SAK.r * B.T + 4) { n.auto = false; const go = () => { G.out = .001; }; if (!n.goTo((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)) go(); else n.arrive = () => { n.arrive = null; go(); }; return; }   // тап по сакурі на острові — Nexi йде до ліфта й повертається в кімнату
+    if (G.leave && !G.out && Math.abs(x - SAK.c * B.T) < 34 && y > SAK.r * B.T - 72 && y < SAK.r * B.T + 4) { n.auto = false; const go = () => { G.ride = { dir: -1, q: 0 }; n.dir = 1; n.back = false; burst(14); };   /* острівець здіймається з Nexi — так само, як привіз */ if (!n.goTo((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)) go(); else n.arrive = () => { n.arrive = null; go(); }; return; }   // тап по сакурі на острові — Nexi йде до ліфта й повертається в кімнату
     const q = B.nearest(x / B.T, y / B.T, 3.5); if (!q) return;
     n.auto = false; n.arrive = null; if (n.goTo(q[0] * B.T, q[1] * B.T)) { G.mark = { x: q[0] * B.T, y: q[1] * B.T, t: NX.time }; if (G.cam.k >= levels()[1] * .7) G.cam.free = false; }
   }
@@ -196,7 +198,7 @@ NX.bioScene = (() => {
     const now = performance.now() / 1000, dt = Math.min(.1, now - Lp.last); Lp.last = now; NX.time += dt; Lp.frames++;
     SIM.step(dt, NX.time);
     const t = NX.time, c = Lp.c, cm = G.cam, W = Lp.canvas.width, H = Lp.canvas.height, dpr = Lp.dpr;
-    for (const a of AC.list) a.update(dt); if (G.nexi) { AC.life(G.nexi, t); const n = G.nexi; if (n.moving && !cm.free && !cm.to && !pts.size) { const a = 1 - Math.exp(-dt * 4), to = { x: n.x, y: n.y - 26, k: cm.k }; clampCam(to); cm.x += (to.x - cm.x) * a; cm.y += (to.y - cm.y) * a; } }
+    for (const a of AC.list) a.update(dt); rideStep(dt, t); if (G.nexi) { AC.life(G.nexi, t); const n = G.nexi; if (n.moving && !cm.free && !cm.to && !pts.size) { const a = 1 - Math.exp(-dt * 4), to = { x: n.x, y: n.y - 26, k: cm.k }; clampCam(to); cm.x += (to.x - cm.x) * a; cm.y += (to.y - cm.y) * a; } }
     if (cm.to) { const a = 1 - Math.exp(-dt * 6); cm.x += (cm.to.x - cm.x) * a; cm.y += (cm.to.y - cm.y) * a; cm.k += (cm.to.k - cm.k) * a; if (Math.abs(cm.to.k - cm.k) < .002 && Math.hypot(cm.to.x - cm.x, cm.to.y - cm.y) < .3) { Object.assign(cm, cm.to); cm.to = null; } }
     const s = cm.k * dpr / S, ox = W / 2 - cm.x * S * s, oy = H / 2 - cm.y * S * s;                     // растр світу (S px на од.) → пікселі полотна
     const vx0 = (0 - ox) / s, vy0 = (0 - oy) / s, vx1 = (W - ox) / s, vy1 = (H - oy) / s;              // видимий прямокутник у пікселях растру
@@ -210,15 +212,16 @@ NX.bioScene = (() => {
       const x0 = Math.round(ch.x * s + ox), y0 = Math.round(ch.y * s + oy), x1 = Math.round((ch.x + ch.cv.width) * s + ox), y1 = Math.round((ch.y + ch.cv.height) * s + oy); c.drawImage(ch.cv, x0, y0, x1 - x0, y1 - y0); }
     c.setTransform(s, 0, 0, s, ox, oy);
     live(c, t, vx0, vy0, vx1, vy1, s);
+    isleBack(c, t, dt, vy0);
     if (G.mark) { const m = G.mark, q = (t - m.t) % 1.2 / 1.2, n = G.nexi; if (!n || !n.moving || n.auto) G.mark = null; else { c.globalAlpha = .9 * (1 - q); c.fillStyle = '#3be8ff'; const r = 6 + q * 14, X = m.x * S, Y = m.y * S; c.fillRect(X - r, Y - 1, r * 2, 2); c.fillRect(X - 1, Y - r * .5, 2, r); c.globalAlpha = 1; c.fillStyle = '#c8f8ff'; c.fillRect(X - 3, Y - 2, 6, 4); } }   // куди йде Nexi
     /* ЗАГАЛЬНИЙ ОГЛЯД: здалеку (s < .45) предмети не гойдаються, тож тіні й усі предмети малюються один раз у запасне полотно
      * й далі кладуться одним шматком, доки камера стоїть (оновлення раз на 3 с — рослини ростуть). Без цього великий сад
      * (1300+ предметів у кадрі) на огляді давав 33 кадри/с замість 60. Персонажі здалеку малюються поверх предметів. */
     const acts = AC.list.slice().sort((a, b) => a.y - b.y); let ai = 0;
-    const far = s < .45 && !cm.to && !pts.size, key = far ? W + ',' + H + ',' + s.toFixed(5) + ',' + ox.toFixed(1) + ',' + oy.toFixed(1) : '';
+    const far = s < .45 && !cm.to && !pts.size && !G.ride && !G.bob, key = far ? W + ',' + H + ',' + s.toFixed(5) + ',' + ox.toFixed(1) + ',' + oy.toFixed(1) : '';
     const statics = (q, withActors) => { shadows(q, vx0, vy0, vx1, vy1);
       for (const sp of sprites) { if (withActors) while (ai < acts.length && acts[ai].y * S <= sp.y) acts[ai++].draw(q, t);                 // персонажі — за глибиною між предметами
-        if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (!im) continue; const X = Math.round(sp.x - im.ox), Y = Math.round(sp.y - im.oy);
+        if (sp.fn) { sp.fn(q, t); continue; } if (sp.y < vy0 - 10 || sp.y > vy1 + 330 || sp.x < vx0 - 200 || sp.x > vx1 + 200) continue; const im = AR.sprite(sp.th); if (!im) continue; const X = Math.round(sp.x - im.ox), Y = Math.round(sp.y - im.oy);
         if (!im.sway || s < .45) { q.drawImage(im.cv, X, Y); continue; }                                                                  // здалеку гойдання не видно — малюємо цілим
         const w = im.cv.width, ph = sp.x * .05 + sp.y * .03, a1 = Math.sin(t * 1.3 + ph) * im.sway, a2 = Math.sin(t * 2.9 + ph * 1.7) * im.sway * .35;
         for (let y0 = 0; y0 < im.cv.height; y0 += 12) { const bh = Math.min(12, im.cv.height - y0), h = Math.max(0, (im.oy - y0 - bh / 2) / im.oy); q.drawImage(im.cv, 0, y0, w, bh, X + Math.round((a1 + a2) * h * h), Y + y0, w, bh); } } };   // рослина гойдається смугами: низ стоїть, верхівка ходить
@@ -228,6 +231,7 @@ NX.bioScene = (() => {
     } else statics(c, true);
     bake.want = key;
     while (ai < acts.length) acts[ai++].draw(c, t);
+    isleFx(c, t, dt);
     bees(c, t, vx0, vy0, vx1, vy1); foragers(c, t, dt, vx0, vy0, vx1, vy1); care(c, t, dt, vx0, vy0, vx1, vy1);
     light(c, t, vx0, vy0, vx1, vy1);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -236,6 +240,51 @@ NX.bioScene = (() => {
     if (lost() && !G.card) { const b = btn().map(v => Math.round(v * dpr)), f = G.nexi.face(); c.fillStyle = '#0a0920'; c.fillRect(b[0] - 3 * dpr, b[1] - 3 * dpr, b[2] + 6 * dpr, b[3] + 6 * dpr); c.fillStyle = '#3be8ff'; c.fillRect(b[0] - dpr, b[1] - dpr, b[2] + 2 * dpr, b[3] + 2 * dpr); c.fillStyle = '#120f2c'; c.fillRect(b[0] + dpr, b[1] + dpr, b[2] - 2 * dpr, b[3] - 2 * dpr);
       if (f.width) c.drawImage(f, 6, 4, 36, 30, b[0] + 4 * dpr, b[1] + 6 * dpr, b[2] - 8 * dpr, (b[2] - 8 * dpr) * 30 / 36); }                  // кнопка «до Nexi»: його портрет
     requestAnimationFrame(() => Lp.frame());
+  }
+  // ---------- ОСТРІВ САКУРИ: ТОЙ САМИЙ ОСТРІВЕЦЬ-ЛІФТ, ЩО В КІМНАТІ (власник 28.12) ----------
+  /* Диск і сакуру малює сам ліфт кімнати (garden/sakura_lift.js: view → drawBack / drawTree) — мох, ставок із коропами, ліхтар, бамбук,
+   * пелюстки, метелик; тут — лише політ. ПРИЇЗД: острівець із Nexi спускається згори в рожевому промені, довкола вихор пелюсток, на воді
+   * росте тінь і світиться місце посадки; сів — пружинить, по озеру йдуть кола, пелюстки врозліт. ВІД'ЇЗД (тап по сакурі): те саме вгору,
+   * наприкінці екран гасне й ліфт піднімає Nexi в кімнату. */
+  const ISLE = B.plazas.find(p => p.id === 'island'), IX = ISLE.cx * TP, IY = ISLE.cy * TP, RIDE = { H: 620, down: 3.6, up: 2.6 }, LF = () => NX.objects && NX.objects.sakura;
+  const isleV = () => ({ x: IX, y: IY, U: 1, B: B.ISLE.B, up: G.air, bob: G.bob });
+  const PET = ['#ffaed8', '#ffd4ec', '#ff84c2'];
+  function burst(n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 150; G.fx.push({ x: IX + Math.cos(a) * 40, y: IY - 70 - Math.random() * 50 - G.air, vx: Math.cos(a) * v, vy: -60 - Math.random() * 120, t: 0, c: i % 3 }); } }
+  function rideStep(dt, t) {
+    const n = G.nexi, r = G.ride;
+    if (r) { r.q = Math.min(1, r.q + dt / (r.dir > 0 ? RIDE.down : RIDE.up)); const e = r.q < .5 ? 2 * r.q * r.q : 1 - 2 * (1 - r.q) * (1 - r.q); G.air = RIDE.H * (r.dir > 0 ? 1 - e : e); if (n) n.idle = 0;
+      if (r.dir > 0 && r.q >= 1) { G.ride = null; G.air = 0; G.bobV = 70; G.rip = t; burst(26); const lf = LF(); if (lf) lf.shakeT = t; }      /* сів: пружина, кола на воді, пелюстки, крона здригається */
+      else if (r.dir < 0 && r.q > .62 && !G.out) G.out = .001; }
+    if (G.bob || G.bobV) { G.bobV += (-190 * G.bob - 11 * G.bobV) * dt; G.bob += G.bobV * dt; if (Math.abs(G.bob) < .05 && Math.abs(G.bobV) < 1) G.bob = G.bobV = 0; }
+    if (n) n.hop = Math.abs(n.x * S - IX) < 176 && Math.abs(n.y * S - IY) < B.ISLE.B + 6 ? G.air - G.bob : 0;                                  /* хто стоїть на острівці — рухається разом із ним */
+  }
+  /** Під усіма: місце посадки на воді, промінь, сам диск, кола на воді після посадки. */
+  function isleBack(c, t, dt, vy0) {
+    const lf = LF(), RX = 172, RY = B.ISLE.B, u = Math.min(1, G.air / RIDE.H);
+    if (G.air > 1) {
+      c.globalAlpha = .34 * (1 - u * .7); c.fillStyle = '#04061a'; c.beginPath(); c.ellipse(IX, IY + 8, RX * (1 - u * .45), RY * (1 - u * .45), 0, 0, 7); c.fill();          // тінь острівця на воді росте, що нижче він
+      c.globalAlpha = .5 + .3 * Math.sin(t * 6); c.strokeStyle = '#ff86c4'; c.lineWidth = 3; c.setLineDash([14, 10]); c.lineDashOffset = -t * 40; c.beginPath(); c.ellipse(IX, IY + 4, RX + 6, RY + 6, 0, 0, 7); c.stroke(); c.setLineDash([]);   // місце посадки
+      c.globalAlpha = 1; c.save(); c.globalCompositeOperation = 'lighter'; const y0 = Math.min(vy0, IY - G.air - 400), g = c.createLinearGradient(0, y0, 0, IY); g.addColorStop(0, 'rgba(255,150,210,.42)'); g.addColorStop(1, 'rgba(255,150,210,.05)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(IX - RX * .45, y0); c.lineTo(IX + RX * .45, y0); c.lineTo(IX + RX, IY); c.lineTo(IX - RX, IY); c.closePath(); c.fill(); c.restore();   // промінь ліфта
+    }
+    c.globalAlpha = 1;
+    const q = (t - G.rip) / 1.8; if (q >= 0 && q < 1) for (let i = 0; i < 3; i++) { const w = q - i * .16; if (w <= 0) continue; c.globalAlpha = (1 - q) * .8; c.strokeStyle = '#bfeaff'; c.lineWidth = 3; c.beginPath(); c.ellipse(IX, IY + 6, RX + 10 + w * 190, RY + 8 + w * 90, 0, 0, 7); c.stroke(); }   // кола по озеру
+    c.globalAlpha = 1;
+    if (lf && lf.view) { lf.koiPh += dt; lf.view(isleV(), L => L.drawBack(c, t)); }
+  }
+  /** Сакура острівця (стоїть серед предметів за глибиною) і вихор пелюсток, поки він летить. */
+  function isleTree(c, t) {
+    const lf = LF(); if (lf && lf.view) lf.view(isleV(), L => L.drawTree(c, t));
+    if (G.air > 1) { const v = Math.min(1, G.air / 60) * Math.min(1, (RIDE.H - G.air) / 60 + .4); c.globalAlpha = v;
+      for (let i = 0; i < 34; i++) { const a = t * (3.2 + (i % 3)) + i * 1.7, rr = .5 + .55 * ((i * .381) % 1), hh2 = ((i * .137 + t * .4) % 1) * 150, px = IX + Math.cos(a) * 172 * rr, py = IY - G.air + Math.sin(a) * B.ISLE.B * rr - hh2 + 20;
+        c.fillStyle = PET[i % 3]; c.fillRect(Math.round(px), Math.round(py), 4, 2); c.fillStyle = '#dc56a4'; c.fillRect(Math.round(px) + (Math.sin(a * 3) > 0 ? 2 : 0), Math.round(py) + 2, 2, 2); }
+      c.globalAlpha = 1; }
+  }
+  /** Поверх усіх: пелюстки, що розлетілись при посадці чи зльоті. */
+  function isleFx(c, t, dt) {
+    for (let i = G.fx.length - 1; i >= 0; i--) { const p = G.fx[i]; p.t += dt; if (p.t > 1.6) { G.fx.splice(i, 1); continue; } p.vy += 260 * dt; p.vx *= 1 - dt * 1.4; p.x += p.vx * dt; p.y += p.vy * dt;
+      c.globalAlpha = Math.min(1, (1.6 - p.t) * 2); c.fillStyle = PET[p.c]; c.fillRect(Math.round(p.x + Math.sin(p.t * 9 + i) * 4), Math.round(p.y), 4, 2); }
+    c.globalAlpha = 1;
   }
   /** Тіні на землі під усім, що стоїть: світло падає згори ліворуч, тож тінь лягає трохи праворуч — це дає світу об'єм. */
   const SHW = { mast: .9,   sprinkler: .9, palm: .45,  flora: .62, tree: .5, pine: .5, bush: .75, 'sakura-s': .5, sakura: .5, bamboo: .5, lantern: 1.3, growlamp: .6, hive: .9, dronebase: .9, sign: .8, console: .9, filters: .9, geo: .9, tank: .8, rock: .9, gate: .7, pavilion: .8 };
@@ -379,12 +428,12 @@ NX.bioScene = (() => {
   }
   /** Відкрити Біосферу (поки що — попередній перегляд етапу A). */
   function open(o) {
-    bridge(); ensure(); G.on = true; G.leave = (o && o.leave) || null; G.fade = 1; G.out = 0; G.cam.to = null;
+    bridge(); ensure(); G.on = true; G.leave = (o && o.leave) || null; G.fade = 1; G.out = 0; G.cam.to = null; G.ride = { dir: 1, q: 0 }; G.air = RIDE.H; G.bob = G.bobV = 0; G.fx.length = 0;   /* Nexi приїжджає на острівці-ліфті згори */
     hidden = [...document.body.children].filter(el => el !== L().canvas && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE').map(el => [el, el.style.visibility]); hidden.forEach(([el]) => { el.style.visibility = 'hidden'; });   // інтерфейс кімнати тут зайвий
     AC.clear(); G.nexi = AC.add(AC.nexi((B.entry[0] + 1) * B.T, (B.entry[1] + 1) * B.T)); G.cam.free = false;
     look(G.nexi.x, G.nexi.y - 40, 1, true);
   }
-  function close() { G.on = false; G.out = 0; G.card = null; pts.clear(); drag = pinch = null; if (hidden) hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden = null; }
+  function close() { G.on = false; G.out = 0; G.ride = null; G.air = 0; if (G.nexi) G.nexi.hop = 0; G.card = null; pts.clear(); drag = pinch = null; if (hidden) hidden.forEach(([el, v]) => { el.style.visibility = v; }); hidden = null; }
   // перегляд: #bio або ?bio=1 (знак питання переживає вхід у Vercel і пересилання посилання, решітка — не завжди)
   if (/(^|[#&-])bio\b/.test(location.hash) || /[?&]bio\b/.test(location.search)) { const wait = () => (NX.boot && NX.boot.done ? open() : setTimeout(wait, 120)); addEventListener('load', wait); }
   return Object.assign(G, { open, close, look, focus, tap, plantAt, levels, sectorAt, sectorBox, toWorld, doubleTap });

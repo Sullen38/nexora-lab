@@ -49,7 +49,7 @@ NX.bioActors = (() => {
         const mv = this.moving && !this.riding, p = poseFor(mv ? (this.run ? 'run' : 'walk') : 'stand', t, mv); if (this.back || (!this.moving && t < this.look)) p.back = 1;
         p.antX = mv ? -this.dir * 1.5 : Math.sin(t * 2) * .6; p.antY = 0; p.vel = mv ? this.dir * (this.run ? .9 : .4) : 0; p.thrust = 0;
         renderBot(NX.nexi.look, p, t, cv);
-        const X = Math.round(this.x * S), Y = Math.round((this.y - this.lift()) * S), w = SW * S, h = SH * S;
+        const X = Math.round(this.x * S), Y = Math.round((this.y - this.lift()) * S - (this.hop || 0)) /* hop — на скільки пікселів піднятий разом з острівцем-ліфтом */, w = SW * S, h = SH * S;
         c.save(); c.globalAlpha = .45; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X, Y + 2, 20, 5, 0, 0, 7); c.fill(); c.globalAlpha = 1; c.imageSmoothingEnabled = false;
         c.translate(X, Y); c.scale(this.dir < 0 ? -1 : 1, 1); c.drawImage(cv, -w / 2, -FOOT * S, w, h); c.restore();
       },

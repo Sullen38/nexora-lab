@@ -258,7 +258,7 @@ NX.bioArt = (() => {
         const v = hh(seed, 6); if (v < .42) { R(c, x + (v < .15 ? 1 : sw - 8), y + sh - 5, 9, 5, GR[7][1]); R(c, x + (v < .15 ? 3 : sw - 6), y + sh - 7, 5, 2, GR[7][1]); } else if (v > .9) for (let q = 0; q < 6; q += 2) R(c, x + 5 + q, y + 3 + q, 2, 1, '#7a6238'); } }
     // ОСТРОВИ (власник 27.12: «пропрацюй острівці»): острів сакури й майданчик брами — справжні острівці з товщиною: кам'яний
     // бік, що йде у воду, з піною біля води; по краю — смуга гальки й великі бордюрні камені; всередині — світлі сірі плити
-    for (const p of B.plazas) { const qp = pathOf(p), inner = P2(p.poly.map(([x, y]) => [p.cx + (x - p.cx) * .86, p.cy + (y - p.cy) * .82]), true);
+    for (const p of B.plazas) { if (p.id === 'island') continue; /* острів сакури малює сцена — це острівець-ліфт із кімнати */ const qp = pathOf(p), inner = P2(p.poly.map(([x, y]) => [p.cx + (x - p.cx) * .86, p.cy + (y - p.cy) * .82]), true);
       c.save(); c.translate(0, 12); c.fillStyle = '#bfeaff'; c.globalAlpha = .5; c.fill(qp); c.globalAlpha = 1; c.translate(0, -2); c.fillStyle = '#2c2a3a'; c.fill(qp); c.translate(0, -5); c.fillStyle = '#4a4858'; c.fill(qp); c.restore();   // бік острова у воді
       c.fillStyle = '#847a64'; c.fill(qp); c.save(); c.clip(qp);
       for (let n = 0; n < 220; n++) { const an = hh(n, 61) * 6.283, rr = .86 + hh(n, 62) * .14, x = (p.cx + Math.cos(an) * p.rx * rr) * TP, y = (p.cy + Math.sin(an) * p.ry * rr) * TP, v = hh(n, 63); R(c, x, y, v < .3 ? 5 : 3, v < .3 ? 3 : 2, v < .3 ? '#b4aca0' : v < .65 ? '#5c5850' : '#9e9474'); if (v < .3) R(c, x, y + 3, 5, 1, '#4a4658'); }   // галька по краю
@@ -411,7 +411,6 @@ NX.bioArt = (() => {
     pipesAll(c);
     paving(c, c0, r0, c1, r1); edgesGrass(c, c0, r0, c1, r1); marks(c); stairsAll(c); wallShade(c, X0, Y0, X1, Y1); bridgesAll(c); moonDeck(c);
     const isl = B.plazas.find(p => p.id === 'island'), gt = B.plazas.find(p => p.id === 'gate');
-    ring(c, isl.cx * TP, isl.cy * TP + 14, 2.5 * TP, 1.7 * TP, '#ff86c4', .8); ring(c, isl.cx * TP, isl.cy * TP + 14, 1.5 * TP, 1 * TP, '#3be8ff', .6);     // острів: кола ліфта
     ring(c, gt.cx * TP, gt.cy * TP, 3.6 * TP, 1.2 * TP, '#b48cff', .7);
     for (const b of B.beds) if (b.x + b.rx + 1 >= c0 && b.x - b.rx - 1 <= c1 + 1 && b.y + b.ry + 2 >= r0 && b.y - b.ry - 1 <= r1 + 1) bed(c, b);
     for (const th of B.things) if (th.type === 'door') door(c, th);
