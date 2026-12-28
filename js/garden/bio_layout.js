@@ -79,7 +79,10 @@
       const ins = list.filter(l => l[1] === 'i'), slots = inner(ins.length, ins.length ? ins[0][2] : 1, dome); let k = 0;
       for (const [id, at, r, soil] of list) {
         if (at === 'i') { const p = slots[k++]; B.bed(id, s, cx + (right ? -p[0] : p[0]), cy + p[1], r, soil); }
-        else { const a = at * Math.PI / 180; B.bed(id, s, cx + (right ? -1 : 1) * Math.cos(a) * OUTX, cy + Math.sin(a) * OUTY, r, soil); }
+        else { /* горщик довкола кільця стоїть РІВНО ПОСЕРЕДИНІ між бруківкою кільця й скелею позаду (або краєм тераси спереду) — власник 28.12: «щоб відстань між стіною і бруківкою була однакова, щоб не були ближче до бруківки» */
+          const a = at * Math.PI / 180, dx = Math.cos(a) * OUTX, bx = cx + (right ? -1 : 1) * dx, q = Math.abs(dx) < RINGX ? RINGY * Math.sqrt(1 - dx * dx / (RINGX * RINGX)) : 0, HALF = 1;
+          const up = tier === 3 ? B.ROCK_Y + 1 : E[2 - tier](bx) + B.WALL, low = tier === 0 ? z(81) : E[3 - tier](bx) - 1;
+          B.bed(id, s, bx, at < 0 ? (up + cy - q - HALF) / 2 : (low + cy + q + HALF) / 2, r, soil); }
       }
       if (dome) B.dome(s, cx, cy, 5, 3, dome);
       B.dock('d' + sn, right ? CW - 4 : 3, Math.round(cy), right ? 'E' : 'W');
