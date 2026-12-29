@@ -28,7 +28,7 @@ NX.bioArt = (() => {
   const GR = [   // земля: [основа, світліша пляма, темніша пляма, трава 1, трава 2] — 0 спільна територія, далі сектори 1…8
     ['#102b34', '#14363f', '#0c232c', '#1f5a50', '#2f7d5f'], ['#161f1c', '#1c2a23', '#101714', '#2a5a3a', '#3f8050'], ['#2a1f1a', '#33261f', '#211813', '#6a5a3a', '#8a7648'],
     ['#4a4028', '#554a30', '#3e3520', '#a89448', '#c8b060'], ['#14402a', '#1a4e32', '#0f3422', '#2f8a52', '#4ab068'], ['#4c4c56', '#585862', '#404049', '#6e6e7a', '#868692'],
-    ['#143a22', '#18462a', '#0f2e1a', '#2f8a44', '#52b45e'], ['#7a6440', '#866f48', '#6a5636', '#9a8254', '#b09860'], ['#8e8262', '#9a8e6c', '#7c7054', '#a89a74', '#b8aa82'],
+    ['#143a22', '#18462a', '#0f2e1a', '#2f8a44', '#52b45e'], ['#927a4c', '#9e8656', '#806a40', '#ae9662', '#c0aa74'], ['#927a4c', '#9e8656', '#806a40', '#ae9662', '#c0aa74'],   /* 7 і 8 — ОАЗИС: один теплий пісок на всю нижню терасу (власник 29.12) */
   ];
   const ROCKP = ['#2b2752', '#332f60', '#3b3670', '#252148'], NEON = { water: ['#17607a', '#58d8f0', '#0c3a4c', '#8aeaff'], power: ['#5a2470', '#ff7ae0', '#34123f', '#ffb0f0'] };
 
@@ -94,7 +94,7 @@ NX.bioArt = (() => {
     ['#4a2212', ['#a85a36', '#9c5030', '#b26440', '#94482a'], '#d08458', '#4e2410', null, 11, 0, 0, 's'],            // плодові овочі: червона глиняста скеля
     ['#22221c', ['#8a8a92', '#7e8088', '#96969c', '#74767e'], '#c0c0c8', '#1c1c18', '#52b45e', 14, 18, 24, 'c'],     // сад: сірі валуни з мохом
     ['#6a5430', ['#c0a268', '#b0925a', '#ccae76', '#a4844e'], '#e0c68c', '#7a6238', null, 7, 0, 0, 's'],             // сухий клімат: каньйон із пісковику
-    ['#101a14', ['#3a4a3e', '#32423a', '#445448', '#2c3a32'], '#5e7a64', '#0a120e', '#6ad07a', 22, 10, 9, 'c']];     // тропіки: базальтові стовпи в моху й ліанах
+    ['#6a5430', ['#c0a268', '#b0925a', '#ccae76', '#a4844e'], '#e0c68c', '#7a6238', '#6ad07a', 7, 0, 0, 's']];       // тропіки — той самий каньйон оазису, лише з мохом (власник 29.12: без сильного переходу)
   const ROCK0 = ['#2a2650', ROCKP, '#4a4588', '#17142e', '#2f7d5f', 12, 18, 26];
   function rock(c, x, y, w, h, dark, P) {
     if (P) { const [base, cols, top, seam, moss, bh, bw0, bwr, mode] = P; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); R(c, x, y, w, h, base);
@@ -197,6 +197,35 @@ NX.bioArt = (() => {
     /* дно на мілині: рідкі темніші й світліші камінці-плями під водою */
     for (let y = Math.floor(Y0 / 8) * 8; y < Y1; y += 8) for (let x = Math.floor(X0 / 8) * 8; x < X1; x += 8) { const v = hh(x >> 3, (y >> 3) + 40); if (v > .16) continue; const px = x + hh(x, y) * 5, py = y + hh(y, x) * 5, F = samp(f.F, px, py), g = samp(f.G, px, py); if (F < .6 || g > .72) continue; A(c, .35); R(c, px, py, 4, 2, v < .08 ? '#2596b8' : '#c8f8f0'); A(c, 1); }
   }
+  /** КОРАЛОВИЙ РИФ посеред морської лагуни оазису (власник 29.12: «щось морське… кораловий риф по центру, і щоб було видно рибок під водою»).
+   *  Усе під водою й видно «трохи зверху»: світла піщана мілина, підводні скелі, корали шести родів (мозок, оленячі роги, віяло, трубчасті губки,
+   *  столовий корал, актинії), морські зірки й трава; зверху — легкий шар води й світлові брижі. Місце й розмір — B.REEF (bio_layout.js).
+   *  Рибок довкола рифу малює сцена (bio_scene.js: care). */
+  function reef(c, X0, Y0, X1, Y1) {
+    const Q = B.REEF; if (!Q) return; const cx = Q.x * TP, cy = Q.y * TP, rx = Q.rx * TP, ry = Q.ry * TP;
+    if (cx + rx + 8 < X0 || cx - rx - 8 > X1 || cy + ry + 8 < Y0 || cy - ry - 40 > Y1) return;
+    const edge = (x, y) => { const a = Math.atan2(y / ry, x / rx); return Math.hypot(x / rx, y / ry) + .07 * Math.sin(a * 5 + 1) + .05 * Math.sin(a * 9); };
+    for (let y = -ry; y < ry; y += 2) for (let x = -rx; x < rx; x += 2) { const d = edge(x, y) + (hh(x >> 2, y >> 2) - .5) * .09; if (d > 1) continue;
+      R(c, cx + x, cy + y, 2, 2, d < .5 ? (hh(x >> 1, y >> 1) < .5 ? '#c8f4e4' : '#bcefe0') : d < .78 ? '#8fe6dc' : '#62d8dc'); }
+    /* підводні скелі: основа рифу */
+    for (let n = 0; n < 11; n++) { const an = n / 11 * 6.283 + hh(n, 311), k = .25 + hh(n, 312) * .45, x = cx + Math.cos(an) * rx * k, y = cy + Math.sin(an) * ry * k, r = 12 + hh(n, 313) * 12;
+      for (let q = 0; q < 3; q++) { const ox = (hh(n, 314 + q) - .5) * r * 1.5, oy = (hh(n, 317 + q) - .5) * r * .7, rq = r * (.42 + hh(n, 320 + q) * .25); blob(c, x + ox + 2, y + oy + 4, rq, '#2a5f78'); blob(c, x + ox, y + oy, rq, '#5d8f94'); R(c, x + ox - rq * .5, y + oy - rq * .6, rq, 2, '#8fbcb4'); R(c, x + ox - rq * .2, y + oy + rq * .2, rq * .7, 1, '#3f7484'); } }   /* нерівні брили, не кулі */
+    const KIND = [
+      (x, y, k) => { blob(c, x + 1, y + 3, 7 * k, '#b83a70'); blob(c, x, y, 7 * k, '#ff7aa8'); blob(c, x - 2 * k, y - 2 * k, 3.4 * k, '#ffa6c4'); for (let j = -4; j <= 4; j += 2) for (let i = -5; i <= 5; i += 3) if (Math.hypot(i, j) < 5.5) R(c, x + i * k + (j & 2), y + j * k, 2, 1, '#ffd0de'); },                                          // корал-мозок
+      (x, y, k) => { for (let b = 0; b < 6; b++) { const a = -1.57 + (b - 2.5) * .42, L = (9 + hh(b, x) * 7) * k; for (let i = 0; i < L; i++) { const px = x + Math.cos(a) * i + Math.sin(i * .5 + b) * 1.2, py = y + Math.sin(a) * i * .8; R(c, px + 1, py + 1, 2, 2, '#b84a14'); R(c, px, py, 2, 2, i > L - 3 ? '#ffe4a8' : '#ff8a3a'); if (i === Math.round(L * .55)) { R(c, px + 3, py - 2, 2, 2, '#ff8a3a'); R(c, px + 5, py - 4, 2, 2, '#ffe4a8'); } } } },   // оленячі роги
+      (x, y, k) => { for (let a = -2.7; a <= -.44; a += .14) for (let i = 2; i < 14 * k; i += 2) R(c, x + Math.cos(a) * i, y + Math.sin(a) * i * .85, 2, 2, (Math.round(i / 2) % 3 === 0) ? '#d8b0ff' : '#9a5cf0'); for (let a = -2.7; a <= -.44; a += .07) R(c, x + Math.cos(a) * 14 * k, y + Math.sin(a) * 14 * k * .85, 2, 2, '#ecd8ff'); R(c, x - 1, y - 1, 4, 4, '#5a2aa8'); },                // віяло-горгонарія
+      (x, y, k) => { for (let i = 0; i < 3; i++) { const h = (9 + ((i * 5 + Math.round(x)) % 3) * 4) * k, tx = x - 7 * k + i * 5 * k, w = Math.max(4, 4 * k); R(c, tx, y - h, w, h + 2, '#ffd84a'); R(c, tx, y - h, 1, h + 2, '#fff2a8'); R(c, tx + w - 1, y - h, 1, h + 2, '#c8961e'); R(c, tx, y - h - 1, w, 2, '#fff2a8'); R(c, tx + 1, y - h, w - 2, 2, '#6a4a0c'); } },   // трубчасті губки
+      (x, y, k) => { R(c, x - 2, y + 2, 4, 6, '#157a62'); for (let j = -4; j <= 4; j++) { const hw = Math.round(Math.sqrt(16 - j * j) * 3.2 * k); R(c, x - hw, y + j - 3, hw * 2, 1, j > 2 ? '#1a9a7a' : '#2fd0a4'); } for (let i = 0; i < 9; i++) R(c, x - 9 * k + hh(i, x) * 18 * k, y - 6 + hh(i, y) * 5, 2, 1, '#9af8dc'); },   // столовий корал
+      (x, y, k) => { blob(c, x, y + 1, 4 * k, '#a0247e'); for (let i = 0; i < 7; i++) { const tx = x - 6 * k + i * 2 * k, h = (7 - Math.abs(i - 3) * 1.2) * k; R(c, tx, y - h, 2, h, '#ff5ad6'); R(c, tx, y - h - 1, 2, 2, '#fff0fa'); } },                                                              // актинія
+    ];
+    const items = []; for (let n = 0; n < 46; n++) { const an = hh(n, 301) * 6.283, rr = .12 + Math.sqrt(hh(n, 302)) * .7; items.push([cx + Math.cos(an) * rx * rr, cy + Math.sin(an) * ry * rr, n]); } items.sort((a, b) => a[1] - b[1]);
+    for (const [x, y, n] of items) KIND[Math.floor(hh(n, 305) * 6)](Math.round(x), Math.round(y), 1 + hh(n, 303) * .9);
+    for (let n = 0; n < 16; n++) { const an = hh(n, 321) * 6.283, rr = .72 + hh(n, 322) * .2, x = Math.round(cx + Math.cos(an) * rx * rr), y = Math.round(cy + Math.sin(an) * ry * rr);                // морські зірки й трава на мілині
+      if (n % 3 === 0) { const col = n % 2 ? '#ff8a3a' : '#ff5a6a'; R(c, x - 3, y, 7, 1, col); R(c, x, y - 3, 1, 7, col); R(c, x - 1, y - 1, 3, 3, col); R(c, x, y, 1, 1, '#ffe4a8'); }
+      else for (let i = 0; i < 4; i++) { const h = 5 + hh(i, n) * 6; R(c, x + i * 3, y - h, 2, h, i % 2 ? '#2fae6a' : '#58d088'); } }
+    c.save(); c.beginPath(); c.ellipse(cx, cy, rx * 1.02, ry * 1.04, 0, 0, 6.3); c.fillStyle = 'rgba(42,164,208,.2)'; c.fill(); c.restore();                                                             // шар води над рифом
+    for (let n = 0; n < 60; n++) { const x = (hh(n, 331) * 2 - 1) * rx, y = (hh(n, 332) * 2 - 1) * ry; if (edge(x, y) > .92) continue; A(c, .32); R(c, cx + x, cy + y, 5 + hh(n, 333) * 8, 1, '#f0fffa'); R(c, cx + x + 3, cy + y + 2, 4, 1, '#f0fffa'); A(c, 1); }   // світлові брижі
+  }
   /** ВОДОСПАД (власник 28.12: «зроби падіння води більш ефектніше»): завіса зі струменів різної яскравості, світлий гребінь там, де вода
    *  перевалює через край, темна тінь під гребенем, піна внизу, краї в тіні (об'єм). Тут нерухоме; струмені, бризки, туман — bio_scene.js: live. */
   const FALLC = ['#195fa4', '#1f7cbc', '#2a94c8', '#3cb4d8', '#6fd8e8', '#b8f4f8'];
@@ -283,11 +312,11 @@ NX.bioArt = (() => {
     // тропіки: дощатий настил — короткі дошки рядами врозбіж, теплі, з цвяхами; під ним вологий темний пісок
     { const gw = 26, gh = 8, j0 = Math.floor(Y0 / gh) - 1, j1 = Math.ceil((Y0 + h) / gh), WDC = ['#8a6a4e', '#7a5c44', '#94745a', '#826248'];
       for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const x = i * gw + (j % 3) * 9 + Math.floor(hh(j, 77) * 3) * 2, y = j * gh, seed = i * 31 + j * 91;
-        for (const hx of [0, gw / 2]) { if (!on(x + hx + gw / 4, y + 4) || B.zoneAt(Math.floor((x + hx + gw / 4) / TP), Math.floor((y + 4) / TP)) !== 8) continue;
+        for (const hx of [0, gw / 2]) { if (!on(x + hx + gw / 4, y + 4) || B.zoneAt(Math.floor((x + hx + gw / 4) / TP), Math.floor((y + 4) / TP)) !== -8) continue;   /* дощатого настилу в тропіках більше немає: бруківка оазису одна (власник 29.12) */
           R(c, x + hx, y, gw / 2, gh, '#3a2c22'); R(c, x + hx, y + 1, gw / 2, gh - 2, WDC[Math.floor(hh(seed, 1) * 4)]); R(c, x + hx, y + 1, gw / 2, 1, '#b08e6c'); R(c, x + hx, y + gh - 2, gw / 2, 1, '#5a4232'); if (hx === 0) { R(c, x, y, 1, gh, '#3a2c22'); R(c, x + 3, y + 3, 1, 1, '#2e2018'); } else R(c, x + gw - 4, y + 3, 1, 1, '#2e2018'); if (hh(seed + hx, 2) < .1) R(c, x + hx + 4, y + 3, 5, 2, '#5a4232'); } } }
-    // сухий клімат: плити жовтого пісковику неправильної форми, наполовину занесені піском
+    // оазис (сухий клімат і тропіки): плити жовтого пісковику неправильної форми, наполовину занесені піском
     { const gw = 22, gh = 15, j0 = Math.floor(Y0 / gh) - 1, j1 = Math.ceil((Y0 + h) / gh), SS = ['#c0a268', '#b0925a', '#ccae76', '#b89a60'];
-      for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 43 + j * 71, x = i * gw + (j % 2 ? 11 : 0) + Math.round((hh(seed, 1) - .5) * 4), y = j * gh + Math.round((hh(seed, 2) - .5) * 3); if (!on(x + 10, y + 7) || B.zoneAt(Math.floor((x + 10) / TP), Math.floor((y + 7) / TP)) !== 7) continue;
+      for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 43 + j * 71, x = i * gw + (j % 2 ? 11 : 0) + Math.round((hh(seed, 1) - .5) * 4), y = j * gh + Math.round((hh(seed, 2) - .5) * 3); { const zz = B.zoneAt(Math.floor((x + 10) / TP), Math.floor((y + 7) / TP)); if (!on(x + 10, y + 7) || (zz !== 7 && zz !== 8)) continue; }   /* ОАЗИС: та сама бруківка в сухій зоні й тропіках */
         R(c, x - 1, y - 1, gw + 2, gh + 2, GR[7][0]); if (hh(seed, 8) < .13) continue; /* подекуди плити немає — лише пісок */ const sw = 17 + Math.round(hh(seed, 3) * 4), sh = 11 + Math.round(hh(seed, 4) * 3); R(c, x + 2, y + 1, sw - 2, sh, SS[Math.floor(hh(seed, 5) * 4)]); R(c, x + 1, y + 2, sw, sh - 2, SS[Math.floor(hh(seed, 5) * 4)]); R(c, x + 2, y + 1, sw - 2, 2, '#e0c68c'); R(c, x + 1, y + 2, 1, sh - 3, '#e0c68c'); R(c, x + 2, y + sh - 1, sw - 2, 2, '#8a7044'); R(c, x + sw, y + 3, 1, sh - 4, '#8a7044');
         const v = hh(seed, 6); if (v < .42) { R(c, x + (v < .15 ? 1 : sw - 8), y + sh - 5, 9, 5, GR[7][1]); R(c, x + (v < .15 ? 3 : sw - 6), y + sh - 7, 5, 2, GR[7][1]); } else if (v > .9) for (let q = 0; q < 6; q += 2) R(c, x + 5 + q, y + 3 + q, 2, 1, '#7a6238'); } }
     // ОСТРОВИ (власник 27.12: «пропрацюй острівці»): острів сакури й майданчик брами — справжні острівці з товщиною: кам'яний
@@ -513,9 +542,9 @@ NX.bioArt = (() => {
        * проходить край тераси, вся вкривається землею ВЕРХНЬОЇ зони — нижче від краю її однаково закриває скеля. Раніше така клітинка бралась за
        * нижню зону, і над скелею лишалась смужка чужого ґрунту. */
       const topZone = (col, r) => { for (const e of B.edges) { const a = e.f(col), b = e.f(col + .5), d = e.f(col + 1), hi = Math.max(a, b, d), lo = Math.min(a, b, d); if (r < hi && r + 1 > lo) return B.zoneOf(col + .5, lo - .05) || B.zoneAt(col, r); } return B.zoneAt(col, r); };
-      for (let r = Math.max(r0, B.ROCK_Y); r <= Math.min(r1, B.RIM_Y - 1); r++) for (let col = c0; col <= c1; col++) { const sn = topZone(col, r); if (!sn) continue; ground(c, col, r, col * TP, r * TP, GR[sn], sn === 7 ? 1 : sn === 8 ? 2 : sn === 1 ? 3 : sn === 6 ? 4 : sn === 2 ? 5 : sn === 3 ? 6 : sn === 5 ? 8 : 0); } }
+      for (let r = Math.max(r0, B.ROCK_Y); r <= Math.min(r1, B.RIM_Y - 1); r++) for (let col = c0; col <= c1; col++) { const sn = topZone(col, r); if (!sn) continue; ground(c, col, r, col * TP, r * TP, GR[sn], sn === 7 || sn === 8 ? (hh(col * 3.1 + 9, r * 1.7) < (col / B.COLS - .1) / .8 ? 2 : 1) /* оазис: брижі піску зліва плавно переходять у тропічний пісок праворуч */ : sn === 1 ? 3 : sn === 6 ? 4 : sn === 2 ? 5 : sn === 3 ? 6 : sn === 5 ? 8 : 0); } }
     shore(c, c0, r0, c1, r1);
-    waterAll(c, X0, Y0, X1, Y1);
+    waterAll(c, X0, Y0, X1, Y1); reef(c, X0, Y0, X1, Y1);
     walls(c, X0, Y0, X1, Y1);
     fallsAll(c);
     for (let r = r0; r <= r1; r++) for (let col = c0; col <= c1; col++) { const k = B.at(col, r); if (r < B.ROCK_Y && k === K.ROCK) rock(c, col * TP, r * TP, TP, TP, r < 2, WALLP[col < B.COLS / 2 ? 1 : 2]); else if (r >= B.RIM_Y) rim(c, col, r, col * TP, r * TP); }
@@ -526,7 +555,7 @@ NX.bioArt = (() => {
     pipesAll(c);
     paving(c, c0, r0, c1, r1); edgesGrass(c, c0, r0, c1, r1); marks(c); stairsAll(c); wallShade(c, X0, Y0, X1, Y1); bridgesAll(c); moonDeck(c);
     const isl = B.plazas.find(p => p.id === 'island'), gt = B.plazas.find(p => p.id === 'gate');
-    ring(c, gt.cx * TP, gt.cy * TP, 3.6 * TP, 1.2 * TP, '#b48cff', .7);
+    if (gt) ring(c, gt.cx * TP, gt.cy * TP, 3.6 * TP, 1.2 * TP, '#b48cff', .7);
     for (const b of B.beds) if (b.x + b.rx + 1 >= c0 && b.x - b.rx - 1 <= c1 + 1 && b.y + b.ry + 2 >= r0 && b.y - b.ry - 1 <= r1 + 1) bed(c, b);
     for (const th of B.things) if (th.type === 'door') door(c, th);
   }
@@ -802,7 +831,7 @@ NX.bioArt = (() => {
    *  цятки, мох чи травинки. Порода — за кліматом зони (STONEP): темний замшілий у грибах, пісковик у сухій, базальт у тропіках тощо. */
   const STONEP = { 1: ['#10181a', '#2c4040', '#47625e', '#6c8c82', '#a2c0b0', '#4aa84a'], 2: ['#1c1614', '#4a3e3a', '#6e5e56', '#96867a', '#c4b6a8', null], 3: ['#3a2a10', '#7a6030', '#a08446', '#c8aa64', '#f0d890', null],
     4: ['#26323c', '#66808e', '#8ea6b2', '#bacdd4', '#e8f2f4', '#4aa85a'], 5: ['#2e140c', '#7a3a24', '#a45434', '#cc7a50', '#f0a67a', null], 6: ['#201e30', '#4c4a6c', '#6e6c92', '#9896b8', '#c8c6e0', '#5ab85a'],
-    7: ['#4a3818', '#946e3c', '#b88e54', '#dcb474', '#fadc9c', null], 8: ['#0a0a14', '#24243a', '#3c3c58', '#5c5c7c', '#8888aa', '#2f9c5a'] };
+    7: ['#4a3818', '#946e3c', '#b88e54', '#dcb474', '#fadc9c', null], 8: ['#4a3818', '#946e3c', '#b88e54', '#dcb474', '#fadc9c', '#2f9c5a'] };   /* оазис: порода одна, праворуч із мохом */
   function stone(th) {
     /* Камінь — огранена брила, а не пляма (власник 29.12: «деякі виглядають як комки пилу… зроби, щоб камінчики були красиві»): чіткий гранчастий
      * контур, кілька великих рівних граней (світла маківка, середні боки, темний низ), світлі ребра між гранями, блік, темна підошва. Без «шуму». */
@@ -825,7 +854,7 @@ NX.bioArt = (() => {
         else if (y === base - 1 || at(x + 1, y) > n || at(x - 1, y) > n) col = P[1];                                                   /* підошва й стик із сусідньою брилою */
         else if (at(x, y + 1) >= 0 && F(x, y + 1) !== F(x, y) && T(x, y + 1) < t) col = P[Math.min(4, t + 1)];                              /* світле ребро над темнішою гранню */
         else if (at(x + 1, y) >= 0 && F(x + 1, y) !== F(x, y) && T(x + 1, y) < t) col = P[Math.min(4, t + 1)];
-        else if (zn === 7 && t > 1 && (y + Math.floor(h1(12) * 4)) % 4 === 0) col = P[t - 1];                                               /* пісковик — пласти */
+        else if ((zn === 7 || zn === 8) && t > 1 && (y + Math.floor(h1(12) * 4)) % 4 === 0) col = P[t - 1];                                               /* пісковик — пласти */
         px(x, y, col);
         if (!edge && t === 4 && at(x - 1, y - 1) >= 0 && (at(x - 2, y - 1) < 0 || at(x - 1, y - 2) < 0)) { A(c, .55); px(x, y, '#ffffff'); A(c, 1); }   /* блік на маківці */
         if (P[5] && !edge && at(x, y - 1) >= 0 && at(x, y - 2) < 0 && h1(13) > .45 && hh(Math.floor(x / 3) + sd, 3) < .55) px(x, y, P[5]); }                 /* мох на маківці — лише в деяких */

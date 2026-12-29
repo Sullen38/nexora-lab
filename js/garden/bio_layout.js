@@ -11,7 +11,7 @@
  *   x: 0–1 причали · 3–16 лівий сектор · ≈19–21 ліва алея · 25–35 вода · ≈39–41 права алея · 44–57 правий сектор
  *   y: 0–6 скеля з водоспадом (сховище насіння, лабораторія) · тераса 3 (гриби | коренеплоди) · стіна ≈23 ·
  *      тераса 2 (зернові | зелень; озеро з островом) · стіна ≈43 · тераса 1 (плодові овочі | сад; Місячний міст) ·
- *      стіна ≈62 · тераса 0 (суха зона | тропіки; теплий став, кладка, Брама гостей) · 82–86 край купола
+ *      стіна ≈62 · тераса 0 — ОАЗИС (власник 29.12): суха зона | тропіки як одне ціле, морська лагуна з кораловим рифом · 82–86 край купола
  * Закритий клімат (гриби, суха зона, тропіки) — під скляними куполами: серцевину видно крізь скло, обходять кільцем.
  * Новий сектор згодом — addModule біля вільного причалу (B.docks) + raster(), без перебудови цих.
  * ========================================================================== */
@@ -114,9 +114,13 @@
     /* власник 28.12: «поприбирай поки все каміння, яке є в воді… пізніше зробимо» — острівців і каменів на воді зараз немає (спрайт islet лишився) */
     B.ISLETS = false;
     if (B.ISLETS) for (const [kind, x, y] of [['moss', 40.2, 14.7], ['lotus', 34.6, 43.8], ['lotus', 48.5, 54.2], ['cairn', 43.4, 72.4], ['cairn', 41.2, 81.2], ['cairn', 42.6, 24.6], ['sand', 35.6, 104.2], ['sand', 48.8, 103.6]]) B.thing('islet', x, y, { kind, big: kind !== 'cairn', v: (x * 7.3 + y) % 1 });
-    const GY0 = z(79.6); B.solid('pier', MID, GY0 - 3, 3.2, 1.4);                                 // кам'яний причіл брами над ставом: вона стоїть лицем до нас
-    B.plaza('gate', MID, GY0, 4.6, 1.8, 6);                              // майданчик, куди виходять гості
-    B.thing('gate', MID, GY0 - 1.6, {}); B.stop('view', 'gate', MID - .5, GY0); B.guestEntry = [MID - 1, Math.round(GY0 - .6)];
+    /* ОАЗИС (власник 29.12): уся нижня тераса — один оазис із МОРСЬКОЮ лагуною; Браму гостей із причалом і майданчиком прибрано («по стилю туди
+     * не підходить») — спрайт і тексти брами лишились, вимкнено B.GATE. Місце, де згодом зайдуть герої (guestEntry), — на набережній, без споруди.
+     * Посеред лагуни — кораловий риф під водою (малює bio_art.js: reef; рибки довкола — bio_scene.js). */
+    const GY0 = z(79.6); B.GATE = false;
+    if (B.GATE) { B.solid('pier', MID, GY0 - 3, 3.2, 1.4); B.plaza('gate', MID, GY0, 4.6, 1.8, 6); B.thing('gate', MID, GY0 - 1.6, {}); B.stop('view', 'gate', MID - .5, GY0); }
+    B.guestEntry = [MID - 1, Math.round(GY0 - .6)];
+    B.REEF = { x: MID, y: z(72.2), rx: 6.2, ry: 3.3 }; B.stop('view', 'reef', MID - .5, GY0 - .2);
     B.thing('pavilion', MID, z(55) + .5, {}); B.thing('moonrail', MID, z(55) + 1.3, {});
     const RY = B.ROCK_Y, DX = z(22.7); B.thing('door', DX, RY, { id: 'vault', col: '#3be8ff' }); B.thing('door', CW - DX, RY, { id: 'lab', col: '#ff5ad6' });   // сховище насіння й лабораторія в скелі
     B.node('keep', 'vault', DX, RY); B.node('data', 'lab', CW - DX, RY); B.stop('work', 'vault', DX - .5, RY + 1.2); B.stop('work', 'lab', CW - DX - .5, RY + 1.2);
@@ -174,10 +178,11 @@
       const grp = (dx, dy, tall) => { const L = tall ? P.tall : P.low, x = g.cx + sd * dx, y = g.cy + dy; plant(L[k % L.length], x, y, hsh(x * 3.1 + y * 7.7)); plant(P.low[(k + 1) % P.low.length], x - 1.8, y + 1, hsh(x + y * 1.3)); plant(P.low[(k + 2) % P.low.length], x + 1.8, y + 1.2, hsh(x * 2.2 + y)); k++; };
       for (const dx of [-10.4, -3.4, 3.4, 10.4]) grp(dx, -(RINGY + 3.6), true);
       for (const dx of [-10.4, -3.4, 0, 3.4, 10.4]) grp(dx, RINGY + 3.8, false);
-      for (const [dx, dy] of [[17.6, -8.5], [18.2, -3], [17.6, 4], [18.6, 9], [21.4, -6], [21.8, 6.5], [24.5, 0]]) grp(dx, dy, dy < 0); }
+      { const P0 = P.tall, P1 = P.low; if (g.sec === 'dry' || g.sec === 'tropic') { P.tall = ['heliconia', 'opuntia']; P.low = ['hibiscus', 'aloe', 'agave', 'bigfern']; }   /* біля лагуни обидва береги оазису садимо одним набором */
+        for (const [dx, dy] of [[17.6, -8.5], [18.2, -3], [17.6, 4], [18.6, 9], [21.4, -6], [21.8, 6.5], [24.5, 0]]) grp(dx, dy, dy < 0); P.tall = P0; P.low = P1; } }
     for (let r = B.ROCK_Y; r < B.RIM_Y; r++) for (let c = 0; c < CW; c++) {
       const v = hsh(c * 37.1 + r * 91.7), v2 = hsh(c * 11.3 + r * 5.9 + 3), k = B.at(c, r);
-      if (k === K.WATER) { const calm = B.waters.some(w => w.type === 'pond' && w.inside(c + .5, r + .5)), open = !near(c, r, 1, (a, b) => B.at(a, b) !== K.WATER);
+      if (k === K.WATER) { const calm = B.waters.some(w => w.type === 'pond' && w.id !== 'pond' /* у морській лагуні латаття не росте */ && w.inside(c + .5, r + .5)), open = !near(c, r, 1, (a, b) => B.at(a, b) !== K.WATER);
         if (open && calm && v < .1) B.thing('lotus', c + .2 + v2 * .6, r + .4 + v2 * .4, { v: v2 }); continue; }
       if (k !== K.GROUND || occ.has(c + ',' + r)) continue;   /* де посаджено куртину — дрібниць не розсипаємо */
       const grove = sin(c * .37 + 1.3) * sin(r * .29 + .7) + sin(c * .13 + r * .17) * .6 + (c < 3 || c > CW - 4 ? .7 : 0) + (near(c, r, 1, (a, b) => B.at(a, b) === K.CLIFF && b < r) ? .35 : 0);   // де густіше: гаї, краї світу, підніжжя стін
@@ -185,9 +190,17 @@
       const tight = near(c, r, 1, (a, b) => B.walkable(a, b) || B.at(a, b) === K.BED), wetK = (a, b) => B.at(a, b) === K.WATER || B.at(a, b) === K.FALL, bank = near(c, r, 1, wetK), nearW = bank || near(c, r, 2, wetK);
       /* «великий сад»: у серцевині зони (core) дерев немає й дрібниць мало — це вільна земля, куди власник досаджуватиме рослини */
       const zn = B.zoneAt(c, r), core = B.secAt(c, r) > 0;   // зона — уся половина тераси; core — серцевина сектора довкола кільця (там речей густіше)
-      if (bank) { if (v < .34) B.thing(v2 < .7 && zn !== 7 ? 'reed' : 'rock', c + .5, r + .9, { v: v2 }); continue; }                         // на самому березі — лише очерет і валуни (у сухій зоні — саме каміння)
-      if (zn === 8) { const hide = (() => { for (let b = 1; b <= 7; b++) for (let a = -3; a <= 3; a++) if (B.at(c + a, r - b) === K.BED) return true; return false; })(); if (!hide && !tight && !nearW && !core && v < .3 && !B.things.some(q => q.type === 'tfall' && Math.abs(q.c - c) < 4 && r - q.r > -1 && r - q.r < 9)) B.thing(v2 < .78 ? 'palm' : 'bamboo', c + .5, r + .9, { v: v2 }); else if (!tight && v < (core ? .1 : .3)) B.thing(v2 < .45 ? 'bigfern' : v2 < .8 ? 'monstera' : 'flowers', c + .5, r + .9, { v: v2 }); else if (tight && v < .3 && !B.walkable(c, r + 1)) B.thing('bigfern', c + .5, r + .9, { v: v2 }); continue; }   // тропіки: пальми, великі папороті, монстери
-      if (zn === 7) { if (!tight && v < .26) B.thing(v2 < .3 ? 'srock' : v2 < .55 ? 'agave' : v2 < .85 ? 'drybush' : 'jar', c + .5, r + .9, { v: v2 }); else if (tight && v < .16 && !B.walkable(c, r + 1)) B.thing(v2 < .5 ? 'agave' : 'drybush', c + .5, r + .9, { v: v2 }); continue; }                     // сухий клімат: валуни, агави, сухі кущики, глеки — жодної трави й дерев
+      const oas = zn === 7 || zn === 8;
+      /* очерет — лише біля прісної води помірних зон; в оазисі (морська лагуна, тропіки й пустеля) його немає: там валуни й рідкі пальми над водою (власник 29.12) */
+      if (bank) { if (oas) { if (v < .15) B.thing('rock', c + .5, r + .9, { v: v2 }); else if (v < .21 && !tight && !blocked) B.thing('palm', c + .5, r + .9, { v: v2 }); } else if (v < .34) B.thing(v2 < .7 ? 'reed' : 'rock', c + .5, r + .9, { v: v2 }); continue; }                         // на самому березі — лише очерет і валуни (у сухій зоні — саме каміння)
+      /* ОАЗИС — одна зона на всю нижню терасу (власник 29.12: «щоб не було сильного переходу»): пальми всюди; зліва більше пустельного
+       * (валуни, агави, сухі кущики, глеки), праворуч більше тропічного (папороті, монстери, квіти, бамбук) — частка міняється плавно. */
+      if (oas) { const tr = Math.max(0, Math.min(1, (c / CW - .1) / .8)), trop = hsh(c * 3.7 + r * 1.9 + 5) < tr;
+        const hide = (() => { for (let b = 1; b <= 7; b++) for (let a = -3; a <= 3; a++) if (B.at(c + a, r - b) === K.BED) return true; return false; })();
+        if (!hide && !blocked && !tight && !nearW && !core && v < .1 + .2 * tr && !B.things.some(q => q.type === 'tfall' && Math.abs(q.c - c) < 4 && r - q.r > -1 && r - q.r < 9)) B.thing(trop && v2 > .8 ? 'bamboo' : 'palm', c + .5, r + .9, { v: v2 });
+        else if (!tight && v < (core ? .1 : .28)) B.thing(trop ? (v2 < .45 ? 'bigfern' : v2 < .8 ? 'monstera' : 'flowers') : (v2 < .3 ? 'srock' : v2 < .55 ? 'agave' : v2 < .85 ? 'drybush' : 'jar'), c + .5, r + .9, { v: v2 });
+        else if (tight && v < .2 && !B.walkable(c, r + 1)) B.thing(trop ? 'bigfern' : 'agave', c + .5, r + .9, { v: v2 });
+        continue; }
       const ZD = (core ? { 2: ['crate', 'wheelbarrow', 'compost', 'crate', 'rock'], 3: ['sheaf', 'haystack', 'sack', 'sheaf', 'sheaf'], 4: ['pot', 'hedge', 'flowers', 'pot', 'hedge'], 5: ['crate', 'seedtray', 'can', 'seedtray', 'crate'] } : { 2: ['rock', 'crate', 'compost', 'rock', 'wheelbarrow'], 3: ['sheaf', 'haystack', 'sheaf', 'haystack', 'sack'], 4: ['hedge', 'flowers', 'bush', 'flowers', 'hedge'], 5: ['rock', 'crate', 'seedtray', 'rock', 'can'] })[zn];   // поза серцевиною сектора — рідше й простіше
       if (ZD) { if (!tight && v < (core ? .11 : zn === 4 ? .1 : .07)) B.thing(ZD[Math.floor(v2 * 5)], c + .5, r + .9, { v: v2 }); else if (tight && zn === 4 && v < .25 && !B.walkable(c, r + 1)) B.thing(v2 < .5 ? 'hedge' : 'pot', c + .5, r + .9, { v: v2 }); continue; }   // город, поле, аптекарський городик, теплиця: свої речі, жодних дерев
       if (zn === 1 && (blocked || tight || core || v >= .3)) { if (!tight && v < (core ? .12 : .5)) B.thing(v2 < .22 ? 'log' : v2 < .4 ? 'stump' : v2 < .62 ? 'bigfern' : v2 < .8 ? 'glowshroom' : 'rock', c + .5, r + .9, { v: v2 }); else if (tight && v < .3 && !B.walkable(c, r + 1)) B.thing(v2 < .5 ? 'glowshroom' : 'fern', c + .5, r + .9, { v: v2 }); continue; }   // гриби: колоди з трутовиками, пеньки, папороть, гриби-світлячки

@@ -365,15 +365,17 @@ NX.bioScene = (() => {
   function lifeInit() {
     if (drones.length || !B.droneBase) return; const hb = [B.droneBase[0] * TP, B.droneBase[1] * TP - 30];
     for (let n = 0; n < 4; n++) drones.push({ x: hb[0] + (n - 1.5) * 18, y: hb[1], tx: hb[0], ty: hb[1], bed: null, wait: 2 + n * 3, scan: 0, n });
-    for (const w of B.waters) if (w.type === 'pond' && w.id !== 'pool') for (let n = 0; n < 4; n++) fish.push({ w, ph: n * 1.7 + w.cx, r: .35 + n * .13, sp: (n % 2 ? 1 : -1) * (.16 + n * .03), col: n % 3 });
+    for (const w of B.waters) if (w.type === 'pond' && w.id !== 'pool' && !(w.id === 'pond' && B.REEF)) for (let n = 0; n < 4; n++) fish.push({ w, ph: n * 1.7 + w.cx, r: .35 + n * .13, sp: (n % 2 ? 1 : -1) * (.16 + n * .03), col: n % 3 });
+    /* морська лагуна оазису (власник 29.12): зграйка рифових рибок кружляє довкола коралового рифу — п'ять кольорів, різні кола й швидкості */
+    if (B.REEF) { const Q = B.REEF, w = { cx: Q.x, cy: Q.y, rx: Q.rx * 1.2, ry: Q.ry * 1.25 }; for (let n = 0; n < 14; n++) fish.push({ w, ph: n * 2.4 + 1, r: .28 + (n * .37 % 1) * .72, sp: (n % 3 ? 1 : -1) * (.2 + (n % 5) * .045), col: n % 5 }); }
   }
   /** Дрони літають від ложа до ложа й сканують рослину; раз на кілька хвилин сектор поливає туманом; у плесах плаває риба; у гаях — світляки. */
   function care(c, t, dt, vx0, vy0, vx1, vy1) {
     lifeInit();
     for (const f of fish) { const a = t * f.sp + f.ph, w = f.w, x = (w.cx + Math.cos(a) * w.rx * f.r) * TP, y = (w.cy + Math.sin(a) * w.ry * f.r + Math.sin(a * 3) * .2) * TP; if (x < vx0 - 20 || x > vx1 + 20 || y < vy0 - 20 || y > vy1 + 20) continue;   // риба ходить колами під водою
       if (B.at(Math.floor(x / TP), Math.floor(y / TP)) !== K.WATER) continue; const dx = -Math.sin(a) * Math.sign(f.sp), dy = Math.cos(a) * Math.sign(f.sp), wig = Math.sin(t * 7 + f.ph) * 2;
-      c.globalAlpha = .85; c.fillStyle = ['#ff8a3a', '#f4f4f4', '#ffcf5a'][f.col]; c.fillRect(Math.round(x - 5 * dx) - 2, Math.round(y - 5 * dy) - 2, 5, 4); c.fillRect(Math.round(x) - 3, Math.round(y) - 2, 6, 5); c.fillRect(Math.round(x + 5 * dx) - 2, Math.round(y + 5 * dy) - 2, 4, 4);
-      c.fillStyle = f.col === 1 ? '#ff8a3a' : '#f4f4f4'; c.fillRect(Math.round(x - 9 * dx + wig * dy) - 1, Math.round(y - 9 * dy - wig * dx) - 1, 3, 3); c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); c.globalAlpha = 1; }
+      c.globalAlpha = .85; c.fillStyle = ['#ff8a3a', '#f4f4f4', '#ffcf5a', '#3a7aff', '#ff5ad6'][f.col]; c.fillRect(Math.round(x - 5 * dx) - 2, Math.round(y - 5 * dy) - 2, 5, 4); c.fillRect(Math.round(x) - 3, Math.round(y) - 2, 6, 5); c.fillRect(Math.round(x + 5 * dx) - 2, Math.round(y + 5 * dy) - 2, 4, 4);
+      c.fillStyle = f.col === 1 ? '#ff8a3a' : f.col === 3 ? '#ffe040' : '#f4f4f4'; c.fillRect(Math.round(x - 9 * dx + wig * dy) - 1, Math.round(y - 9 * dy - wig * dx) - 1, 3, 3); c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); c.globalAlpha = 1; }
     const wet = B.secGeo[Math.floor(t / 26) % B.secGeo.length], wk = (t % 26) / 26;                                     // полив: сектори по черзі, 7 секунд із 26
     const irr = wk < .27 ? (AR.DRIP[wet.sec] ? 'drip' : wet.sec === 'grain' || wet.sec === 'orchard' ? 'spr' : wet.sec === 'dry' ? 'sub' : 'mist') : '';
     if (irr === 'drip') for (const b of B.beds) { if (b.sec !== wet.sec) continue; const rx = b.rx * TP + 2, ry = b.ry * TP + 2, cx = b.x * TP, cy = b.y * TP + 4; if (cx < vx0 - 80 || cx > vx1 + 80 || cy < vy0 - 60 || cy > vy1 + 60) continue;
