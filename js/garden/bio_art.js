@@ -295,21 +295,21 @@ NX.bioArt = (() => {
   /** ВОДОСПАД (власник 28.12: «зроби падіння води більш ефектніше»): завіса зі струменів різної яскравості, світлий гребінь там, де вода
    *  перевалює через край, темна тінь під гребенем, піна внизу, краї в тіні (об'єм). Тут нерухоме; струмені, бризки, туман — bio_scene.js: live. */
   const FALLC = ['#195fa4', '#1f7cbc', '#2a94c8', '#3cb4d8', '#6fd8e8', '#b8f4f8'];
-  function fallCol(c, x, yt, yb, edge) {
+  const FALLA = .66;   /* завіса напівпрозора: крізь воду видно скелю (власник 29.12) */
+  function fallCol(c, x, yt, yb, edge, noTop, noFoot) {
     const v = hh(x >> 1, 7), k = hh(x >> 3, 9) * .55 + hh(x >> 2, 11) * .25 + v * .2, H = yb - yt;
-    R(c, x, yt, 2, H, edge ? FALLC[0] : FALLC[k < .3 ? 1 : k < .52 ? 2 : k < .74 ? 3 : k < .9 ? 4 : 5]);
-    if (!edge) for (let j = 0; j < 3; j++) if (hh(x, j * 5 + 2) > .62) { A(c, .55); R(c, x, yt + 8 + hh(x, j + 3) * (H - 34), 2, 8 + hh(x, j + 5) * 18, j % 2 ? '#d8f4ff' : '#9adcff'); A(c, 1); }
-    R(c, x, yt - 3, 2, 3, '#e8fbff'); R(c, x, yt, 2, 4, '#8fd0f4'); A(c, .4); R(c, x, yt + 4, 2, 6, '#0b1d48'); A(c, 1);
-    A(c, .5); R(c, x, yb - 14 + v * 4, 2, 8, '#bfeaff'); A(c, .9); R(c, x, yb - 7 + (v > .5 ? 2 : 0), 2, 7, '#f2fcff'); A(c, 1);
+    A(c, edge ? FALLA * .8 : FALLA * (.82 + .3 * k)); R(c, x, yt, 2, H, edge ? FALLC[0] : FALLC[k < .3 ? 1 : k < .52 ? 2 : k < .74 ? 3 : k < .9 ? 4 : 5]); A(c, 1);
+    if (!edge) for (let j = 0, n = Math.max(3, Math.round(H / 60)); j < n; j++) if (hh(x, j * 5 + 2) > .62) { A(c, .5); R(c, x, yt + 8 + hh(x, j + 3) * (H - 34), 2, 8 + hh(x, j + 5) * 18, j % 2 ? '#d8f4ff' : '#9adcff'); A(c, 1); }
+    if (!noTop) { R(c, x, yt - 3, 2, 3, '#e8fbff'); R(c, x, yt, 2, 4, '#8fd0f4'); A(c, .4); R(c, x, yt + 4, 2, 6, '#0b1d48'); A(c, 1); }
+    if (!noFoot) { A(c, .5); R(c, x, yb - 14 + v * 4, 2, 8, '#bfeaff'); A(c, .9); R(c, x, yb - 7 + (v > .5 ? 2 : 0), 2, 7, '#f2fcff'); A(c, 1); }
   }
-  function fallRect(c, x, y, w, h) { x = Math.round(x / 2) * 2; for (let i = 0; i < w; i += 2) fallCol(c, x + i, Math.round(y), Math.round(y + h), i < 4 || i >= w - 4); }
+  function fallRect(c, x, y, w, h, noTop, noFoot) { x = Math.round(x / 2) * 2; for (let i = 0; i < w; i += 2) fallCol(c, x + i, Math.round(y), Math.round(y + h), i < 4 || i >= w - 4, noTop, noFoot); }
   /** Де русло перетинає стіну edges[n]: [x0, x1] у пікселях растра (для водоспаду й для поручня — над водоспадом поручня немає). */
   const fallSpans = e => { const ey = e.f(B.COLS / 2), out = []; for (const w of B.waters) { if (w.type !== 'stream') continue; const hit = w.poly.find(p => p[1] >= ey && p[1] <= ey + B.WALL); if (hit) out.push([Math.round((hit[0] - w.w / 2) * TP / 2) * 2, Math.round((hit[0] + w.w / 2) * TP / 2) * 2]); } return out; };
   /** Водоспади: де русло перетинає стіну (і верхній — зі скелі). Завіса йде точно за хвилястим краєм тераси. */
   function fallsAll(c) {
     const WH = B.WALL * TP;
     B.edges.forEach(e => { for (const [xa, xb] of fallSpans(e)) for (let x = xa; x < xb; x += 2) { const yt = Math.round(e.f((x + 1) / TP) * TP); fallCol(c, x, yt, yt + WH + 6, x < xa + 4 || x >= xb - 4); } });
-    if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 0, B.topFall.w * TP, 6 * TP + 6);
   }
   // ---------- стежки, сходи, майданчики, мости ----------
   /** БРУКІВКА БЕЗ ОБВІДКИ (власник 27.12: «контур — сама плиточка»). Стежку складено з окремих каменів: спершу малюємо
@@ -630,7 +630,7 @@ NX.bioArt = (() => {
     if (r0 < B.ROCK_Y) crag(c, 7, Math.max(0, Math.floor(X0 / 2) * 2), Math.min(B.W * S, X1), Math.max(0, Y0), Math.min(B.ROCK_Y * TP, Y1), () => 0, B.ROCK_Y * TP, x => WALLP[zpos(x < B.W * S / 2 ? 1 : 2)], null, 0);
     for (let r = Math.max(r0, B.RIM_Y); r <= r1; r++) for (let col = c0; col <= c1; col++) rim(c, col, r, col * TP, r * TP);
     /* зубчастого гребеня вгорі більше немає: скеля йде вгору, у гору за садом (mountain) */
-    if (r0 <= B.ROCK_Y) { A(c, .55); R(c, X0, B.ROCK_Y * TP - 14, X1 - X0, 14, '#06081c'); A(c, 1); if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 0, B.topFall.w * TP, 6 * TP + 8); A(c, .35); R(c, X0, B.ROCK_Y * TP, X1 - X0, 8, '#04061a'); A(c, 1); }
+    if (r0 <= B.ROCK_Y) { A(c, .55); R(c, X0, B.ROCK_Y * TP - 14, X1 - X0, 14, '#06081c'); A(c, 1); if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 0, B.topFall.w * TP, 6 * TP + 8, true); A(c, .35); R(c, X0, B.ROCK_Y * TP, X1 - X0, 8, '#04061a'); A(c, 1); }
     for (const s of B.solids) { const q = pathOf(s); c.fillStyle = '#17142e'; c.fill(q); c.save(); c.clip(q); rock(c, (s.cx - s.rx - 1) * TP, (s.cy - s.ry - 1) * TP, (s.rx * 2 + 2) * TP, (s.ry * 2 + 2) * TP, true); c.restore(); }
     for (const d of B.domes) domeBase(c, d);
     pipesAll(c);
@@ -946,17 +946,138 @@ NX.bioArt = (() => {
     }
     return { cv, ox: bx, oy: by - 2 };
   }
+  /* ============ ЖОДНОГО ОДНАКОВОГО ПРЕДМЕТА (власник 29.12: «дрова, які лежать, або кущики — нічого не має повторюватись, кожен елемент
+   * має бути унікальним») ============ Дрібниці складаються з власного зерна th.u (дає bio_layout.js, модуль decor): колода (довжина, товщина,
+   * порода, мох, трутовики, сучок або друга колода зверху), пеньок, кущ (форма, відтінок, ягоди чи цвіт), папороть, квіти, гриби-світлячки,
+   * кошик і діжка. Картинка запам'ятовується за місцем предмета (sprite). Поки що — верхній поверх (гриби й сад), далі інші поверхи. */
+  const UNI = (() => {
+    const WOOD = [['#4a3222', '#6e4c32', '#2c1c12', '#c8a070', '#8a6a44'], ['#3e3a34', '#5e5a50', '#24221e', '#b8b09a', '#7a7466'], ['#5a2e1e', '#84462c', '#341810', '#d8a878', '#9a6a48'], ['#b8b8b0', '#e8e8e0', '#7a7a74', '#e8d8b0', '#a89870'], ['#33291e', '#4e4030', '#1c160e', '#a89068', '#6e5a40']];
+    const GRN = [['#0c3a2e', '#166048', '#2a8a60', '#52b880'], ['#122a4a', '#1c4470', '#2a6a96', '#58a8c8'], ['#143a1c', '#1f5a28', '#2f7a36', '#58a84e'], ['#28401a', '#3c5e22', '#56802e', '#86b04a'], ['#0e3a34', '#186050', '#26866a', '#4cb890'], ['#3a2a1c', '#6a3e22', '#a05a2a', '#d88a44']];
+    const BER = [['#ff5a6a', '#ffc0c8'], ['#5a8aff', '#c0d8ff'], ['#ffe27a', '#fff4c8'], ['#ffffff', '#ffd0ea'], ['#b48cff', '#e0d0ff'], ['#ff9a4a', '#ffe0b0'], ['#ff86c4', '#ffd0ea'], ['#3be8ff', '#c8f8ff']];
+    const H = th => n => hh(th.u * 7.13 + n, th.u * 1.7 + n * 3.7), F = Math.floor, flip = (cv, c, on) => { if (on) { c.translate(cv.width, 0); c.scale(-1, 1); } };
+    const fernU = (th, sc) => { const h = H(th), g = [['#145a34', '#22804a', '#44a862', '#9ae0a0'], ['#1f7046', '#35a05e', '#2a8a52', '#b8f0a8'], ['#0e4a44', '#1a7468', '#30a08a', '#8ae0d0'], ['#2a5a1c', '#44802a', '#6aa83e', '#c0e080']][F(h(1) * 4)], n = 6 + F(h(2) * 6), [cv, c] = mk(60, 42), x0 = 30, y0 = 38;
+      for (let k = 0; k < n; k++) { const a = -Math.PI * (k + .5 + (h(5 + k) - .5) * .7) / n, L = (12 + h(20 + k) * 14) * sc, curl = .7 + h(40 + k) * .9; let x = x0, y = y0;
+        for (let i = 0; i < L; i++) { const an = a + (Math.cos(a) >= 0 ? 1 : -1) * curl * (i / L) * (i / L); x += Math.cos(an); y += Math.sin(an) * .9; R(c, x, y, 1.5, 1.2, g[1]);
+          if (i % 2 === 0 && i > 2) { const sl = (4 + h(60 + k) * 2.5) * sc * Math.sin(i / L * 3.14) + 1; for (const d of [1.2, -1.2]) for (let j = 1; j < sl; j++) R(c, x + Math.cos(an + d) * j, y + Math.sin(an + d) * j, 1.2, 1.2, j > sl * .6 ? g[3] : k % 2 ? g[2] : g[0]); } } }
+      if (h(3) > .7) { const f = BER[F(h(4) * BER.length)]; R(c, x0 - 1, y0 - 12 * sc - 3, 3, 3, f[0]); R(c, x0, y0 - 12 * sc - 2, 1, 1, f[1]); R(c, x0, y0 - 12 * sc, 1, 12 * sc, g[1]); }
+      return { cv, ox: 30, oy: 39 }; };
+    return {
+      /* колода: довжина й товщина свої, порода з п'яти, торець ліворуч або праворуч; зверху мох і сучок або друга колода; на боці трутовики */
+      log(th) { const h = H(th), L = 30 + F(h(1) * 26), T = 10 + F(h(2) * 4) * 2, two = h(3) > .74, W = L + 14, [cv, c] = mk(W, 44), g = WOOD[F(h(4) * WOOD.length)], y0 = 40 - T; flip(cv, c, h(5) > .5);
+        A(c, .4); R(c, 3, 39, L + 8, 3, '#04061a'); A(c, 1);
+        const one = (x, y, L, T, g, sd) => { R(c, x, y, L, T, g[0]); R(c, x, y, L, 3, g[1]); R(c, x, y + T - 3, L, 3, g[2]);
+          for (let q = x + 4 + h(sd) * 5; q < x + L - 5; q += 4 + h(sd + q) * 8) R(c, q, y + 3 + h(q) * 2, 1, T - 7 - h(q + 1) * 2, g[2]);
+          const r = T / 2; for (let j = 0; j < T; j++) { const w = Math.round(Math.sqrt(r * r - (j - r + .5) * (j - r + .5)) * .55); R(c, x + L - w, y + j, w * 2, 1, g[3]); } R(c, x + L - 1, y + r - 2, 2, 4, g[4]); R(c, x + L, y + r - 1, 1, 2, g[2]); };
+        one(4, y0, L, T, g, 10);
+        if (two) one(7 + F(h(8) * 5), y0 - T + 5, L - 8 - F(h(7) * 8), T - 2, WOOD[F(h(6) * WOOD.length)], 30);
+        else { if (h(9) > .5) { const bx = 10 + h(11) * (L - 22); R(c, bx, y0 - 5, 3, 6, g[0]); R(c, bx, y0 - 5, 1, 6, g[1]); R(c, bx - 1, y0 - 6, 5, 2, g[3]); }
+          for (let i = 0, nm = F(h(12) * 4); i < nm; i++) { const mx = 6 + h(13 + i) * (L - 20), mw = 6 + h(17 + i) * 12; R(c, mx, y0 - 1, mw, 4, '#2f6a44'); R(c, mx + 2, y0 - 2, mw - 4, 2, '#44905a'); } }
+        const fc = [['#d8c8a8', '#f0e4c8', '#8a6a4a'], ['#e89a4a', '#ffc880', '#9a5a22'], ['#c8d8e8', '#eef6ff', '#7a8a9a'], ['#d86a5a', '#ffa898', '#8a3428']][F(h(20) * 4)];
+        for (let i = 0, nf = F(h(21) * 4); i < nf; i++) { const x = 8 + h(22 + i) * (L - 18), y = y0 + 4 + h(26 + i) * (T - 9), w = 5 + F(h(30 + i) * 6); R(c, x, y, w, 3, fc[0]); R(c, x + 1, y - 1, w - 2, 1, fc[1]); R(c, x, y + 2, w, 1, fc[2]); }
+        return { cv, ox: W / 2, oy: 41 }; },
+      /* пеньок: ширина, висота, порода, корені; буває зі сколом, із мохом, із грибом зверху або з паростком */
+      stump(th) { const h = H(th), w = 7 + F(h(1) * 6), ht = 8 + F(h(2) * 10), g = WOOD[F(h(3) * WOOD.length)], [cv, c] = mk(40, 38), cx = 20, by = 33, ty = by - ht; flip(cv, c, h(4) > .5);
+        A(c, .4); R(c, cx - w - 3, by - 1, w * 2 + 6, 3, '#04061a'); A(c, 1);
+        R(c, cx - w, ty, w * 2, ht, g[0]); R(c, cx - w, ty, 3, ht, g[1]); R(c, cx + w - 3, ty, 3, ht, g[2]);
+        R(c, cx - w - 2 - F(h(5) * 3), by - 3, 6, 3, g[0]); R(c, cx + w - 3, by - 3, 5 + F(h(6) * 3), 3, g[2]); if (h(7) > .5) R(c, cx - 2, by - 2, 4, 3, g[0]);
+        for (let q = cx - w + 4; q < cx + w - 3; q += 3 + F(h(q) * 3)) R(c, q, ty + 4, 1, ht - 6, g[2]);
+        const ry = w > 10 ? 4 : 3; for (let j = -ry; j <= ry; j++) { const hw = Math.round(Math.sqrt(1 - j * j / ((ry + .5) * (ry + .5))) * w); R(c, cx - hw, ty + j, hw * 2, 1, g[3]); } R(c, cx - w * .45, ty - 1, w * .9, 1, g[4]); R(c, cx - 1, ty, 2, 1, g[2]);
+        if (h(8) > .62) { const s = 4 + F(h(9) * 5); R(c, cx + w - 5, ty - s, 3, s + 2, g[0]); R(c, cx + w - 5, ty - s, 1, s, g[1]); R(c, cx + w - 4, ty - s - 1, 1, 1, g[3]); }
+        const k = h(10); if (k < .3) { R(c, cx - w + 1, ty + 4, 5 + F(h(11) * 5), 3, '#2f6a44'); R(c, cx - w + 2, ty + 3, 4, 1, '#44905a'); }
+        else if (k < .55) { const m = [['#e8dcc0', '#c8b898'], ['#e86a4a', '#f0e4d0'], ['#b48cff', '#e0d0ff']][F(h(12) * 3)], mx = cx - 4 + F(h(13) * 6); R(c, mx, ty - 6, 5, 3, m[0]); R(c, mx + 1, ty - 7, 3, 1, m[0]); R(c, mx + 2, ty - 3, 1, 3, m[1]); }
+        else if (k < .78) { const sx = cx - 3 + F(h(14) * 6); R(c, sx, ty - 7, 1, 7, '#2a8a52'); R(c, sx - 3, ty - 8, 3, 2, '#58b85a'); R(c, sx + 1, ty - 6, 3, 2, '#44a862'); }
+        return { cv, ox: 20, oy: 34 }; },
+      /* кущ: 3–6 куп листя кожен раз по-своєму, шість відтінків; половина — з ягодами чи цвітом */
+      bush(th) { const h = H(th), g = GRN[F(h(1) * (th.warm ? 6 : 5))], n = 2 + F(h(2) * 4), [cv, c] = mk(48, 36), bl = [[24 + (h(3) - .5) * 6, 21, 8]]; A(c, .4); R(c, 9, 30, 30, 3, '#04061a'); A(c, 1);
+        for (let i = 0; i < n; i++) bl.push([13 + h(4 + i) * 22, 21 - h(9 + i) * 10, 6 + F(h(14 + i) * 5)]);
+        bl.sort((a, b) => a[1] - b[1]); for (const [x, y, r] of bl) blob(c, x + 1, y + 2, r, g[0]); for (const [x, y, r] of bl) blob(c, x, y, r, g[1]); for (const [x, y, r] of bl) blob(c, x - 2, y - 2, r * .55, g[2]);
+        const bc = h(20) > .45 ? BER[F(h(21) * BER.length)] : null; for (let q = 0; q < 12; q++) { const b = bl[q % bl.length], an = h(30 + q) * 6.28, d = h(45 + q) * b[2] * .8, x = b[0] + Math.cos(an) * d, y = b[1] + Math.sin(an) * d; if (bc && q % 2) { R(c, x, y, 2, 2, bc[0]); R(c, x, y, 1, 1, bc[1]); } else R(c, x, y, 2, 2, g[3]); }
+        return { cv, ox: 24, oy: 32 }; },
+      bigfern(th) { return fernU(th, 1); },
+      fern(th) { return fernU(th, .62); },
+      /* квіти: колір, число, висота стебел і форма голівки (ромашка, тюльпан, дзвоники) — свої в кожної куртинки */
+      flowers(th) { const h = H(th), [cv, c] = mk(36, 24), mix = h(1) > .72, f0 = BER[F(h(2) * BER.length)], n = 4 + F(h(3) * 6), kind = F(h(4) * 3);
+        for (let i = 0; i < n; i++) { const f = mix ? BER[F(h(40 + i) * BER.length)] : f0, x = F(3 + h(5 + i) * 28), st = 4 + F(h(15 + i) * 9), by = 18 + F(h(25 + i) * 4), y = by - st; R(c, x + 1, y, 1, st, '#1f7046'); R(c, x - 1 + (i % 2) * 3, by - F(st * .4), 2, 1, '#2a8a52');
+          if (kind === 0) { R(c, x, y - 2, 3, 3, f[0]); R(c, x + 1, y - 1, 1, 1, f[1]); } else if (kind === 1) { R(c, x, y - 3, 3, 4, f[0]); R(c, x, y - 4, 1, 1, f[0]); R(c, x + 2, y - 4, 1, 1, f[0]); R(c, x + 1, y - 3, 1, 2, f[1]); } else { R(c, x, y - 1, 2, 2, f[0]); R(c, x + 1, y + 2, 2, 2, f[0]); R(c, x, y - 1, 1, 1, f[1]); } }
+        return { cv, ox: 18, oy: 21 }; },
+      /* гриби-світлячки: 2–5 грибів різного зросту, п'ять кольорів сяйва */
+      glowshroom(th) { const h = H(th), col = [['#58e8c0', '#b8fff0', '#1f8a70'], ['#5ab8ff', '#c8ecff', '#2060a0'], ['#b48cff', '#e8dcff', '#5a3aa0'], ['#8af07a', '#dcffd0', '#2f8a34'], ['#ff8ad0', '#ffe0f2', '#a03a78']][F(h(1) * 5)], n = 2 + F(h(2) * 4), [cv, c] = mk(32, 24);
+        for (let i = 0; i < n; i++) { const w = 3 + F(h(3 + i) * 6), x = F(2 + h(8 + i) * (27 - w)), st = 4 + F(h(13 + i) * 9), by = 20 + F(h(18 + i) * 3), y = by - st; R(c, x + (w >> 1), y + 2, 1, st - 2, '#c8f8e8'); R(c, x, y, w, 2, col[0]); R(c, x + 1, y - 1, w - 2, 1, col[1]); R(c, x, y + 2, w, 1, col[2]); }
+        return { cv, ox: 16, oy: 22, glow: [col[0], 0, -6, 22, .5], pulse: true }; },
+      /* кошик: шість видів плодів, різна ширина, лоза, з ручкою чи без, буває плід на землі */
+      basket(th) { const h = H(th), fr = [['#d83a3a', '#ff8a7a'], ['#e8c83a', '#fff0a0'], ['#8a4ad0', '#c8a0ff'], ['#ff8a3a', '#ffd0a0'], ['#7ac83a', '#d0f0a0'], ['#c82a5a', '#ff8aa8']][F(h(1) * 6)], w = 7 + F(h(2) * 4), bh = 7 + F(h(3) * 4), wv = [['#a07a48', '#c8a068', '#6e5030'], ['#8a6238', '#b08650', '#5a3e20'], ['#b89a68', '#dcc090', '#80683c']][F(h(4) * 3)], [cv, c] = mk(34, 28), cx = 16, by = 24, ty = by - bh; flip(cv, c, h(9) > .5);
+        A(c, .35); R(c, cx - w - 1, by - 1, w * 2 + 2, 3, '#04061a'); A(c, 1);
+        if (h(5) > .55) { for (let j = 0; j < 8; j++) { const hw = Math.round(Math.sqrt(1 - (j - 7.5) * (j - 7.5) / 64) * (w - 1)); R(c, cx - hw - 1, ty - 9 + j, 2, 1, wv[2]); R(c, cx + hw - 1, ty - 9 + j, 2, 1, wv[2]); } R(c, cx - 3, ty - 10, 6, 1, wv[2]); }
+        for (let i = 0, n = 3 + F(h(6) * 4); i < n; i++) { const x = cx - w + 1 + h(10 + i) * (w * 2 - 6), y = ty - 5 + h(16 + i) * 4; R(c, x, y, 4, 4, fr[0]); R(c, x, y, 2, 1, fr[1]); }
+        R(c, cx - w, ty, w * 2, bh, wv[0]); R(c, cx - w, ty, w * 2, 2, wv[1]); for (let x = cx - w + 2; x < cx + w - 1; x += 3) R(c, x, ty + 2, 1, bh - 3, wv[2]); R(c, cx - w + 1, ty + F(bh / 2), w * 2 - 2, 1, wv[2]); R(c, cx - w + 1, by - 1, w * 2 - 2, 1, wv[2]);
+        if (h(7) > .6) { R(c, cx + w + 2, by - 3, 4, 4, fr[0]); R(c, cx + w + 2, by - 3, 2, 1, fr[1]); }
+        return { cv, ox: 17, oy: 25 }; },
+      /* трояндовий кущ: купи листя й троянди розкладені по-своєму, п'ять кольорів цвіту */
+      rosebush(th) { const h = H(th), [cv, c] = mk(60, 52), col = [['#ff5a8a', '#ffb0c8', '#a01c4a'], ['#fff0f0', '#ffffff', '#d8a0b0'], ['#e8283a', '#ff8a8a', '#8a1420'], ['#ffd84a', '#fff4b0', '#b08a1c'], ['#ffa07a', '#ffd8c4', '#b05a3a']][F(h(1) * 5)], n = 2 + F(h(2) * 3), bl = [[30, 35, 15]]; _sh(c, 30, 51, 46);
+        for (let i = 0; i < n; i++) bl.push([16 + h(3 + i) * 28, 32 - h(8 + i) * 14, 9 + F(h(13 + i) * 6)]);
+        bl.sort((a, b) => a[1] - b[1]); for (const [x, y, r] of bl) blob(c, x + 1, y + 2, r, '#0c3a2e'); for (const [x, y, r] of bl) blob(c, x, y, r, '#166048'); for (const [x, y, r] of bl) blob(c, x - 2, y - 3, r * .55, '#2a8a60');
+        _dots(c, 16, 10, 12, 40, 30, ['#52b880', '#0c3a2e'], th.u);
+        for (let i = 0, m = 5 + F(h(20) * 8); i < m; i++) { const b = bl[i % bl.length], an = h(30 + i) * 6.28, d = h(50 + i) * b[2] * .8, x = Math.round(b[0] + Math.cos(an) * d), y = Math.round(b[1] + Math.sin(an) * d * .9); R(c, x - 2, y - 2, 4, 4, col[0]); R(c, x - 1, y - 2, 2, 1, col[1]); R(c, x - 2, y + 1, 4, 1, col[2]); R(c, x, y - 1, 1, 1, col[2]); }
+        return { cv, ox: 30, oy: 49 }; },
+      /* смородина: число й довжина гілок свої, ягоди чотирьох кольорів, грона різної довжини */
+      currant(th) { const h = H(th), [cv, c] = mk(56, 50), bc = [['#e8283a', '#ff8a8a'], ['#2a1c4a', '#6a5a9a'], ['#f0e8b0', '#ffffff'], ['#ff7ab0', '#ffd0e4']][F(h(1) * 4)], n = 6 + F(h(2) * 5); _sh(c, 28, 49, 42);
+        for (let k = 0; k < n; k++) { const a = -Math.PI * (k + .5 + (h(5 + k) - .5) * .6) / n, L = 18 + h(20 + k) * 17; for (let i = 0; i < L; i++) R(c, 28 + Math.cos(a) * i * .8, 46 + Math.sin(a) * i, 1, 1, '#6e4c34');
+          const ex = 28 + Math.cos(a) * L * .8, ey = 46 + Math.sin(a) * L, r = 5 + F(h(40 + k) * 4); blob(c, ex, ey, r, k % 2 ? '#3a8a44' : '#2f7c40'); blob(c, ex - 1, ey - 2, r * .55, '#6ac864');
+          for (let j = 0, m = 1 + F(h(60 + k) * 5); j < m; j++) { R(c, ex - 2 + (k % 3), ey + 4 + j * 3, 3, 3, bc[0]); R(c, ex - 2 + (k % 3), ey + 4 + j * 3, 1, 1, bc[1]); } }
+        return { cv, ox: 28, oy: 48 }; },
+      /* наперстянка: 2–4 стебла різного зросту, чотири кольори дзвоників */
+      foxglove(th) { const h = H(th), [cv, c] = mk(46, 78), col = [['#c86ad8', '#ffd4f4', '#8a3a9a'], ['#e88ae0', '#fff0fa', '#a04a98'], ['#f4f0e8', '#ffffff', '#b8a8a0'], ['#ffe27a', '#fff8d0', '#b89a2a']][F(h(1) * 4)], n = 2 + F(h(2) * 3); _sh(c, 23, 77, 30);
+        for (let k = 0, m = 5 + F(h(3) * 4); k < m; k++) _lv(c, 23, 74, -Math.PI * (k + .5) / m, 9 + h(10 + k) * 6, 5, '#216036', '#45a04e');
+        for (let k = 0; k < n; k++) { const x = F(8 + (k + .5) * 30 / n + (h(20 + k) - .5) * 5), hgt = 34 + F(h(30 + k) * 34); R(c, x, 74 - hgt, 2, hgt, '#2f7c40');
+          for (let j = 0; j < hgt * (.5 + h(40 + k) * .25); j += 5) { const sd = (j / 5 + k) % 2 ? -4 : 2, yy = 76 - hgt + j; R(c, x + sd, yy, 4, 4, col[0]); R(c, x + sd + 1, yy + 2, 2, 2, col[1]); R(c, x + sd, yy + 3, 4, 1, col[2]); } }
+        return { cv, ox: 23, oy: 76, sway: .7 }; },
+      /* латаття: лист свого розміру з вирізом у свій бік; квітка рожева, біла чи жовта, пуп'янок або без квітки */
+      lotus(th) { const h = H(th), [cv, c] = mk(24, 14), w = 5 + F(h(1) * 4), g = [['#1f7046', '#2a8a52', '#44a866'], ['#1a6a52', '#249070', '#48b890'], ['#2a6a2e', '#3c8a3a', '#62b050']][F(h(2) * 3)], cx = 12, k = h(3), f = [['#ff86c4', '#ffd0ea'], ['#f4f4ff', '#ffffff'], ['#ffe27a', '#fff4c8'], ['#c8a0ff', '#ece0ff']][F(h(4) * 4)]; flip(cv, c, h(5) > .5);
+        R(c, cx - w, 5, w * 2, 6, g[0]); R(c, cx - w + 2, 3, w * 2 - 4, 10, g[1]); R(c, cx - w + 2, 4, w * 2 - 4, 2, g[2]); R(c, cx + F(h(6) * 3), 7 + F(h(7) * 2), w - 1, 2, '#0f3c7a'); if (h(8) > .5) R(c, cx - w + 3, 8, 2, 1, g[0]);
+        if (k > .7) { R(c, cx - 5, 3, 6, 5, f[0]); R(c, cx - 4, 2, 4, 3, f[1]); R(c, cx - 3, 4, 2, 2, '#ffe27a'); } else if (k > .5) { R(c, cx - 3, 3, 3, 4, f[0]); R(c, cx - 2, 2, 1, 2, f[1]); }
+        return { cv, ox: 12, oy: 9 }; },
+      /* діжка: висота, пузатість, дерево й обручі свої; з водою, з кришкою або з ковшем */
+      barrel(th) { const h = H(th), bh = 16 + F(h(1) * 8), w0 = 6 + F(h(2) * 3), wd = [['#7a5638', '#a87a52', '#4a321e'], ['#6a4a30', '#94704a', '#3e2a18'], ['#8a6a48', '#b89468', '#5a4028'], ['#5a4a40', '#80706a', '#342a24']][F(h(3) * 4)], hp = h(4) > .5 ? ['#6a6a7a', '#9a9aae'] : ['#8a6a2a', '#c8a050'], [cv, c] = mk(28, 38), cx = 14, by = 34, ty = by - bh;
+        A(c, .35); R(c, cx - w0 - 3, by - 1, w0 * 2 + 6, 3, '#04061a'); A(c, 1);
+        for (let j = 0; j < bh; j++) { const w = w0 + Math.round(2.4 * Math.sin((j + 1) / (bh + 1) * 3.14)); R(c, cx - w, ty + j, w * 2, 1, wd[0]); R(c, cx - w, ty + j, 2, 1, wd[1]); R(c, cx + w - 2, ty + j, 2, 1, wd[2]); if (j > 1 && j < bh - 1) for (let q = -w + 4; q < w - 2; q += 4) R(c, cx + q, ty + j, 1, 1, wd[2]); }
+        for (const y of h(5) > .6 ? [ty + 3, ty + F(bh / 2), by - 5] : [ty + 3, by - 5]) { R(c, cx - w0 - 2, y, w0 * 2 + 4, 2, hp[0]); R(c, cx - w0 - 2, y, w0 * 2 + 4, 1, hp[1]); }
+        const k = h(6); if (k < .45) { R(c, cx - w0 + 1, ty - 1, w0 * 2 - 2, 2, '#2470b4'); R(c, cx - w0 + 2, ty - 1, w0, 1, '#7fdcff'); } else if (k < .75) { R(c, cx - w0, ty - 2, w0 * 2, 3, wd[1]); R(c, cx - w0, ty, w0 * 2, 1, wd[2]); R(c, cx - 1, ty - 3, 3, 1, hp[1]); } else { R(c, cx - w0 + 1, ty - 1, w0 * 2 - 2, 2, '#2470b4'); R(c, cx + 2, ty - 9, 1, 9, wd[1]); R(c, cx, ty - 10, 5, 2, hp[1]); }
+        return { cv, ox: 14, oy: 35 }; }
+    };
+  })();
   /* ============ ГОРА ЗА САДОМ (власник 29.12: «щоб скали там йшли вже до самої гори і не було видно кінця скал») ============
    * Задня скеля не закінчується зубчастим гребенем: над світом вона здіймається ще на 25 клітинок тією самою породою (crag),
-   * що вище, то більше тоне в нічній імлі. Вершини немає: камера вище гори не піднімається (bio_scene.js: clampCam) — власник 29.12:
+   * що вище, то більше тоне в нічній імлі. ВЕРШИНИ ВИДНО (власник 29.12, пізніше: «має бути видна вершина гір… теперішня висота — це
+   * найвища точка»): гребінь із вершин і сідловин, найвища — на верху полотна; камера вище гори не піднімається (bio_scene.js: clampCam):
    * «не має бути видно, що за скелями… камера має зупинятися на якомусь краю вверху скали». Верхній водоспад спадає з гори.
    * Одне полотно, малюється раз; кладе його garden/bio_scene.js перед растром світу (між планетою й садом). */
-  let _mt = null; const MTH = 800;
-  function mountain() { if (_mt) return _mt; const W = B.W * S, [cv, c] = mk(W, MTH);
-    c.translate(0, MTH); crag(c, 7, 0, W, -MTH, 0, () => 0, B.ROCK_Y * TP, x => WALLP[zpos(x < W / 2 ? 1 : 2)], null, 0, MTH);
-    if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, -MTH, B.topFall.w * TP, MTH); c.setTransform(1, 0, 0, 1, 0, 0);
-    c.globalCompositeOperation = 'source-atop'; for (let y = 0; y < MTH; y += 8) { const u = 1 - y / MTH; A(c, Math.min(.55, u * .62)); R(c, 0, y, W, 8, '#0e0c2c'); }   /* імла: що вище, то темніше й синіше */
-    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; return (_mt = cv); }
+  let _mt = null, _rg = null; const MTH = 800;
+  /* Гребінь гори: вершини [частка ширини, верх у пікселях від найвищої точки, крутість схилу]; між ними сідловини. Посередині — сідло,
+   * з якого спадає водоспад. back — другий, дальній хребет (темний силует за першим). */
+  const MPK = [[.04, 250, .9], [.14, 96, 1.25], [.25, 200, 1.0], [.345, 60, 1.4], [.435, 0, 1.55], [.565, 26, 1.55], [.66, 160, 1.1], [.76, 74, 1.3], [.87, 215, .95], [.965, 128, 1.15]];
+  const vn = (x, p, sd) => { const i = Math.floor(x / p), f = x / p - i, a = hh(i, sd), b = hh(i + 1, sd); return a + (b - a) * f * f * (3 - 2 * f); };
+  function ridges() { if (_rg) return _rg; const W = B.W * S, n = W >> 1, fr = new Float32Array(n), bk = new Float32Array(n), fx0 = B.topFall ? (B.topFall.x - B.topFall.w / 2) * TP : -1, fx1 = B.topFall ? (B.topFall.x + B.topFall.w / 2) * TP : -1;
+    let m = 1e9; for (let q = 0; q < n; q++) { const x = q * 2; let y = 1e9, yb = 1e9; for (const [f, py, sl] of MPK) { y = Math.min(y, py + Math.abs(x - f * W) * sl); yb = Math.min(yb, py * .7 + 90 + Math.abs(x - (f + .052) * W) * sl * .75); }
+      y += (vn(x, 46, 21) - .5) * 40 + (vn(x, 13, 23) - .5) * 12; yb += (vn(x, 60, 31) - .5) * 50 + (vn(x, 17, 33) - .5) * 10;
+      if (x >= fx0 - 26 && x < fx1 + 26) { const d = Math.max(0, Math.max(fx0 - x, x - fx1)) / 26; y = y * d + (150 + (vn(x, 22, 27) - .5) * 6) * (1 - d); }   /* сідло водоспаду: рівний поріг */
+      fr[q] = Math.min(400, y); bk[q] = Math.min(470, yb); m = Math.min(m, fr[q]); }
+    for (let q = 0; q < n; q++) { fr[q] = Math.round((fr[q] - m) / 2) * 2; bk[q] = Math.max(24, Math.round(bk[q] / 2) * 2); }   /* найвища вершина — рівно на верху полотна: вище гори немає */
+    return (_rg = { fr, bk }); }
+  function mountain() { if (_mt) return _mt; const W = B.W * S, [cv, c] = mk(W, MTH), { fr, bk } = ridges();
+    c.translate(0, MTH); crag(c, 7, 0, W, -MTH, 0, () => 0, B.ROCK_Y * TP, x => WALLP[zpos(x < W / 2 ? 1 : 2)], null, 0, MTH); c.setTransform(1, 0, 0, 1, 0, 0);
+    for (let q = 0; q < fr.length; q++) c.clearRect(q * 2, 0, 2, fr[q]);                                                                  /* над гребенем — небо */
+    c.globalCompositeOperation = 'source-atop'; for (let y = 0; y < MTH; y += 8) { const u = 1 - y / MTH; A(c, Math.min(.5, u * .58)); R(c, 0, y, W, 8, '#0e0c2c'); }   /* імла: що вище, то темніше й синіше */
+    /* гребінь читається на нічному небі: освітлене ребро (схил, повернутий ліворуч, — світліший), сніг на найвищих вершинах */
+    for (let q = 0; q < fr.length; q++) { const x = q * 2, y = fr[q], up = fr[Math.min(fr.length - 1, q + 3)] < y, sn = Math.max(0, (118 - y) * .5 + (vn(x, 9, 41) - .5) * 14);
+      A(c, up ? .5 : .22); R(c, x, y, 2, up ? 6 : 4, up ? '#cfd8ff' : '#8a94c8'); A(c, .16); R(c, x, y + 6, 2, 10, up ? '#cfd8ff' : '#0a0a22');
+      if (sn > 2) { A(c, .92); R(c, x, y, 2, sn, up ? '#f4f8ff' : '#c4d0f0'); A(c, .5); R(c, x, y + sn, 2, 4, '#9aa8d8'); } }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    if (B.topFall) { const xa = Math.round((B.topFall.x - B.topFall.w / 2) * TP / 2) * 2, w = B.topFall.w * TP; for (let i = 0; i < w; i += 2) fallCol(c, xa + i, fr[(xa + i) >> 1] + 4, MTH, i < 4 || i >= w - 4, false, true); }   /* водоспад — від сідла до самого низу */
+    /* дальній хребет — темний силует позаду, у просвітах між вершинами */
+    c.globalCompositeOperation = 'destination-over'; for (let q = 0; q < bk.length; q++) { const x = q * 2, y = bk[q]; if (y >= fr[q]) continue; R(c, x, y, 2, fr[q] - y, '#1c1a44'); R(c, x, y, 2, 4, '#3a3c78'); if (y < 110) R(c, x, y, 2, (110 - y) * .3, '#7078b0'); }
+    c.globalCompositeOperation = 'source-over'; return (_mt = cv); }
+  /** Звідки починається верхній водоспад над стовпчиком x (пікселі растра; від'ємне — над світом, на горі). */
+  mountain.fallTop = x => ridges().fr[Math.max(0, Math.min(ridges().fr.length - 1, Math.round(x) >> 1))] + 4 - MTH;
   mountain.h = MTH / S;   /* висота гори в одиницях світу — вище камера не піднімається */
   const cache = {}, BIG = { palm: 2, leanpalm: 2, tree: 2, pine: 1.4, 'sakura-s': 2, bamboo: 2.4, treefern: 1.2, heliconia: 1, pampas: 1.6 }, BIG2 = { cactus: 1, citrus: 1, topiary: 1 };   /* BIG2 — теж удвічі більші, але не гойдаються */
   /** Вивіска сектора: номер і назва мовою сайту (тексти — js/i18n, garden.bio.sec.<id>); перемальовується при зміні мови. */
@@ -1021,6 +1142,7 @@ NX.bioArt = (() => {
   }
   function sprite(th) {
     if (th.type === 'rock' || th.type === 'srock') { const key = 'stone:' + th.c + ':' + th.r; return cache[key] || (cache[key] = stone(th)); }
+    if (th.u) { const key = 'u:' + th.type + ':' + th.c + ':' + th.r; return cache[key] || (cache[key] = UNI[th.type] ? UNI[th.type](th) : DRAW[th.type](Object.assign({}, th, { v: (th.u * .618) % 1 }))); }   /* предмет зі своїм зерном — своя картинка (UNI) */
     if (th.type === 'sign') return sign(th);
     if (th.type === 'door') return null;
     if (th.type === 'flora') return NX.bioFlora.sprite(th.id);

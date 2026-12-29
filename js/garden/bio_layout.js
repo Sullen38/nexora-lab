@@ -194,6 +194,8 @@
     const GROVE = B.ROCK_Y + 7;   /* смуга під задньою скелею, де дерева садить «гай» (див. нижче), а не розсип */
     for (let r = B.ROCK_Y; r < B.RIM_Y; r++) for (let c = 0; c < CW; c++) {
       const v = hsh(c * 37.1 + r * 91.7), v2 = hsh(c * 11.3 + r * 5.9 + 3), k = B.at(c, r);
+      /* дерева верхнього поверху нижче гаю — теж кожне своє ('utree', власник 29.12: «всі дерева у нас різні»); два дерева впритул не садимо, щоб крони не зливалися */
+      const utr = (kind, x, y, vv) => { if (B.things.some(q => q.type === 'utree' && Math.abs(q.c - x) < 2.7 && Math.abs(q.r - y) < 2.3)) return; const near2 = kind === 'sakura' ? B.things.filter(q => q.kind === 'sakura' && Math.abs(q.c - x) < 5 && Math.abs(q.r - y) < 5.5) : []; let pal; if (kind === 'sakura') { const p0 = Math.floor(vv * 4); for (let q = 0; q < 4; q++) { pal = (p0 + q) % 4; if (!near2.some(t => t.pal === pal)) break; } } B.thing('utree', x, y, { kind, pal, seed: 1 + hsh(x * 5.3 + y * 9.1) * 97, v: vv }); };
       if (k === K.WATER) { const calm = B.waters.some(w => w.type === 'pond' && w.id !== 'pond' /* у морській лагуні латаття не росте */ && w.inside(c + .5, r + .5)), open = !near(c, r, 1, (a, b) => B.at(a, b) !== K.WATER);
         if (open && calm && v < .1) B.thing('lotus', c + .2 + v2 * .6, r + .4 + v2 * .4, { v: v2 }); continue; }
       if (k !== K.GROUND || occ.has(c + ',' + r)) continue;   /* де посаджено куртину — дрібниць не розсипаємо */
@@ -216,10 +218,10 @@
       const ZD = (core ? { 2: ['crate', 'wheelbarrow', 'compost', 'crate', 'rock'], 3: ['sheaf', 'haystack', 'sack', 'sheaf', 'sheaf'], 4: ['pot', 'hedge', 'flowers', 'pot', 'hedge'], 5: ['crate', 'seedtray', 'can', 'seedtray', 'crate'] } : { 2: ['rock', 'crate', 'compost', 'rock', 'wheelbarrow'], 3: ['sheaf', 'haystack', 'sheaf', 'haystack', 'sack'], 4: ['hedge', 'flowers', 'bush', 'flowers', 'hedge'], 5: ['rock', 'crate', 'seedtray', 'rock', 'can'] })[zn];   // поза серцевиною сектора — рідше й простіше
       if (ZD) { if (!tight && v < (core ? .11 : zn === 4 ? .1 : .07)) B.thing(ZD[Math.floor(v2 * 5)], c + .5, r + .9, { v: v2 }); else if (tight && zn === 4 && v < .25 && !B.walkable(c, r + 1)) B.thing(v2 < .5 ? 'hedge' : 'pot', c + .5, r + .9, { v: v2 }); continue; }   // город, поле, аптекарський городик, теплиця: свої речі, жодних дерев
       if (zn === 1 && (blocked || tight || core || v >= .3)) { if (!tight && v < (core ? .12 : .5)) B.thing(v2 < .22 ? 'log' : v2 < .4 ? 'stump' : v2 < .62 ? 'bigfern' : v2 < .8 ? 'glowshroom' : 'rock', c + .5, r + .9, { v: v2 }); else if (tight && v < .3 && !B.walkable(c, r + 1)) B.thing(v2 < .5 ? 'glowshroom' : 'fern', c + .5, r + .9, { v: v2 }); continue; }   // гриби: колоди з трутовиками, пеньки, папороть, гриби-світлячки
-      if (zn === 1 && !blocked && !tight && !nearW) { if (r >= GROVE) B.thing(v2 < .5 ? 'pine' : 'tree', c + .5, r + .9, { v: v2 }); continue; }   /* під задньою скелею (r < GROVE) дерева садить «гай» нижче */
+      if (zn === 1 && !blocked && !tight && !nearW) { if (r >= GROVE) utr(hsh(c * 7.9 + r * 3.1) < .6 ? 'fir' : 'leaf', c + .5, r + .9, v2); continue; }   /* під задньою скелею (r < GROVE) дерева садить «гай» нижче */
       if (zn === 6 && (blocked || tight || core || grove <= .1 || v >= .4)) { if (!tight && v < .16) B.thing(v2 < .3 ? 'basket' : v2 < .42 ? 'barrel' : v2 < .75 ? 'flowers' : 'bush', c + .5, r + .9, { v: v2 }); else if (tight && v < .24 && !B.walkable(c, r + 1)) B.thing('flowers', c + .5, r + .9, { v: v2 }); continue; }   // сад: кошики з урожаєм, діжки, квіти
       // сад (zn 6): лише листяні дерева й квітучі вишні — жодних сосен чи бамбука; інших зон тут уже немає (кожна має свої рослини вище)
-      if (!blocked && !tight && !nearW && grove > .1 && v < .4) { if (r >= GROVE) B.thing(v2 < .28 ? 'sakura-s' : 'tree', c + .5, r + .9, { v: v2 }); }
+      if (!blocked && !tight && !nearW && grove > .1 && v < .4) { if (r >= GROVE) utr(v2 < .3 ? 'sakura' : v2 < .42 ? 'maple' : 'leaf', c + .5, r + .9, v2); }
       else if (!tight && v < .26) B.thing(v2 < .5 ? 'bush' : 'flowers', c + .5, r + .9, { v: v2 });
       else if (tight && v < .24 && !B.walkable(c, r + 1)) B.thing('flowers', c + .5, r + .9, { v: v2 });
     }
@@ -261,5 +263,10 @@
     { const WIDE = { tree: 1, utree: 1, pine: 1, 'sakura-s': 1, palm: 1, log: 1, bamboo: 1, treefern: 1, haystack: 1, hedge: 1, pampas: 1, bigfern: 1 };
       for (let n = B.things.length - 1; n >= N0; n--) { const th = B.things[n]; if (th.type === 'hoop') continue; const m = WIDE[th.type] ? 2.4 : 1.9;   /* гребінь скелі вищий (29.12) — смуга ширша */
         if (B.edges.some(e => { const ey = Math.min(e.f(th.c - .8), e.f(th.c), e.f(th.c + .8)); return th.r > ey - m && th.r < Math.max(e.f(th.c - .8), e.f(th.c), e.f(th.c + .8)) + .4; })) B.things.splice(n, 1); } }
+    /* ЖОДНОГО ОДНАКОВОГО ПРЕДМЕТА (власник 29.12: «дрова, які лежать, кущики — нічого не має повторюватись, кожен елемент має бути унікальним…
+     * почнемо з верхнього поверху, а потім далі»): кожна дрібниця верхнього поверху (гриби й сад) дістає власне зерно `u` — за ним bio_art.js
+     * складає їй свою картинку (колода, пеньок, кущ, папороть, квіти, гриби-світлячки, кошик, діжка, трава). Нижчі поверхи — наступними кроками. */
+    { const UT = { log: 1, stump: 1, bush: 1, bigfern: 1, fern: 1, flowers: 1, glowshroom: 1, basket: 1, barrel: 1, tgrass: 1, foxglove: 1, mossmound: 1, rosebush: 1, chamomile: 1, currant: 1, reed: 1, lotus: 1 };
+      for (let n = N0; n < B.things.length; n++) { const th = B.things[n], zn = B.zoneAt(Math.floor(th.c), Math.floor(th.r)); if (UT[th.type] && (zn === 1 || zn === 6 || th.type === 'tgrass')) th.u = 1 + hsh(th.c * 13.7 + th.r * 29.3 + n * .01) * 97; } }
   } });
 })();

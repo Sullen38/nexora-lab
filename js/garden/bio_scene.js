@@ -60,7 +60,7 @@ NX.bioScene = (() => {
     for (const sp of sprites) if (sp.th.type === 'rock' || sp.th.type === 'srock') { const im = AR.sprite(sp.th); if (im && im.wet) wetStones.push([sp.x + im.wet[0], sp.x + im.wet[1], sp.y, (sp.x * .37) % 1]); }
     /* водоспади — рівно там, де їх намальовано (bio_art.js: fallSpans): відрізки по ~1 клітинці — [x, верх, висота, номер] */
     B.edges.forEach((e, en) => { for (const [xa, xb] of AR.fallSpans(e)) { const n = Math.max(1, Math.round((xb - xa) / TP)), w = (xb - xa) / n; for (let k = 0; k < n; k++) { const x = Math.round(xa + k * w); falls.push([x, Math.round(e.f((x + w / 2) / TP) * TP), B.WALL * TP + 6, en * 20 + k]); } } });
-    if (B.topFall) { const xa = (B.topFall.x - B.topFall.w / 2) * TP, n = Math.round(B.topFall.w); for (let k = 0; k < n; k++) falls.push([Math.round(xa + k * B.topFall.w * TP / n), 0, 6 * TP + 6, 90 + k]); }
+    if (B.topFall) { const xa = (B.topFall.x - B.topFall.w / 2) * TP, n = Math.round(B.topFall.w), w = B.topFall.w * TP / n; for (let k = 0; k < n; k++) { const x = Math.round(xa + k * w), y0 = Math.max(AR.mountain.fallTop(x + 4), AR.mountain.fallTop(x + w / 2), AR.mountain.fallTop(x + w - 4)); falls.push([x, y0, 6 * TP + 6 - y0, 90 + k]); } }   /* верхній водоспад — живий на всю висоту: від сідла гори до плеса (власник 29.12) */
     G.ready = true;
   }
   function ensure() { if (G.ready) return; warm = warm || buildG(); while (!warm.next().done); }
@@ -336,11 +336,17 @@ NX.bioScene = (() => {
         const sp = hh(col * 9, r * 3); if (sp > .72) { const k = Math.pow(Math.max(0, Math.sin(t * 1.3 + sp * 40)), 10); if (k > .05) { const sx = Math.round(x + hh(col, r * 5) * 26), sy = Math.round(y + hh(col * 5, r) * 26); c.fillStyle = '#ffffff'; c.globalAlpha = k * .9; c.fillRect(sx, sy - 2, 2, 6); c.fillRect(sx - 2, sy, 6, 2); } } } }
     /* ВОДОСПАДИ (власник 28.12: «ефектніше»): швидкі струмені різної довжини, блиск на гребені, піна, бризки дугами, туман і хвилі від підніжжя */
     for (const [x, y0, hgt, col] of falls) { const r0 = col + 3, r1 = col + 5, yb = y0 + hgt; if (x > vx1 || y0 - 20 > vy1 || x + TP < vx0 || yb + 60 < vy0) continue;
-      for (let n = 0; n < 8; n++) { const sp = 1.1 + hh(n, col) * .9, u = (hh(col * 7 + n, r0) + t * sp) % 1, L = 10 + hh(n * 3, col) * 22; c.globalAlpha = (.5 + .4 * hh(n, r0)) * (1 - u * .35); c.fillStyle = n % 3 ? '#d8f4ff' : '#ffffff'; c.fillRect(x + Math.round(hh(col + n * 3, 9) * 15) * 2, Math.round(y0 + u * u * (hgt - L)), 2, L); }
+      const tall = hgt > 400, N = tall ? Math.round(hgt / 20) : 8, slow = tall ? 420 / hgt : 1, m = tall ? 2 : 1;   /* високий водоспад (з гори): струменів більше, летять довше й розганяються */
+      if (tall) for (let n = 0; n < 5; n++) { const u = (hh(col * 5 + n, 71) + t * (.16 + hh(n, col + 70) * .1)) % 1, hv = 90 + hh(n, col + 72) * 150, yy = y0 + u * (hgt + hv) - hv, ya = Math.max(y0, yy), yz = Math.min(yb, yy + hv); if (yz - ya < 4 || ya > vy1 || yz < vy0) continue;
+        c.globalAlpha = .1 * Math.sin(u * Math.PI); c.fillStyle = n % 2 ? '#ffffff' : '#bfeaff'; c.fillRect(x, Math.round(ya), TP, Math.round(yz - ya)); }   /* хвилі завіси: світліші пасма повільно сповзають донизу */
+      for (let n = 0; n < N; n++) { const sp = (1.1 + hh(n, col) * .9) * slow, u = (hh(col * 7 + n, r0) + t * sp) % 1, L = (10 + hh(n * 3, col) * 22) * (tall ? 1 + u * 1.8 : 1), yy = Math.round(y0 + (tall ? Math.pow(u, 1.5) : u * u) * (hgt - L)); if (yy > vy1 || yy + L < vy0) continue;
+        c.globalAlpha = (.5 + .4 * hh(n, r0)) * (1 - u * .35); c.fillStyle = n % 3 ? '#d8f4ff' : '#ffffff'; c.fillRect(x + Math.round(hh(col + n * 3, 9) * 15) * 2, yy, 2, L); }
       c.fillStyle = '#ffffff'; for (let n = 0; n < 3; n++) { c.globalAlpha = .35 + .5 * Math.max(0, Math.sin(t * 4 + n * 2.1 + col * 1.7)); c.fillRect(x + n * 11 + Math.round(Math.sin(t * 2 + n + col) * 3), y0 - 2, 7, 2); }
-      if (!far) { c.globalAlpha = .16 + .05 * Math.sin(t * 1.4 + col); c.drawImage(AR.glowSprite('#dff4ff'), x - 34, yb - 34, 100, 56); }
-      c.fillStyle = '#f2fcff'; for (let n = 0; n < 5; n++) { const ph = t * 6 + n * 1.7 + col * 2.3; c.globalAlpha = .6 + .35 * Math.sin(ph); c.fillRect(x + n * 7 + Math.round(Math.sin(ph) * 3), yb - 5 + Math.round(Math.cos(ph * 1.3) * 3), 8, 5); }
-      if (!far) for (let n = 0; n < 4; n++) { const u = (hh(col * 3 + n, r1) + t * (.8 + hh(n, col * 2) * .5)) % 1, dx = (hh(n, col * 5) - .5) * 44; c.globalAlpha = .9 * (1 - u); c.fillRect(Math.round(x + 16 + dx * u), Math.round(yb - 4 - Math.sin(u * Math.PI) * (14 + hh(n, col) * 16) + u * 8), 2, 2); }
+      /* ПРИЗЕМЛЕННЯ (власник 29.12: «внизу теж, коли приземляється»): хмара водяного пилу, кипляча піна, бризки дугами, пара, що здіймається, і хвилі від підніжжя */
+      if (!far) { c.globalAlpha = (.16 + .05 * Math.sin(t * 1.4 + col)) * (tall ? 1.5 : 1); c.drawImage(AR.glowSprite('#dff4ff'), x - 34 * m, yb - 34 * m - (tall ? 8 : 0), 100 * m, 56 * m); }
+      c.fillStyle = '#f2fcff'; for (let n = 0; n < 5 * m; n++) { const ph = t * 6 + n * 1.7 + col * 2.3; c.globalAlpha = .6 + .35 * Math.sin(ph); c.fillRect(x + (n % 5) * 7 + Math.round(Math.sin(ph) * 3), yb - 5 - (n > 4 ? 6 : 0) + Math.round(Math.cos(ph * 1.3) * 3), 8, 5); }
+      if (!far) { for (let n = 0; n < 4 * m + 2; n++) { const u = (hh(col * 3 + n, r1) + t * (.8 + hh(n, col * 2) * .5)) % 1, dx = (hh(n, col * 5) - .5) * 44 * m; c.globalAlpha = .9 * (1 - u); c.fillRect(Math.round(x + 16 + dx * u), Math.round(yb - 4 - Math.sin(u * Math.PI) * (14 + hh(n, col) * 16) * m + u * 8), 2, 2); }
+        for (let n = 0; n < 3 * m; n++) { const u = (hh(col * 9 + n, 77) + t * (.22 + hh(n, col + 78) * .12)) % 1, s2 = 6 + Math.round(u * 10 * m); c.globalAlpha = .2 * (1 - u) * Math.min(1, u * 6); c.fillRect(Math.round(x + hh(n, col + 79) * TP - s2 / 2 + Math.sin(t + n) * 4), Math.round(yb - 10 - u * 46 * m), s2, s2 >> 1); } }
       c.fillStyle = '#bfeaff'; for (let k = 0; k < 3; k++) { const u = (t * .45 + k / 3 + hh(col, 5) * .2) % 1; c.globalAlpha = .34 * (1 - u); c.fillRect(x - 2 + Math.round(hh(col, k) * 8), Math.round(yb + 6 + u * 44), TP - 6, 2); } }
     c.globalAlpha = 1;
   }
