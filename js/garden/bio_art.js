@@ -136,27 +136,72 @@ NX.bioArt = (() => {
       for (let x = Math.floor(X0 / 4) * 4; x < X1; x += 4) { const y = Math.round(e.f((x + 2) / TP) * TP) + WH, k = B.at(Math.floor(x / TP), Math.floor((y + 6) / TP)); if (k === K.STAIRS || k === K.FALL || k === K.CLIFF || k === K.ROCK || k === K.WATER) continue;
         A(c, .3); R(c, x, y, 4, 10, '#04061a'); A(c, .18); R(c, x, y + 10, 4, 12, '#04061a'); A(c, .08); R(c, x, y + 22, 4, 12, '#04061a'); A(c, 1); } }
   }
-  /** Скелі між терасами: порода зони за хвилястим краєм, нерівний гребінь і осип замість поручня, виступи й западини, тінь унизу. */
+  /* ============ СКЕЛЯ ЯК СКЕЛЯ (власник 29.12: «щоб виглядали прям як скали… верхівка якась опукла, треба щоб більш на камінь було схоже») ============
+   * Стіна — не кладка з блоків і не круглі «шапки» зверху, а розколота порода: стовпи різної ширини, між ними похилі розколини; у кожного стовпа
+   * свої уступи (світла полиця зверху, тінь під нею), освітлена ліва грань і темна права. Той самий стовп виходить НАД край тераси гострим уламком
+   * зі скошеною маківкою (видно її верхню площину — дивимось трохи зверху), тож гребінь — продовження стіни, а не окрема смужка. Для порід-пластів
+   * ('s': лес, глина, пісковик) — шари, зсунуті в кожному стовпі, як у розломі. Малюється раз у растр, по 2 пікселі: числа → ImageData → drawImage. */
+  const _rgb = {}, rgb = h => _rgb[h] || (_rgb[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  const tri = v => { const f = v - Math.floor(v); return f < .5 ? f * 4 - 1 : 3 - f * 4; };
+  const _crag = {};
+  /** Стовпи породи вздовж стіни n: межі, висота уламка над краєм, нахил маківки, зсув уступів. pal(x) — порода в точці x. */
+  function cragPillars(n, pal, yref) {
+    if (_crag[n]) return _crag[n];
+    const W = B.W * S, list = [], idx = new Int16Array(Math.ceil((W + 160) / 2)); let bx = -60;
+    for (let i = 0; bx < W + 60; i++) { const P = pal(Math.max(0, Math.min(W - 1, bx + 20))), st = P[8] === 's', bw = Math.round((st ? 44 + hh(i, n * 3 + 1) * 64 : 22 + hh(i, n * 3 + 1) * 44) / 2) * 2, low = hh(i, n + 9) < .28;
+      list.push({ xa: bx, xb: bx + bw, hgt: low ? 6 + hh(i, n + 2) * 8 : 16 + hh(i, n + 2) * 38, slope: (hh(i, n + 3) - .5) * (st ? .3 : .7), off: Math.floor(hh(i, n + 4) * 90), shade: (hh(i, n + 5) - .5) * .16, facet: .18 + hh(i, n + 6) * .34, tf: 4 + Math.floor(hh(i, n + 7) * 4) * 2, chip: hh(i, n + 8), yref: yref((bx + bw / 2)) });
+      bx += bw; }
+    for (let k = 0, i = 0; k < idx.length; k++) { const x = k * 2 - 60; while (i < list.length - 1 && x >= list[i].xb) i++; idx[k] = i; }
+    return (_crag[n] = { list, idx });
+  }
+  /** Намалювати смугу скелі X0…X1: ytop(x) — лінія краю (верх лицьової грані), H — висота грані, crest(x) — чи можна тут здіймати уламок над краєм. */
+  function crag(c, n, X0, X1, Y0, Y1, ytop, H, pal, crest, dark) {
+    const CR = 58, pl = cragPillars(n, pal, ytop); let ya = 1e9, yb = -1e9; for (let x = X0; x <= X1; x += 16) { const y = ytop(x); ya = Math.min(ya, y); yb = Math.max(yb, y); }
+    ya = Math.max(Y0, Math.floor((ya - CR - 4) / 2) * 2); yb = Math.min(Y1, Math.ceil((yb + H + 4) / 2) * 2); const w = (X1 - X0) >> 1, h = (yb - ya) >> 1; if (w <= 0 || h <= 0) return;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), im = g.createImageData(w, h), D = im.data;
+    for (let px = 0; px < w; px++) { const x = X0 + px * 2, yt = Math.round(ytop(x + 1) / 2) * 2, P = pal(x), cols = P[1], st = P[8] === 's', bh = P[5], okc = crest && crest(x);
+      const cT = rgb(P[2]), cS = rgb(P[3]), cM = P[4] ? rgb(P[4]) : null;
+      for (let py = 0; py < h; py++) { const y = ya + py * 2, v = y - yt; if (v >= H || v < -CR) continue;
+        const xs = x + Math.round(5 * tri(y / 92 + x / 310 + n * .37) + 2 * tri(y / 41 - x / 170)), p = pl.list[pl.idx[Math.max(0, Math.min(pl.idx.length - 1, (xs + 60) >> 1))]], pw = p.xb - p.xa, lx = xs - p.xa, du = Math.min(lx, p.xb - xs);
+        let top = 0; if (okc) { top = p.hgt + p.slope * (lx - pw / 2); if (p.chip > .55 && lx < 8) top -= 8; else if (p.chip < .3 && p.xb - xs < 8) top -= 6; top = Math.max(2, Math.round(top / 2) * 2); }
+        if (v < -top) continue;
+        const d = v + top; let col, f = 1 + p.shade;
+        const vy = y - Math.round(p.yref / 2) * 2 + p.off + 400;
+        if (okc && d < p.tf && v < 0) { col = cT; f = d < 2 ? 1.1 : 1; if (cM && hh(xs >> 2, p.xa) > .6) { col = cM; f = d < 2 ? 1.05 : .85; } }                 /* верхня площина уламка: світла, подекуди мох */
+        else if (du < 2 || (du < 4 && hh(p.xa, Math.floor(vy / 22)) > .6)) { col = cS; f = 1; }                                                             /* розколина між стовпами */
+        else if (st) {                                                                                                                                         /* пласти */
+          const vw = vy + Math.round(2 * Math.sin(xs / 37 + n)), j = Math.floor(vw / bh); let j0 = j, j1 = j + 1; while (j0 > j - 2 && hh(j0, n + 61) < .45) j0--; while (j1 < j + 3 && hh(j1, n + 61) < .45) j1++;
+          col = rgb(cols[Math.floor(hh(j0, n + 5) * 4)]); const dt = vw - j0 * bh, db = j1 * bh - vw;
+          if (dt < 2) { col = cT; } else if (db <= 2) { col = cS; f = 1.25; } else if (hh(j0, n + 67) > .68) f *= .86;                                         /* шар у ніші — темніший */
+          if (p.xb - xs < 8) f *= .82; else if (lx < pw * p.facet * .5) f *= 1.07;
+          if (cM && dt < 4 && hh(xs >> 2, j0) > .86) col = cM;
+        } else {                                                                                                                                               /* брили з уступами */
+          const j = Math.floor(vy / bh); let j0 = j, j1 = j + 1; while (j0 > j - 3 && hh(p.xa + j0 * 9, j0 * 5 + n) < .5) j0--; while (j1 < j + 4 && hh(p.xa + j1 * 9, j1 * 5 + n) < .5) j1++;
+          const hb = (j1 - j0) * bh, dt = vy - j0 * bh, db = j1 * bh - vy, lean = (dt / hb - .5) * 10 * (hh(p.xa, j0) > .5 ? 1 : -1), k = hh(p.xa * 7 + j0, j0 * 13) < .5 ? 0 : 1;
+          if (dt < 2) { col = cT; } else if (db <= 2) { col = cS; f = 1.3; }
+          else if (lx < pw * (p.facet + (hh(p.xa, j0 + 3) - .5) * .2) + lean) col = rgb(cols[2]); else if (p.xb - xs < 5 + hh(p.xa, j0 + 7) * 6 - lean * .4) col = rgb(cols[3]); else col = rgb(cols[k]);
+          if (dt >= 2 && dt < 5) f *= 1.06; else if (db <= 6 && db > 2) f *= .88;
+          if (cM && dt < 4 && hh(xs >> 2, j0 + p.xa) > .8) col = cM; else if (cM && dt < 12 && hh(xs >> 1, j0 * 3 + p.xa) > .955) col = cM;                   /* мох на полицях і патьоки */
+        }
+        if (du >= 2 && du < 5) f *= .93; const tx = hh(x >> 1, y >> 1); if (tx > .985) f *= 1.1; else if (tx < .05) f *= .92;
+        if (v > H - 44) f *= 1 - .4 * (v - (H - 44)) / 44; if (v >= 0 && v < 6 && !okc) f *= .85; if (dark && y < dark) f *= .62 + .38 * y / dark;
+        const q = (py * w + px) * 4; D[q] = Math.min(255, col[0] * f); D[q + 1] = Math.min(255, col[1] * f); D[q + 2] = Math.min(255, col[2] * f); D[q + 3] = 255; } }
+    g.putImageData(im, 0, 0); const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(cv, X0, ya, w * 2, h * 2); c.imageSmoothingEnabled = sm;
+  }
   /* порода стіни — за зоною, що стоїть на цьому місці (місце 1…8 → номер сектора; зони переставлено 29.12) */
   const zpos = p => (B.zmap && B.zmap[p]) || p;
+  /** Скелі між терасами: порода зони, що стоїть ПІД стіною; уламки над краєм, осип біля підніжжя, тінь на нижній терасі. */
   function walls(c, X0, Y0, X1, Y1) {
-    const WH = B.WALL * TP;
-    B.edges.forEach((e, n) => { const ym = e.f(B.COLS / 2) * TP; if (ym + WH + 160 < Y0 || ym - 160 > Y1) return; const fs = fallSpans(e);   /* над водоспадом поручня немає (власник 28.12) */
-      c.save(); c.clip(wallPath(e, 0, WH)); { /* запас 140: край хвилястий і біля краю світу лежить на 2,6 клітинки вище, ніж посередині — із запасом 60 верх стіни лишався без породи (зелена смуга) */ const ry = Math.max(Y0, ym - 140), rh = Math.min(Y1, ym + WH + 140) - ry, mid = B.W * S / 2; if (X0 < mid) rock(c, X0, ry, Math.min(X1, mid) - X0, rh, false, WALLP[zpos(3 + n * 2)]); if (X1 > mid) rock(c, Math.max(X0, mid), ry, X1 - Math.max(X0, mid), rh, false, WALLP[zpos(4 + n * 2)]); }
-      for (let x = Math.floor(X0 / 8) * 8; x < X1; x += 8) { const y = e.f((x + 4) / TP) * TP, bu = Math.sin(x * .013 + n * 3) + Math.sin(x * .041 + n) * .6 + (hh(Math.floor(x / 40), n + 51) - .5) * 1.4; if (bu > .25) { A(c, Math.min(.12, (bu - .25) * .12)); R(c, x, y, 8, WH, '#ffffff'); } else if (bu < -.25) { A(c, Math.min(.26, (-bu - .25) * .24)); R(c, x, y, 8, WH, '#06081c'); }   /* виступи світліші, западини темніші — стіна не рівна */
-        A(c, .45); R(c, x, y + WH - 18, 8, 18, '#06081c'); A(c, .3); R(c, x, y + WH - 34, 8, 16, '#06081c'); A(c, .25); R(c, x, y + 8, 8, 6, '#06081c'); A(c, 1); }
-      c.restore();
-      for (let x = Math.floor(X0 / 4) * 4; x < X1; x += 4) { const y = Math.round(e.f((x + 2) / TP) * TP), col = Math.floor(x / TP), g = GR[B.zoneAt(col, Math.floor(y / TP) - 1)] || GR[0];
-        R(c, x, y - 2, 4, 4, g[0]);   /* трав'яного звису більше немає: край — гола скеля (власник 29.12) */                                    // трав'яний звис
+    const WH = B.WALL * TP, mid = B.W * S / 2; X0 = Math.max(0, Math.floor(X0 / 2) * 2); X1 = Math.min(B.W * S, X1);
+    B.edges.forEach((e, n) => { const ym = e.f(B.COLS / 2) * TP; if (ym + WH + 160 < Y0 || ym - 200 > Y1) return; const fs = fallSpans(e), yt = x => e.f(x / TP) * TP;
+      const pal = x => WALLP[zpos((x < mid ? 3 : 4) + n * 2)];
+      /* над ліфтом, водоспадом і стежкою уламків немає — там край рівний */
+      const crest = x => { const k = B.at(Math.floor(x / TP), Math.floor(yt(x) / TP)); return !(k === K.STAIRS || k === K.FALL || k === K.PATH || fs.some(([xa, xb]) => x >= xa - 8 && x < xb + 8)); };
+      crag(c, n, X0, X1, Y0, Y1, yt, WH, pal, crest, 0);
+      for (let x = Math.floor(X0 / 4) * 4; x < X1; x += 4) { const y = Math.round(yt(x + 2));
         A(c, .35); R(c, x, y + WH, 4, 7, '#04061a'); A(c, 1);                                                                                                           // тінь стіни на нижній терасі
-        const k = B.at(col, Math.floor(y / TP)); if (k === K.STAIRS || k === K.FALL || k === K.PATH) continue; if (fs.some(([xa, xb]) => x >= xa - 8 && x < xb + 8)) continue;
-        /* СКЕЛІ БЕЗ ПОРУЧНІВ (власник 29.12: «поручні забираємо, робимо скелястий вигляд, нерівна стіна»): над краєм — нерівний гребінь із брил,
-         * біля підніжжя — осип; висота гребеня й осипу міняється від місця до місця */
-        const WP = WALLP[zpos((x < B.W * S / 2 ? 3 : 4) + n * 2)]; let cr = 2, ci = 0;
-        /* власник 29.12: «вищий гребінь» — брили ширші й удвічі вищі (до ≈52 пікселів) */
-        for (const [P, o] of [[44, 0], [66, 17], [30, 9]]) { const i = Math.floor((x + o) / P), u = ((x + 2 + o) / P - i) * 2 - 1, hv = hh(i, n * 7 + P); if (hv < .3) continue; const hgt = (12 + hv * 40) * Math.sqrt(Math.max(0, 1 - u * u * u * u)); if (hgt > cr) { cr = Math.round(hgt); ci = i + P; } }   /* гребінь — окремі брили різної ширини й висоти з округлими плечима */
-        R(c, x, y - cr, 4, cr + 2, WP[1][Math.floor(hh(ci, n + 33) * 4)]); R(c, x, y - cr, 4, 2, WP[2]); R(c, x, y - cr + Math.round(cr * .6), 4, 1, WP[3]); if (cr > 26) R(c, x, y - cr + Math.round(cr * .3), 4, 1, WP[3]); if (WP[4] && hh(ci, n + 39) > .6) R(c, x, y - cr, 4, 2, WP[4]);
-        const ft = Math.round(hh(Math.floor(x / 16), n + 41) * 13 * (hh(Math.floor(x / 48), n + 43) > .35 ? 1 : 0) + hh(Math.floor(x / 4), n + 45) * 2); if (ft > 2) { R(c, x, y + WH - 2, 4, ft, WP[1][Math.floor(hh(Math.floor(x / 16), n + 47) * 4)]); R(c, x, y + WH - 2, 4, 1, WP[2]); R(c, x, y + WH - 3 + ft, 4, 1, WP[3]); } }
+        if (!crest(x)) continue; const WP = pal(x);
+        const ft = Math.round(hh(Math.floor(x / 16), n + 41) * 13 * (hh(Math.floor(x / 48), n + 43) > .35 ? 1 : 0) + hh(Math.floor(x / 4), n + 45) * 2); if (ft > 2) { R(c, x, y + WH - 2, 4, ft, WP[1][Math.floor(hh(Math.floor(x / 16), n + 47) * 4)]); R(c, x, y + WH - 2, 4, 1, WP[2]); R(c, x, y + WH - 3 + ft, 4, 1, WP[3]); } }   /* осип біля підніжжя */
     });
   }
   // ---------- вода ----------
@@ -346,20 +391,30 @@ NX.bioArt = (() => {
           const g = GR[B.zoneAt(cc, rr)] || GR[0]; R(c, x - 3, y - 1, 7, 3, g[0]); R(c, x - 2, y - 3, 2, 4, g[3]); R(c, x, y - 5, 2, 6, g[4]); R(c, x + 2, y - 2, 2, 3, g[3]); if (v > .9 && (g === GR[4] || g === GR[6])) { R(c, x - 5, y, 3, 2, '#ff86c4'); R(c, x - 4, y, 1, 1, '#ffe27a'); } } } }
   }
   function marks(c) { for (const s of B.strokes) { if (!s.main) continue; let acc = 0; for (let n = 1; n < s.poly.length; n++) { const a = s.poly[n - 1], b = s.poly[n]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); if (acc < 4) continue; acc = 0; const x = b[0] * TP, y = b[1] * TP; if (!B.walkable(Math.floor(b[0]), Math.floor(b[1])) || B.at(Math.floor(b[0]), Math.floor(b[1])) === K.STAIRS) continue; A(c, .8); R(c, x - 3, y - 6, 6, 12, '#3be8ff'); R(c, x - 6, y - 3, 12, 6, '#3be8ff'); R(c, x - 3, y - 3, 6, 6, '#c8f8ff'); A(c, 1); } } }
-  /** ЕСКАЛАТОРИ — СВІТЛОВА СТРІЧКА (власник 27.12: «сходи всі однакові, сучасні, щоб рухалися й везли нагору»; 28.12 обрав вигляд
-   *  «світлова стрічка»: без корпусу, сходинки зі світла ніби висять у повітрі). Тут — нерухоме: тінь стрічки на скелі, дві тонкі
-   *  світлові нитки по краях і плити-випромінювачі зверху й знизу. Самі сходинки зі світла біжать щокадру — garden/bio_scene.js (live),
-   *  а персонажа на них везе garden/bio_actors.js. stairBox — геометрія для обох. */
+  /** ГОЛОГРАФІЧНІ ЛІФТИ (власник 29.12: «ескалатор прибираємо, там тепер ліфт голографічний футуристичний; у кожної зони свій колір ліфту»).
+   *  Між терасами з краю світу — шахта, вирізана в скелі: темна ніша, голограма-сітка на задній стінці, дві напрямні з неоном, унизу й угорі —
+   *  майданчики-диски з неоновим кільцем і легка голографічна рамка. Колір — колір зони, з якої ліфт спускається (s.col). Тут — нерухоме;
+   *  кільця світла, що біжать шахтою, і диск-платформа, яка везе персонажа, — garden/bio_scene.js (live); хода — garden/bio_actors.js. */
   const stairBox = s => { const e = B.edges[s.e], w = (s.w - 1.5) * TP; return { x: Math.round(s.x * TP - w / 2), w, y0: Math.round(e.f(s.x) * TP) - 10, y1: Math.round((e.f(s.x) + B.WALL) * TP) + 10 }; };
-  function stairsAll(c) {
-    for (const s of B.stairs) { const { x, w, y0, y1 } = stairBox(s), H = y1 - y0;
-      /* тінь на скелі: стрічка висить над нею */
-      A(c, .2); R(c, x + 5, y0 + 8, w, H - 2, '#05060f');
-      /* світлові нитки по краях із вузликами */
-      for (const ex of [x - 3, x + w + 1]) { A(c, .22); R(c, ex - 1, y0, 4, H, '#3be8ff'); A(c, .7); R(c, ex, y0, 2, H, '#9af2ff'); A(c, 1); for (let yy = y0 + 6; yy < y1 - 4; yy += 14) R(c, ex, yy, 2, 3, '#ffffff'); }
-      /* плити-випромінювачі: темний метал, блакитна щілина світла, рожеві вогники на кінцях */
-      for (const yy of [y0 - 9, y1 + 1]) { R(c, x - 8, yy, w + 16, 8, '#0a0a16'); R(c, x - 7, yy + 1, w + 14, 6, '#2a2c44'); R(c, x - 7, yy + 1, w + 14, 1, '#6a6f8c'); R(c, x - 2, yy + 3, w + 4, 2, '#3be8ff'); R(c, x + 2, yy + 3, w - 4, 1, '#e8fdff');
-        R(c, x - 6, yy + 3, 3, 2, '#ff86c4'); R(c, x + w + 3, yy + 3, 3, 2, '#ff86c4'); A(c, .25); R(c, x - 4, yy - 2, w + 8, 2, '#3be8ff'); R(c, x - 4, yy + 8, w + 8, 2, '#3be8ff'); A(c, 1); } }
+  function stairsAll(c, X0, Y0, X1, Y1) {
+    const disc = (cx, cy, rx, ry, col) => { for (let j = -ry; j <= ry; j++) { const hw = Math.round(rx * Math.sqrt(1 - j * j / (ry * ry + .01))); R(c, cx - hw, cy + j, hw * 2, 1, j > ry - 3 ? '#05060f' : '#14152a'); if (j < ry - 2) { R(c, cx - hw, cy + j, 3, 1, col); R(c, cx + hw - 3, cy + j, 3, 1, col); } }
+      for (let j = -ry + 3; j <= ry - 5; j++) { const hw = Math.round((rx - 9) * Math.sqrt(1 - j * j / ((ry - 4) * (ry - 4) + .01))); A(c, .3); R(c, cx - hw, cy + j, hw * 2, 1, col); A(c, 1); }
+      R(c, cx - rx + 8, cy - ry, rx * 2 - 16, 1, col); R(c, cx - rx + 8, cy + ry - 3, rx * 2 - 16, 1, col); R(c, cx - 8, cy - 1, 16, 1, '#ffffff'); A(c, .25); R(c, cx - rx - 2, cy + ry, rx * 2 + 4, 2, col); A(c, 1); };
+    for (const s of B.stairs) { const { x, w, y0, y1 } = stairBox(s), H = y1 - y0, col = s.col || '#3be8ff', cx = x + w / 2;
+      if (x - 40 > X1 || x + w + 40 < X0 || y0 - 60 > Y1 || y1 + 30 < Y0) continue;
+      /* бруківка стежки лягла й на стіну шахти — повертаємо туди скелю (без уламків над краєм): ліфт іде вздовж голої породи */
+      { const e = B.edges[s.e], xa = Math.floor(s.x - s.w / 2) * TP, xb = xa + Math.ceil(s.w) * TP, mid = B.W * S / 2; crag(c, s.e, xa, xb, -1e9, 1e9, q => e.f(q / TP) * TP, B.WALL * TP, q => WALLP[zpos((q < mid ? 3 : 4) + s.e * 2)], null, 0); }
+      /* шахта в скелі: темна ніша з глибшими краями */
+      A(c, .62); R(c, x - 8, y0 + 8, w + 16, H - 16, '#05060f'); A(c, .4); R(c, x - 14, y0 + 8, 6, H - 16, '#05060f'); R(c, x + w + 8, y0 + 8, 6, H - 16, '#05060f'); A(c, 1);
+      /* голограма на задній стінці: сітка кольору зони й стрілки */
+      A(c, .1); R(c, x, y0 + 10, w, H - 20, col); A(c, .2); for (let yy = y0 + 18; yy < y1 - 12; yy += 10) R(c, x + 4, yy, w - 8, 1, col); for (const k of [.25, .5, .75]) R(c, x + w * k, y0 + 12, 1, H - 24, col);
+      A(c, .45); for (let yy = y0 + 34; yy < y1 - 30; yy += 40) for (let i = 0; i < 7; i++) { R(c, cx - 1 - i * 2, yy + i, 2, 2, col); R(c, cx - 1 + i * 2, yy + i, 2, 2, col); } A(c, 1);
+      /* напрямні: темний метал, світла грань, неонова нитка, хомути */
+      for (const ex of [x - 8, x + w + 2]) { R(c, ex, y0 + 2, 6, H - 4, '#0a0a16'); R(c, ex + 1, y0 + 2, 4, H - 4, '#2a2c44'); R(c, ex + 1, y0 + 2, 1, H - 4, '#6a6f8c'); R(c, ex + 3, y0 + 6, 1, H - 12, col); A(c, .25); R(c, ex + 2, y0 + 6, 3, H - 12, col); A(c, 1); for (let yy = y0 + 14; yy < y1 - 8; yy += 26) { R(c, ex - 1, yy, 8, 3, '#14152a'); R(c, ex - 1, yy, 8, 1, '#6a6f8c'); } }
+      /* майданчики й голографічні рамки зверху та знизу */
+      for (const yy of [y0 - 4, y1 + 4]) { disc(cx, yy, w / 2 + 14, 9, col);
+        for (const sx of [-1, 1]) { const px = cx + sx * (w / 2 + 10) - 1; R(c, px - 1, yy - 34, 4, 34, '#0a0a16'); R(c, px, yy - 34, 2, 34, '#2a2c44'); R(c, px, yy - 30, 1, 26, col); R(c, px - 2, yy - 38, 6, 4, col); R(c, px - 1, yy - 37, 4, 1, '#ffffff'); A(c, .28); R(c, px - 4, yy - 40, 10, 8, col); A(c, 1); }
+        A(c, .5); R(c, cx - w / 2 - 8, yy - 37, w + 16, 1, col); A(c, .14); R(c, cx - w / 2 - 8, yy - 36, w + 16, 5, col); A(c, 1); } }
   }
   function ring(c, cx, cy, rx, ry, col, a) { A(c, a); for (let n = 0; n < 72; n++) { if (n % 3 === 2) continue; const an = n / 72 * Math.PI * 2; R(c, cx + Math.cos(an) * rx - 1, cy + Math.sin(an) * ry - 1, 3, 2, col); } A(c, 1); }
   /** Настили над водою: кам'яні острівні містки (1) і дощата кладка (3); Місячний міст (2) — дугою, окремо. */
@@ -559,13 +614,15 @@ NX.bioArt = (() => {
     waterAll(c, X0, Y0, X1, Y1); reef(c, X0, Y0, X1, Y1);
     walls(c, X0, Y0, X1, Y1);
     fallsAll(c);
-    for (let r = r0; r <= r1; r++) for (let col = c0; col <= c1; col++) { const k = B.at(col, r); if (r < B.ROCK_Y && k === K.ROCK) rock(c, col * TP, r * TP, TP, TP, r < 2, WALLP[zpos(col < B.COLS / 2 ? 1 : 2)]); else if (r >= B.RIM_Y) rim(c, col, r, col * TP, r * TP); }
+    /* задня скеля — та сама розколота порода, що й стіни терас (crag), угорі темніша */
+    if (r0 < B.ROCK_Y) crag(c, 7, Math.max(0, Math.floor(X0 / 2) * 2), Math.min(B.W * S, X1), Math.max(0, Y0), Math.min(B.ROCK_Y * TP, Y1), () => 0, B.ROCK_Y * TP, x => WALLP[zpos(x < B.W * S / 2 ? 1 : 2)], null, 70);
+    for (let r = Math.max(r0, B.RIM_Y); r <= r1; r++) for (let col = c0; col <= c1; col++) rim(c, col, r, col * TP, r * TP);
     if (r0 <= 0) for (let col = c0; col <= c1; col++) for (let n = 0; n < 2; n++) { const cut = 6 + Math.floor(hh(col * 2 + n, 99) * 34) + (col > 26 && col < 33 ? 30 : 0); c.clearRect(col * TP + n * 16, 0, 16, cut); R(c, col * TP + n * 16, cut, 16, 2, '#5a5596'); }   // зубчастий гребінь скелі — крізь нього видно космос
     if (r0 <= B.ROCK_Y) { A(c, .55); R(c, X0, B.ROCK_Y * TP - 14, X1 - X0, 14, '#06081c'); A(c, 1); if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 2 * TP, B.topFall.w * TP, 4 * TP + 8); A(c, .35); R(c, X0, B.ROCK_Y * TP, X1 - X0, 8, '#04061a'); A(c, 1); }
     for (const s of B.solids) { const q = pathOf(s); c.fillStyle = '#17142e'; c.fill(q); c.save(); c.clip(q); rock(c, (s.cx - s.rx - 1) * TP, (s.cy - s.ry - 1) * TP, (s.rx * 2 + 2) * TP, (s.ry * 2 + 2) * TP, true); c.restore(); }
     for (const d of B.domes) domeBase(c, d);
     pipesAll(c);
-    paving(c, c0, r0, c1, r1); edgesGrass(c, c0, r0, c1, r1); marks(c); stairsAll(c); wallShade(c, X0, Y0, X1, Y1); bridgesAll(c); moonDeck(c);
+    paving(c, c0, r0, c1, r1); edgesGrass(c, c0, r0, c1, r1); marks(c); stairsAll(c, X0, Y0, X1, Y1); wallShade(c, X0, Y0, X1, Y1); bridgesAll(c); moonDeck(c);
     const isl = B.plazas.find(p => p.id === 'island'), gt = B.plazas.find(p => p.id === 'gate');
     if (gt) ring(c, gt.cx * TP, gt.cy * TP, 3.6 * TP, 1.2 * TP, '#b48cff', .7);
     for (const b of B.beds) if (b.x + b.rx + 1 >= c0 && b.x - b.rx - 1 <= c1 + 1 && b.y + b.ry + 2 >= r0 && b.y - b.ry - 1 <= r1 + 1) bed(c, b);

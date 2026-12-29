@@ -305,14 +305,20 @@ NX.bioScene = (() => {
   /** Вода й водоспади: відблиски течії, струмені, піна. */
   function live(c, t, vx0, vy0, vx1, vy1, s) {
     const far = s < .5;
-    // ескалатори — світлова стрічка (власник 28.12): сходинки зі світла біжать угору, виникають з одного випромінювача й тануть біля другого;
-    // якщо хтось їде вниз — стрічка везе його вниз (нерухоме — bio_art.js: stairsAll)
-    for (const st of B.stairs) { const g = AR.stairBox(st); if (g.x > vx1 || g.y0 > vy1 || g.x + g.w < vx0 || g.y1 < vy0) continue; const H = g.y1 - g.y0, dtt = Math.min(.1, t - (st.pt === undefined ? t : st.pt)); st.pt = t;
-      const rider = AC.list.find(a => a.riding && Math.abs(a.x * S - (g.x + g.w / 2)) < g.w && a.y * S > g.y0 - 24 && a.y * S < g.y1 + 24); st.ph = ((st.ph || 0) + (rider && rider.down ? 1 : -1) * dtt * AC.ESC * S) % H;
-      for (let k = 0; k * 10 < H; k++) { const y = g.y0 + Math.floor(((k * 10 + st.ph) % H + H) % H); if (y > g.y1 - 6) continue; const a = Math.min(1, (y - g.y0 + 2) / 16, (g.y1 - 4 - y) / 16);
-        c.globalAlpha = .3 * a; c.fillStyle = '#3be8ff'; c.fillRect(g.x - 1, y + 6, g.w + 2, 2);
-        c.globalAlpha = .42 * a; c.fillStyle = '#7fe6ff'; c.fillRect(g.x, y, g.w, 6);
-        c.globalAlpha = .95 * a; c.fillStyle = '#f0feff'; c.fillRect(g.x, y, g.w, 1); c.fillStyle = '#ff86c4'; c.fillRect(g.x, y + 1, 3, 4); c.fillRect(g.x + g.w - 3, y + 1, 3, 4); }
+    // ГОЛОГРАФІЧНІ ЛІФТИ (власник 29.12): шахтою біжать кільця світла кольору зони, диск-платформа везе того, хто їде (нерухоме — bio_art.js: stairsAll);
+    // без пасажира диск чекає там, де його лишили (спершу — внизу), і ледь погойдується
+    for (const st of B.stairs) { const g = AR.stairBox(st); if (g.x > vx1 || g.y0 > vy1 || g.x + g.w < vx0 || g.y1 < vy0) continue; const H = g.y1 - g.y0, col = st.col || '#3be8ff', cx = g.x + g.w / 2, dtt = Math.min(.1, t - (st.pt === undefined ? t : st.pt)); st.pt = t;
+      const rider = AC.list.find(a => a.riding && Math.abs(a.x * S - cx) < g.w && a.y * S > g.y0 - 24 && a.y * S < g.y1 + 24); st.ph = ((st.ph || 0) + (rider ? (rider.down ? 1 : -1) * AC.ESC * S : -9) * dtt) % H;
+      if (rider) st.park = Math.max(g.y0 - 2, Math.min(g.y1 + 2, rider.y * S)); const py = Math.round(st.park === undefined ? g.y1 + 2 : st.park) + (rider ? 0 : Math.round(Math.sin(t * 2 + st.n) * 1.5));
+      for (let k = 0; k * 26 < H; k++) { const y = g.y0 + Math.floor(((k * 26 + st.ph) % H + H) % H); if (y > g.y1 - 6) continue; const a = Math.min(1, (y - g.y0 + 2) / 20, (g.y1 - 4 - y) / 20) * (rider ? 1 : .6);
+        c.fillStyle = col; c.globalAlpha = .5 * a; c.fillRect(g.x + 12, y, g.w - 24, 1); c.fillRect(g.x + 12, y + 5, g.w - 24, 1); c.globalAlpha = .75 * a; c.fillRect(g.x + 2, y + 1, 10, 1); c.fillRect(g.x + g.w - 12, y + 1, 10, 1); c.fillRect(g.x + 2, y + 4, 10, 1); c.fillRect(g.x + g.w - 12, y + 4, 10, 1); c.fillRect(g.x, y + 2, 3, 2); c.fillRect(g.x + g.w - 3, y + 2, 3, 2);
+        c.globalAlpha = .1 * a; c.fillRect(g.x + 2, y + 1, g.w - 4, 4); }
+      if (!far) for (let k = 0; k < 6; k++) { const v = (t * .35 + k * .37 + st.n * .21) % 1, x = g.x + 6 + AR.hh(k, st.n) * (g.w - 12), y = g.y1 - v * H; c.globalAlpha = .8 * Math.sin(v * Math.PI); c.fillStyle = k % 2 ? '#ffffff' : col; c.fillRect(Math.round(x), Math.round(y), 2, 2); }
+      /* диск-платформа */
+      if (rider) { c.globalAlpha = .13; c.fillStyle = col; c.fillRect(g.x + 6, py - 84, g.w - 12, 84); c.globalAlpha = .1; c.fillRect(g.x + 16, py - 84, g.w - 32, 84); }
+      c.globalAlpha = .25; c.fillStyle = col; c.beginPath(); c.ellipse(cx, py + 5, g.w / 2 + 4, 9, 0, 0, 7); c.fill();
+      c.globalAlpha = .7; c.beginPath(); c.ellipse(cx, py, g.w / 2 - 2, 7, 0, 0, 7); c.fill();
+      c.globalAlpha = .9; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.ellipse(cx, py, g.w / 2 - 2, 7, 0, 0, 7); c.stroke(); c.globalAlpha = .55; c.lineWidth = 1; c.beginPath(); c.ellipse(cx, py, g.w / 2 - 14, 4, 0, 0, 7); c.stroke();
       c.globalAlpha = 1; }
     /* Місячний міст-голограма: хвиля світла біжить настилом, доріжкою пливуть вогники (нерухоме — bio_art.js: moonDeck) */
     { const m = AR.moonBox(); if (!(m.x0 > vx1 || m.x0 + m.w < vx0 || m.y0 - 60 > vy1 || m.y0 + m.h < vy0)) { const q = (t * .28) % 1.5;

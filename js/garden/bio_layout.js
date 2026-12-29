@@ -84,7 +84,7 @@
       B.stroke('in' + sn, P(tier === 0 ? [[15.7, yz], [17.9, yz]] : [[15.7, yz], [17.5, yz], [tier === 3 ? 20 : 20.4, yz]]), PW);   /* унизу мосту немає — лише підхід до вузла клімату */                         // вхід з алеї
       /* окремої стежки до причалу немає: вона стирчала всередину кільця й ішла в нікуди (власник 28.12) — причал стоїть біля самого кільця */
       if (tier > 0) { const e = 3 - tier, ex = 2, ey = E[e](right ? CW - ex : ex), ME = pts => (right ? M(pts) : pts);   // сходи вниз край світу — другий шлях між терасами
-        B.stroke('out' + sn, ME([[z(9) - RINGX, cy + .6], [ex, cy + 4], [ex, ey + 1], [ex, ey + B.WALL + 1.4], [z(9) - RINGX, CY[3 - tier + 1] - .6]]), PW); B.stair('so' + sn, e, right ? CW - ex : ex, 4, { ramp: true }); }
+        B.stroke('out' + sn, ME([[z(9) - RINGX, cy + .6], [ex, cy + 4], [ex, ey + 1], [ex, ey + B.WALL + 1.4], [z(9) - RINGX, CY[3 - tier + 1] - .6]]), PW); B.stair('so' + sn, e, right ? CW - ex : ex, 4, { ramp: true, col: s.col, sec: s.id });   /* голографічний ліфт кольору своєї зони (власник 29.12) */ }
       const ins = list.filter(l => l[1] === 'i'), slots = inner(ins.length, ins.length ? ins[0][2] : 1, dome); let k = 0;
       for (const [id, at, r, soil] of list) {
         if (at === 'i') { const p = slots[k++]; B.bed(id, s, cx + (right ? -p[0] : p[0]), cy + p[1], r, soil); }
@@ -221,6 +221,8 @@
     }
     /* КРАЙ СКЕЛІ ВІЛЬНИЙ (власник 29.12: «не мають дерева чи щось знаходити на перила зі скали»): нічого з декору не стоїть у смузі поручня —
      * ближче ніж 1,2 клітинки над краєм тераси (і на самій скелі). Широкі предмети (дерева, колоди) — ще на пів клітинки далі. */
+    /* біля майданчиків ліфта (вгорі й унизу шахти) нічого не стоїть — щоб техніка й рослини не лізли на диск і рамку (29.12) */
+    for (const st of B.stairs) { const ey = B.edges[st.e].f(st.x); for (let n = B.things.length - 1; n >= N0; n--) { const th = B.things[n]; if (Math.abs(th.c - st.x) < 3.4 && ((th.r > ey - 2.6 && th.r < ey + .6) || (th.r > ey + B.WALL - .6 && th.r < ey + B.WALL + (th.type === 'growlamp' ? 7 : 3.2)))) B.things.splice(n, 1); } }
     { const WIDE = { tree: 1, pine: 1, 'sakura-s': 1, palm: 1, log: 1, bamboo: 1, treefern: 1, haystack: 1, hedge: 1, pampas: 1, bigfern: 1 };
       for (let n = B.things.length - 1; n >= N0; n--) { const th = B.things[n]; if (th.type === 'hoop') continue; const m = WIDE[th.type] ? 2.4 : 1.9;   /* гребінь скелі вищий (29.12) — смуга ширша */
         if (B.edges.some(e => { const ey = Math.min(e.f(th.c - .8), e.f(th.c), e.f(th.c + .8)); return th.r > ey - m && th.r < Math.max(e.f(th.c - .8), e.f(th.c), e.f(th.c + .8)) + .4; })) B.things.splice(n, 1); } }
