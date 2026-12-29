@@ -69,9 +69,9 @@ NX.bioScene = (() => {
   const L = () => NX.loop;
   function levels() { const vw = L().vw, vh = L().vh, walk = vh / 618; return [Math.min(vw / (B.W + 24), vh / (B.H + 200)), walk, walk * 2]; }
   function clampCam(cm) {
-    const vw = L().vw / cm.k, vh = L().vh / cm.k, x0 = -12, x1 = B.W + 12, y0 = -170, y1 = B.H + 16 + (G.card && !G.card.out ? vh * .49 : 0);   // з карткою можна прокрутити нижче: нижні сектори не ховаються під нею
+    const vw = L().vw / cm.k, vh = L().vh / cm.k, x0 = -12, x1 = B.W + 12, y0 = -(AR.mountain.h - 4) /* верх гори за садом: вище камера не йде, неба над скелею не видно (власник 29.12) */, y1 = B.H + 16 + (G.card && !G.card.out ? vh * .49 : 0);   // з карткою можна прокрутити нижче: нижні сектори не ховаються під нею
     cm.x = vw >= x1 - x0 ? (x0 + x1) / 2 : Math.max(x0 + vw / 2, Math.min(x1 - vw / 2, cm.x));
-    cm.y = vh >= y1 - y0 ? (y0 + y1) / 2 : Math.max(y0 + vh / 2, Math.min(y1 - vh / 2, cm.y));
+    cm.y = vh >= y1 - y0 ? y0 + vh / 2 /* екран вищий за сад (загальний огляд на телефоні): верх екрана — на верху гори, порожнє лишається внизу */ : Math.max(y0 + vh / 2, Math.min(y1 - vh / 2, cm.y));
   }
   /** Плавно перевести камеру: центр (x, y) в одиницях світу, k — масштаб (або номер відстані 0 | 1 | 2). */
   function look(x, y, k, now) {

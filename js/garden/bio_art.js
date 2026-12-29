@@ -154,37 +154,49 @@ NX.bioArt = (() => {
     for (let k = 0, i = 0; k < idx.length; k++) { const x = k * 2 - 60; while (i < list.length - 1 && x >= list[i].xb) i++; idx[k] = i; }
     return (_crag[n] = { list, idx });
   }
-  /** Намалювати смугу скелі X0…X1: ytop(x) — лінія краю (верх лицьової грані), H — висота грані, crest(x) — чи можна тут здіймати уламок над краєм. */
-  function crag(c, n, X0, X1, Y0, Y1, ytop, H, pal, crest, dark, rise) {   /* rise — на скільки пікселів порода здіймається НАД лінією краю суцільною стіною (гора за садом) */
+  /** Намалювати смугу скелі X0…X1: ytop(x) — лінія краю (верх лицьової грані), H — висота грані, crest(x) — чи можна тут здіймати уламок над краєм;
+   *  rise — на скільки пікселів порода здіймається НАД лінією краю суцільною стіною (гора за садом).
+   *  ПОРОДА БЕЗ «ЦЕГЛИНОК» (власник 29.12: «скали не подобаються так, як вони йдуть кирпичиками»): жодних рівних рядів і стовпчиків. Камінь —
+   *  зламані грані різного розміру й нахилу (вигнута сітка Вороного: кожна грань має свій тон і світлішає до лівого верхнього боку), рідкі тріщини
+   *  лише по частині стиків, великі ребра й жолоби на всю висоту та поодинокі криві полиці. Породи-пласти ('s') — суцільні хвилясті шари різної
+   *  товщини через усю стіну з промоїнами згори вниз. Над краєм — гострі уламки (стовпи cragPillars), як і раніше. */
+  function crag(c, n, X0, X1, Y0, Y1, ytop, H, pal, crest, dark, rise) {
     const CR = rise || 58, pl = cragPillars(n, pal, ytop); let ya = 1e9, yb = -1e9; for (let x = X0; x <= X1; x += 16) { const y = ytop(x); ya = Math.min(ya, y); yb = Math.max(yb, y); }
     ya = Math.max(Y0, Math.floor((ya - CR - 4) / 2) * 2); yb = Math.min(Y1, Math.ceil((yb + H + 4) / 2) * 2); const w = (X1 - X0) >> 1, h = (yb - ya) >> 1; if (w <= 0 || h <= 0) return;
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), im = g.createImageData(w, h), D = im.data;
+    /* вузли граней: сітка GX×GY, у кожній клітинці — одна точка зі своїм зсувом (рахуємо раз на смугу) */
+    const GX = 40, GY = 92, I0 = Math.floor((X0 - 40) / GX) - 2, J0 = Math.floor((ya - 40) / GY) - 2, NI = Math.ceil((X1 + 40) / GX) + 3 - I0, NJ = Math.ceil((yb + 40) / GY) + 3 - J0, PT = new Float32Array(NI * NJ * 3);
+    for (let j = 0; j < NJ; j++) for (let i = 0; i < NI; i++) { const q = (j * NI + i) * 3, a = i + I0, b = j + J0; PT[q] = hh(a * 1.31 + n * 17.7, b * 2.17 + 3.1); PT[q + 1] = hh(a * 3.7 + 5.3, b * 1.9 + n * 11.3); PT[q + 2] = hh(a * 7.3 + n, b * 3.1 + 9); }
     for (let px = 0; px < w; px++) { const x = X0 + px * 2, yt = Math.round(ytop(x + 1) / 2) * 2, P = pal(x), cols = P[1], st = P[8] === 's', bh = P[5], okc = crest && crest(x);
-      const cT = rgb(P[2]), cS = rgb(P[3]), cM = P[4] ? rgb(P[4]) : null;
+      const cT = rgb(P[2]), cS = rgb(P[3]), cM = P[4] ? rgb(P[4]) : null, C0 = rgb(cols[0]), C1 = rgb(cols[1]), C2 = rgb(cols[2]), C3 = rgb(cols[3]);
       for (let py = 0; py < h; py++) { const y = ya + py * 2, v = y - yt; if (v >= H || v < -CR) continue;
         const xs = x + Math.round(5 * tri(y / 92 + x / 310 + n * .37) + 2 * tri(y / 41 - x / 170)), p = pl.list[pl.idx[Math.max(0, Math.min(pl.idx.length - 1, (xs + 60) >> 1))]], pw = p.xb - p.xa, lx = xs - p.xa, du = Math.min(lx, p.xb - xs);
         let top = 0; if (okc) { top = p.hgt + p.slope * (lx - pw / 2); if (p.chip > .55 && lx < 8) top -= 8; else if (p.chip < .3 && p.xb - xs < 8) top -= 6; top = Math.max(2, Math.round(top / 2) * 2); }
         if (!rise && v < -top) continue;
-        const d = v + top; let col, f = 1 + p.shade;
-        const vy = y - Math.round(p.yref / 2) * 2 + p.off + 400;
+        const d = v + top; let col, f = 1;
         if (okc && d < p.tf && v < 0) { col = cT; f = d < 2 ? 1.1 : 1; if (cM && hh(xs >> 2, p.xa) > .6) { col = cM; f = d < 2 ? 1.05 : .85; } }                 /* верхня площина уламка: світла, подекуди мох */
-        else if (du < 2 || (du < 4 && hh(p.xa, Math.floor(vy / 22)) > .6)) { col = cS; f = 1; }                                                             /* розколина між стовпами */
-        else if (st) {                                                                                                                                         /* пласти */
-          const vw = vy + Math.round(2 * Math.sin(xs / 37 + n)), j = Math.floor(vw / bh); let j0 = j, j1 = j + 1; while (j0 > j - 2 && hh(j0, n + 61) < .45) j0--; while (j1 < j + 3 && hh(j1, n + 61) < .45) j1++;
-          col = rgb(cols[Math.floor(hh(j0, n + 5) * 4)]); const dt = vw - j0 * bh, db = j1 * bh - vw;
-          if (dt < 2) { col = cT; } else if (db <= 2) { col = cS; f = 1.25; } else if (hh(j0, n + 67) > .68) f *= .86;                                         /* шар у ніші — темніший */
-          if (p.xb - xs < 8) f *= .82; else if (lx < pw * p.facet * .5) f *= 1.07;
-          if (cM && dt < 4 && hh(xs >> 2, j0) > .86) col = cM;
-        } else {                                                                                                                                               /* брили з уступами */
-          const j = Math.floor(vy / bh); let j0 = j, j1 = j + 1; while (j0 > j - 3 && hh(p.xa + j0 * 9, j0 * 5 + n) < .5) j0--; while (j1 < j + 4 && hh(p.xa + j1 * 9, j1 * 5 + n) < .5) j1++;
-          const hb = (j1 - j0) * bh, dt = vy - j0 * bh, db = j1 * bh - vy, lean = (dt / hb - .5) * 10 * (hh(p.xa, j0) > .5 ? 1 : -1), k = hh(p.xa * 7 + j0, j0 * 13) < .5 ? 0 : 1;
-          if (dt < 2) { col = cT; } else if (db <= 2) { col = cS; f = 1.3; }
-          else if (lx < pw * (p.facet + (hh(p.xa, j0 + 3) - .5) * .2) + lean) col = rgb(cols[2]); else if (p.xb - xs < 5 + hh(p.xa, j0 + 7) * 6 - lean * .4) col = rgb(cols[3]); else col = rgb(cols[k]);
-          if (dt >= 2 && dt < 5) f *= 1.06; else if (db <= 6 && db > 2) f *= .88;
-          if (cM && dt < 4 && hh(xs >> 2, j0 + p.xa) > .8) col = cM; else if (cM && dt < 12 && hh(xs >> 1, j0 * 3 + p.xa) > .955) col = cM;                   /* мох на полицях і патьоки */
+        else if (v < 0 && !rise && du < 2) { col = cS; }                                                                                                       /* щілина між уламками над краєм */
+        else if (st) {                                                                                                                                         /* ПЛАСТИ: суцільні хвилясті шари */
+          const vw = y + 2000 + Math.round(9 * tri(x / 260 + n * .6) + 4 * tri(x / 71 + n) + 2 * tri(x / 23)), j = Math.floor(vw / bh); let j0 = j, j1 = j + 1; while (j0 > j - 2 && hh(j0, n + 61) < .5) j0--; while (j1 < j + 3 && hh(j1, n + 61) < .5) j1++;
+          const k = Math.floor(hh(j0, n + 5) * 4), dt = vw - j0 * bh, db = j1 * bh - vw, hard = hh(j0, n + 67); col = k === 0 ? C0 : k === 1 ? C1 : k === 2 ? C2 : C3;
+          if (dt < 2 && hard > .4) col = cT; else if (db <= 2 && hard > .55) { col = cS; f = 1.3; } else if (hard < .3) f *= .88;                              /* м'який шар вивітрився — у ніші, темніший */
+          const gul = du < 2 + (hh(p.xa, Math.floor(y / 46)) > .5 ? 2 : 0) && hh(p.xa * 3.3, Math.floor((y + p.off) / 74)) > .42; if (gul) { col = cS; f = 1.15; }   /* промоїни згори вниз — уривчасті */
+          else { if (du < 6) f *= .9; f *= 1 + p.shade * .8; if (cM && dt < 4 && hh(xs >> 2, j0) > .86) col = cM; }
+        } else {                                                                                                                                               /* ЗЛАМАНІ ГРАНІ */
+          const xw = x + 14 * tri(y / 150 + x / 520 + n * .4), yw = y + 22 * tri(x / 190 + n * .7) + 9 * tri(x / 57), u = xw / GX, t = yw / GY, gi = Math.floor(u), gj = Math.floor(t);
+          let d1 = 9, d2 = 9, bx = 0, by = 0, bs = 0;
+          for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = ((gj + b - J0) * NI + (gi + a - I0)) * 3, dx = u - (gi + a + PT[q]), dy = t - (gj + b + PT[q + 1]), dd = dx * dx + dy * dy; if (dd < d1) { d2 = d1; d1 = dd; bx = dx; by = dy; bs = PT[q + 2]; } else if (dd < d2) d2 = dd; }
+          const e = Math.sqrt(d2) - Math.sqrt(d1), lit = -(bx * .9 + by * .8), sh = (bs - .5) * .8 + lit * 1.15 + .35 * Math.sin(x / 97 + n * 2.1 + 1.3 * Math.sin(y / 141 + n));
+          if (e < .045 && bs > .58) { col = cS; }                                                                                                               /* тріщина — лише по частині стиків */
+          else { col = sh > .42 ? C2 : sh > -.08 ? C0 : sh > -.5 ? C1 : C3; if (e < .11 && lit > .26 && bs > .3) { col = cT; f = .96; } else if (e < .1 && lit < -.2) f *= .86;   /* освітлене ребро грані / затінений низ */
+            if (cM && e < .14 && lit > .1 && hh(x >> 2, y >> 2) > .86) col = cM; else if (cM && hh(x >> 1, (y >> 3) + bs * 99) > .992) col = cM; }
+          /* поодинокі криві полиці */
+          const kL = Math.floor((y + 4000) / 180), yl = kL * 180 - 4000 + 90 + 46 * tri(x / 340 + kL * 1.7 + n) + 12 * tri(x / 77 + kL), dl = y - yl; if (dl >= 0 && dl < 16 && hh(Math.floor(x / 230 + kL * 3.1), kL + n) > .5) { if (dl < 3) { col = cT; f = 1; } else f *= .74 + dl * .014; }
         }
-        if (du >= 2 && du < 5) f *= .93; const tx = hh(x >> 1, y >> 1); if (tx > .985) f *= 1.1; else if (tx < .05) f *= .92;
-        if (v > H - 44) f *= 1 - .4 * (v - (H - 44)) / 44; if (v >= 0 && v < 6 && !okc && !rise && n !== 7) f *= .85; if (rise) { const big = tri((y + 3000) / 330 + p.xa / 1700); if (big > .55) f *= .84; else if (big < -.7) f *= 1.07; } if (dark && y < dark) f *= .62 + .38 * y / dark;
+        /* великі форми: ребра й жолоби на всю висоту */
+        const rib = Math.sin(x / 74 + .5 * Math.sin(y / 260 + n) + n * 1.9) + .5 * Math.sin(x / 31 + n); f *= 1 + .07 * rib;
+        const tx = hh(x >> 1, y >> 1); if (tx > .985) f *= 1.1; else if (tx < .05) f *= .92;
+        if (!rise && v > H - 44) f *= 1 - .4 * (v - (H - 44)) / 44; if (dark && y < dark) f *= .62 + .38 * y / dark;
         const q = (py * w + px) * 4; D[q] = Math.min(255, col[0] * f); D[q + 1] = Math.min(255, col[1] * f); D[q + 2] = Math.min(255, col[2] * f); D[q + 3] = 255; } }
     g.putImageData(im, 0, 0); const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(cv, X0, ya, w * 2, h * 2); c.imageSmoothingEnabled = sm;
   }
@@ -928,18 +940,17 @@ NX.bioArt = (() => {
     return { cv, ox: bx, oy: by - 2 };
   }
   /* ============ ГОРА ЗА САДОМ (власник 29.12: «щоб скали там йшли вже до самої гори і не було видно кінця скал») ============
-   * Задня скеля не закінчується зубчастим гребенем: над світом вона здіймається ще на 20 клітинок тією самою розколотою породою (crag, ті самі
-   * стовпи, що й унизу), що вище, то більше тоне в нічній імлі, а вершини розчиняються в небі — кінця не видно. Верхній водоспад спадає з гори.
+   * Задня скеля не закінчується зубчастим гребенем: над світом вона здіймається ще на 25 клітинок тією самою породою (crag),
+   * що вище, то більше тоне в нічній імлі. Вершини немає: камера вище гори не піднімається (bio_scene.js: clampCam) — власник 29.12:
+   * «не має бути видно, що за скелями… камера має зупинятися на якомусь краю вверху скали». Верхній водоспад спадає з гори.
    * Одне полотно, малюється раз; кладе його garden/bio_scene.js перед растром світу (між планетою й садом). */
-  let _mt = null; const MTH = 640;
+  let _mt = null; const MTH = 800;
   function mountain() { if (_mt) return _mt; const W = B.W * S, [cv, c] = mk(W, MTH);
     c.translate(0, MTH); crag(c, 7, 0, W, -MTH, 0, () => 0, B.ROCK_Y * TP, x => WALLP[zpos(x < W / 2 ? 1 : 2)], null, 0, MTH);
     if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, -MTH, B.topFall.w * TP, MTH); c.setTransform(1, 0, 0, 1, 0, 0);
-    c.globalCompositeOperation = 'source-atop'; for (let y = 0; y < MTH; y += 8) { const u = 1 - y / MTH; A(c, Math.min(.9, Math.pow(u, 1.15) * 1.1)); R(c, 0, y, W, 8, '#0e0c2c'); }   /* імла: що вище, то темніше й синіше */
-    c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
-    for (let x = 0; x < W; x += 4) { const i = Math.floor(x / 44), pk = 30 + 70 * (.5 + .5 * tri(x / 1900 + .2)) + 46 * (.5 + .5 * tri(x / 610 + .7)) + hh(i, 5) * 50 + (hh(i, 6) > .7 ? -26 : 0);
-      for (let y = 0; y < pk + 170; y += 4) { const a = y < pk ? 1 : 1 - Math.floor((y - pk) / 170 * 8) / 8; if (a <= 0) break; c.globalAlpha = a; c.fillRect(x, y, 4, 4); } }                      /* вершини тануть у небі */
+    c.globalCompositeOperation = 'source-atop'; for (let y = 0; y < MTH; y += 8) { const u = 1 - y / MTH; A(c, Math.min(.55, u * .62)); R(c, 0, y, W, 8, '#0e0c2c'); }   /* імла: що вище, то темніше й синіше */
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; return (_mt = cv); }
+  mountain.h = MTH / S;   /* висота гори в одиницях світу — вище камера не піднімається */
   const cache = {}, BIG = { palm: 2, leanpalm: 2, tree: 2, pine: 1.4, 'sakura-s': 2, bamboo: 2.4, treefern: 1.2, heliconia: 1, pampas: 1.6 }, BIG2 = { cactus: 1, citrus: 1, topiary: 1 };   /* BIG2 — теж удвічі більші, але не гойдаються */
   /** Вивіска сектора: номер і назва мовою сайту (тексти — js/i18n, garden.bio.sec.<id>); перемальовується при зміні мови. */
   function sign(th) {
