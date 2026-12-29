@@ -28,7 +28,7 @@ NX.bioArt = (() => {
   const GR = [   // земля: [основа, світліша пляма, темніша пляма, трава 1, трава 2] — 0 спільна територія, далі сектори 1…8
     ['#102b34', '#14363f', '#0c232c', '#1f5a50', '#2f7d5f'], ['#161f1c', '#1c2a23', '#101714', '#2a5a3a', '#3f8050'], ['#2a1f1a', '#33261f', '#211813', '#6a5a3a', '#8a7648'],
     ['#4a4028', '#554a30', '#3e3520', '#a89448', '#c8b060'], ['#14402a', '#1a4e32', '#0f3422', '#2f8a52', '#4ab068'], ['#4c4c56', '#585862', '#404049', '#6e6e7a', '#868692'],
-    ['#143a22', '#18462a', '#0f2e1a', '#2f8a44', '#52b45e'], ['#927a4c', '#9e8656', '#806a40', '#ae9662', '#c0aa74'], ['#927a4c', '#9e8656', '#806a40', '#ae9662', '#c0aa74'],   /* 7 і 8 — ОАЗИС: один теплий пісок на всю нижню терасу (власник 29.12) */
+    ['#143a22', '#18462a', '#0f2e1a', '#2f8a44', '#52b45e'], ['#dcc084', '#e6cc92', '#ccae70', '#eed8a0', '#f6e4b4'], ['#dcc084', '#e6cc92', '#ccae70', '#eed8a0', '#f6e4b4'],   /* 7 і 8 — ОАЗИС: один СВІТЛИЙ яскравий пісок на всю нижню терасу (власник 29.12: «яскравий і світленький, а не темний і тусклий») */
   ];
   const ROCKP = ['#2b2752', '#332f60', '#3b3670', '#252148'], NEON = { water: ['#17607a', '#58d8f0', '#0c3a4c', '#8aeaff'], power: ['#5a2470', '#ff7ae0', '#34123f', '#ffb0f0'] };
 
@@ -366,7 +366,7 @@ NX.bioArt = (() => {
     for (const s of B.strokes) { if (!s.bridge || s.bridge === 2) continue; const over = s.poly.map(p => { const k = B.at(Math.floor(p[0]), Math.floor(p[1])); return k === K.BRIDGE || k === K.WATER; }), a = over.indexOf(true), b = over.lastIndexOf(true); if (a < 0) continue;
       const M = s.bridge === 1 ? GL : s.bridge === 4 ? LG : WD, W = Math.round((s.w - .9) * TP), T0 = M.glass ? 5 : 9;
       /* МІСТОК ПОЧИНАЄТЬСЯ ТАМ, ДЕ ПОЧИНАЄТЬСЯ ВОДА (власник 28.12): кінець настилу — точний берег (пошук поділом навпіл) плюс опора END клітинки на суші; однаково на всіх берегах і островах */
-      const END = .6, wetP = (x, y) => !B.plazas.some(q => q.inside(x, y)) && B.waters.some(w => (w.type === 'pond' ? w.inside(x, y) : B.geo.dist(w.poly, x, y) <= w.w / 2));
+      const END = 1.7 /* настил лягає ПОНАД бережком: бруківка починається вже за піском, на бережок не заходить (власник 29.12) */, wetP = (x, y) => !B.plazas.some(q => q.inside(x, y)) && B.waters.some(w => (w.type === 'pond' ? w.inside(x, y) : B.geo.dist(w.poly, x, y) <= w.w / 2));
       const shoreP = (wp, dp) => { if (!dp) return wp; let a = wp, b = dp; for (let k = 0; k < 14; k++) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (wetP(m[0], m[1])) a = m; else b = m; } const d = Math.hypot(dp[0] - wp[0], dp[1] - wp[1]) || 1; return [b[0] + (dp[0] - wp[0]) / d * END, b[1] + (dp[1] - wp[1]) / d * END]; };
       const seg = (from, to) => { const pts = [shoreP(s.poly[from], s.poly[from - 1]), ...s.poly.slice(from, to + 1), shoreP(s.poly[to], s.poly[to + 1])].map(([x, y]) => [x * TP, y * TP]); if (pts[0][0] > pts[pts.length - 1][0]) pts.reverse();
         const col = []; for (let n = 1; n < pts.length; n++) { const [x0, y0] = pts[n - 1], [x1, y1] = pts[n]; for (let x = Math.ceil(x0 / 2) * 2; x < x1; x += 2) col.push([x, Math.round(y0 + (y1 - y0) * (x - x0) / Math.max(1, x1 - x0))]); } if (!col.length) return;
@@ -653,6 +653,14 @@ NX.bioArt = (() => {
       for (let n = 0; n < 5; n++) { const bx = 12 + n * 2.4, L = 9 + hh(n, 15) * 7; for (let j = 0; j < L; j++) R(c, bx + (n - 2) * .1 * j, 47 - j, 1, 1, n % 2 ? '#8ab060' : '#5a8a44'); }
       foam(6, 86, 58); return { cv, ox: 46, oy: 57 }; },
     rock(th) { const [cv, c] = mk(30, 20); R(c, 2, 8, 16, 12, '#4a4670'); R(c, 2, 8, 16, 3, '#6f6b9c'); R(c, 14, 10, 4, 10, '#33305a'); R(c, 14, 4, 14, 16, '#5c588a'); R(c, 14, 4, 14, 3, '#8480b0'); R(c, 25, 7, 3, 13, '#33305a'); if (th.v > .07) R(c, 6, 6, 6, 3, '#2f7d5f'); return { cv, ox: 15, oy: 19 }; },
+    /* пальма, що звисає над водою (власник 29.12: «як в тропіках»): стовбур від берега дугою йде над лагуною, крона — на кінці */
+    leanpalm() { const [cv, c] = mk(150, 92), P = ['#145a30', '#238046', '#45a85a', '#a0e088'], top = [112, 40];
+      A(c, .35); R(c, 4, 86, 26, 3, '#04061a'); A(c, 1);
+      for (let i = 0; i <= 120; i++) { const u = i / 120, x = 14 + 98 * u, y = 86 - 46 * (1 - (1 - u) * (1 - u)), w = 7.5 - u * 3; R(c, x - w / 2, y - w / 2, w, w, i % 7 < 1 ? '#5a4630' : '#8a7050'); R(c, x - w / 2, y - w / 2, w, 1.5, '#b09870'); R(c, x - w / 2, y + w / 2 - 1.5, w, 1.5, '#4a3826'); }
+      const fr = (a, L, droop) => { const sg = Math.cos(a) >= 0 ? 1 : -1; let x = top[0], y = top[1]; for (let i = 0; i < L; i++) { const u = i / L, an = a + droop * u * u * sg; x += Math.cos(an); y += Math.sin(an); if (i > 3 && i % 2 === 0) { const sl = 8 * Math.sin(Math.min(1, u * 1.3) * 3.14) + 2; for (const d of [1, -1]) for (let j = 1; j < sl; j++) R(c, x + Math.cos(an + d * 1.1) * j, y + Math.sin(an + d * 1.1) * j + j * j * .03, 1.4, 1.2, j > sl * .65 ? P[3] : Math.sin(an + d) < 0 ? P[2] : P[1]); } R(c, x, y, 2, 1.4, '#c8d088'); } };
+      [[-3.0, 30, 1.2], [.26, 32, 1.3], [-2.5, 32, 1], [-.3, 34, 1], [-2.0, 30, .6], [-.9, 32, .6], [-1.4, 26, .1], [.8, 26, 1]].forEach(q => fr(...q));
+      for (const [dx, dy] of [[-4, 3], [2, 5], [-1, 7]]) { R(c, top[0] + dx, top[1] + dy, 5, 5, '#5a3a22'); R(c, top[0] + dx, top[1] + dy, 3, 2, '#8a5e38'); }
+      return { cv, ox: 14, oy: 88 }; },
     palm(th) { const [cv, c] = mk(76, 100), bx = 38, lean = (th.v - .5) * 22, P = ['#145a30', '#238046', '#45a85a', '#a0e088'], top = [bx + lean, 30];
       A(c, .4); R(c, bx - 12, 96, 30, 3, '#04061a'); A(c, 1);
       for (let i = 0; i < 68; i++) { const u = i / 68, x = bx + lean * u * u, w = 7 - u * 2.5; R(c, x - w / 2, 98 - i, w, 1, i % 6 < 1 ? '#5a4630' : '#8a7050'); R(c, x - w / 2, 98 - i, 2, 1, '#b09870'); R(c, x + w / 2 - 1.5, 98 - i, 1.5, 1, '#4a3826'); }   // тонкий вигнутий стовбур у кільцях
@@ -815,7 +823,7 @@ NX.bioArt = (() => {
       roof(c, cx, yc - Hd - 22, 54, 16, '#4a2468', '#6a3690'); R(c, cx - 6, yc - Hd - 6, 12, 8, '#2a2748'); }
     return front ? { cv, ox: cx, oy: yc + ry + 6, glow: [col, 0, -Hd * .5 - ry, rx * 1.1, .16] } : { cv, ox: cx, oy: yc - ry };
   }
-  const cache = {}, BIG = { palm: 2, tree: 2, pine: 1.4, 'sakura-s': 2, bamboo: 2.4, treefern: 1.2, heliconia: 1, pampas: 1.6 }, BIG2 = { cactus: 1, citrus: 1, topiary: 1 };   /* BIG2 — теж удвічі більші, але не гойдаються */
+  const cache = {}, BIG = { palm: 2, leanpalm: 2, tree: 2, pine: 1.4, 'sakura-s': 2, bamboo: 2.4, treefern: 1.2, heliconia: 1, pampas: 1.6 }, BIG2 = { cactus: 1, citrus: 1, topiary: 1 };   /* BIG2 — теж удвічі більші, але не гойдаються */
   /** Вивіска сектора: номер і назва мовою сайту (тексти — js/i18n, garden.bio.sec.<id>); перемальовується при зміні мови. */
   function sign(th) {
     const s = B.sector(th.sec), txt = s.n + ' · ' + String(NX.t('garden.bio.sec.' + s.id)).toUpperCase(), key = 'sign:' + th.sec + ':' + NX.i18n.lang; if (cache[key]) return cache[key];
