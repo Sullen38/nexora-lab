@@ -94,8 +94,14 @@ NX.ui.skinlab = {
         sm.textContent = ow ? O.noText(ow) + (ow.mine ? ' · ' + NX.t('own.you') : '') : NX.t('skin.rar.' + rar); b.append(sm); }
       let l = { ...NX.nexi.look }, po = poseFor('stand', .5, false);                                   // t .5 — очі відкриті (у t 0 — кліп)
       if (c.k === 'skin') l = skinLook(id, l); else if (c.k === 'acc' || c.k === 'relic') l[ACCS[id].slot] = id; else if (c.k === 'act') po = poseFor(id, .3, false); else if (c.k === 'mood') po.face = NX.nexi.faceOf(id); else l[c.k] = id;
-      renderBot(l, po, .5, this.tcr); const tx = cn.getContext('2d'); tx.drawImage(this.tcr, 0, 0);
-      if (c.k === 'relic' && skinPair(NX.nexi.look, id)) { tx.fillStyle = '#ffd45a'; tx.fillRect(2, 4, 7, 1); tx.fillRect(5, 1, 1, 7); tx.fillRect(4, 3, 3, 3); tx.fillStyle = '#ffffff'; tx.fillRect(5, 4, 1, 1); }   // (23.11) золота зірка: ця реліквія — пара до скіна, що зараз на Nexi (здібність сильніша)
+      const tx = cn.getContext('2d');
+      if (c.k === 'relic') {                                                                           // (29.12, власник: «у картках — просто реліквія, а не Nexi з реліквією»): на плитці лише сам предмет,
+        cn.width = SW * 2; cn.height = SH * 2; tx.imageSmoothingEnabled = false;                        // великим і чітким (цілий масштаб ×2–×4, по центру); тап — як і раніше, реліквія з'являється в руці Nexi
+        const IW = 44, IH = 60; renderItem(id, .5, this.tcr, IW, IH); const d = this.tcr.getContext('2d').getImageData(0, 0, IW, IH).data; let x0 = IW, y0 = IH, x1 = 0, y1 = 0;
+        for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) if (d[(y * IW + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+        if (x1 > x0) { const w = x1 - x0, h = y1 - y0, k = Math.max(1, Math.min(4, Math.floor(Math.min((cn.width - 12) / w, (cn.height - 12) / h)))); tx.drawImage(this.tcr, x0, y0, w, h, Math.round((cn.width - w * k) / 2), Math.round((cn.height - h * k) / 2), w * k, h * k); }
+        if (skinPair(NX.nexi.look, id)) { tx.fillStyle = '#ffd45a'; tx.fillRect(4, 8, 14, 2); tx.fillRect(10, 2, 2, 14); tx.fillRect(8, 6, 6, 6); tx.fillStyle = '#ffffff'; tx.fillRect(10, 8, 2, 2); }   // золота зірка: ця реліквія — пара до скіна, що зараз на Nexi (здібність сильніша)
+      } else { renderBot(l, po, .5, this.tcr); tx.drawImage(this.tcr, 0, 0); }
       b.onclick = () => this.apply(c, id); g.appendChild(b);
     });
   },
