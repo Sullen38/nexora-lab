@@ -77,8 +77,8 @@ NX.bioArt = (() => {
       else if (dry === 5) { if (n === 0) for (let j = 4; j < 32; j += 8) { R(c, x, y + j, 32, 2, p[2]); R(c, x, y + j + 2, 32, 1, p[1]); } if (u > .6) { R(c, tx, ty, 6, 1, p[3]); R(c, tx + 2, ty + 2, 5, 1, p[4]); } else if (u < .3) R(c, tx, ty, 3, 2, p[1]); }   // коренеплоди: рілля борознами, де-не-де солома-мульча
       else if (dry === 6) { R(c, tx, ty, 1, 4, p[3]); R(c, tx + 3, ty + 1, 1, 3, p[4]); R(c, tx + 6, ty - 1, 1, 5, p[3]); if (u > .7) R(c, tx + 9, ty + 2, 4, 1, p[4]); }                                                     // зернові: стерня — короткі золотаві пеньки соломи
       else if (dry === 8) { R(c, tx, ty, 3, 2, p[4]); R(c, tx, ty + 2, 3, 1, p[2]); R(c, tx + 7, ty + 4, 2, 2, p[3]); if (u > .8) R(c, tx + 12, ty - 2, 2, 2, '#b8b8c4'); }                                                   // плодові овочі: світлий гравій, жодної трави
-      else if (dry === 3) { if (u < .5) { R(c, tx - 2, ty, 9, 5, p[3]); R(c, tx, ty - 1, 6, 2, p[4]); R(c, tx - 1, ty + 4, 5, 2, '#1f4430'); } else if (u < .8) { R(c, tx, ty, 4, 2, n % 2 ? '#8a5a2a' : '#6a4424'); R(c, tx + 1, ty, 2, 1, '#b07a3a'); } else { R(c, tx, ty, 1, 4, '#3a2a1e'); R(c, tx + 3, ty + 1, 1, 3, '#3a2a1e'); } }   // гриби: подушки моху, опале листя, хвоя — трави немає
-      else { R(c, tx, ty, 2, 4, p[3]); R(c, tx + 2, ty - 2, 2, 6, p[4]); R(c, tx + 4, ty + 1, 2, 3, p[3]); if (dry === 4 && v > .55) { const fl = v > .85 ? '#ffffff' : v > .7 ? '#ffd83a' : '#ff9ad0'; R(c, tx + 8, ty + 2, 2, 2, fl); R(c, tx + 8, ty + 4, 1, 3, p[4]); if (v > .92) { R(c, tx + 12, ty + 6, 3, 3, '#d83a3a'); R(c, tx + 12, ty + 6, 1, 1, '#ff9a8a'); } } } }   // сад: лугові квіти, подекуди опале яблуко
+      else if (dry === 3) { if (u < .5) { const mw = 5 + Math.floor(hh(col * 3 + n, row * 7) * 7), mh = 3 + Math.floor(hh(col * 9 + n, row * 2) * 4), sx = Math.floor(hh(col + n * 5, row * 11) * 3); R(c, tx - 2, ty, mw, mh, p[3]); R(c, tx - 1 + sx, ty - 1, Math.max(2, mw - 3 - sx), 2, p[4]); R(c, tx - 1, ty + mh - 1, Math.max(2, mw - 4), 2, '#1f4430'); if (v > .6) R(c, tx + mw - 3, ty + 1, 3, mh - 2, p[4]); }   /* подушки моху — кожна свого розміру (власник 29.12: «трапляються однакові кущі») */ else if (u < .8) { R(c, tx, ty, 4, 2, n % 2 ? '#8a5a2a' : '#6a4424'); R(c, tx + 1, ty, 2, 1, '#b07a3a'); } else { R(c, tx, ty, 1, 4, '#3a2a1e'); R(c, tx + 3, ty + 1, 1, 3, '#3a2a1e'); } }   // гриби: подушки моху, опале листя, хвоя — трави немає
+      else { for (let q = 0, nb = 2 + Math.floor(hh(col * 3 + n, row * 7) * 3); q < nb; q++) { const bh = 2 + Math.floor(hh(col * 5 + n + q * 3, row * 9 + q) * 6); R(c, tx + q * 2, ty + 4 - bh, 2, bh, (q + n) % 2 ? p[4] : p[3]); }   /* жмуток трави: 2–4 стеблини різного зросту — двох однакових поруч немає */ if (dry === 4 && v > .55) { const fl = v > .85 ? '#ffffff' : v > .7 ? '#ffd83a' : '#ff9ad0'; R(c, tx + 8, ty + 2, 2, 2, fl); R(c, tx + 8, ty + 4, 1, 3, p[4]); if (v > .92) { R(c, tx + 12, ty + 6, 3, 3, '#d83a3a'); R(c, tx + 12, ty + 6, 1, 1, '#ff9a8a'); } } } }   // сад: лугові квіти, подекуди опале яблуко
   }
   /** Скельна стіна: ряди нерівних брил; розкладка брил — від світових координат, тож шматки сходяться. */
   /* СТІНИ ЗОН — СКЕЛІ (власник 28.12: «стіни робимо у вигляді скель, не цегляні; кожна — скеля під клімат своєї зони»).
@@ -924,7 +924,7 @@ NX.bioArt = (() => {
     const sd = th.seed, h1 = n => hh(sd * 7.13 + n, sd * 1.7 + n * 3.7), [cv, c] = mk(150, 196), bx = 74, by = 190, F = Math.floor, RD = Math.round;
     const shadow = w => { A(c, .4); R(c, bx - w, by - 2, w * 2, 4, '#04061a'); R(c, bx - w + 4, by - 4, w * 2 - 8, 8, '#04061a'); A(c, 1); };
     const crown = (bl, g) => { bl.sort((a, b) => a[1] - b[1]); for (const b of bl) eblob(c, b[0] + 3, b[1] + 4, b[2], b[3] || b[2], g[0]); for (const b of bl) eblob(c, b[0], b[1], b[2], b[3] || b[2], g[1]); for (const b of bl) eblob(c, b[0] - b[2] * .25, b[1] - (b[3] || b[2]) * .3, b[2] * .6, (b[3] || b[2]) * .6, g[2]); };
-    if (th.kind === 'fir') { const g = FIRP[F(h1(1) * FIRP.length)], H = 112 + RD(h1(2) * 60), n = 5 + F(h1(3) * 4), bw = 22 + h1(4) * 15, tr = 8 + RD(h1(5) * 24), lean = (h1(6) - .5) * 12, top = by - H, step = (H - tr - 10) / n, tH = step + 10;
+    if (th.kind === 'fir') { const g = FIRP[th.pal != null ? th.pal % FIRP.length : F(h1(1) * FIRP.length)], H = 112 + RD(h1(2) * 60), n = 5 + F(h1(3) * 4), bw = 22 + h1(4) * 15, tr = 8 + RD(h1(5) * 24), lean = (h1(6) - .5) * 12, top = by - H, step = (H - tr - 10) / n, tH = step + 10;
       shadow(14); R(c, bx - 4, by - tr - 10, 8, tr + 10, '#3a2a26'); R(c, bx - 4, by - tr - 10, 2, tr + 10, '#5a4034');
       for (let t = 0; t < n; t++) { const y0 = top + t * step, hw0 = bw * (t + 1.3) / (n + .3), al = .78 + h1(20 + t) * .44, ar = .78 + h1(40 + t) * .44;
         for (let j = 0; j < tH; j += 2) { const yy = RD((y0 + j) / 2) * 2, cx = bx + RD(lean * (1 - (yy - top) / H)), k = j / tH, hl = Math.max(1, RD(hw0 * k * al + 2 + (hh(sd + t, j) - .5) * 4)), hr = Math.max(1, RD(hw0 * k * ar + 2 + (hh(sd + t + 9, j) - .5) * 4));
@@ -939,7 +939,7 @@ NX.bioArt = (() => {
       for (const sg of [-1, 1]) { const j0 = H * (.55 + h1(10 + sg) * .2), L = 16 + h1(13 + sg) * 14; for (let q = 0; q < L; q += 2) R(c, xs(j0) + sg * q, by - j0 - RD(q * .7), 4, 2, '#5a3426'); }
       const n = 4 + F(h1(5) * 4), cx0 = xs(H), cy0 = by - H - 12, bl = [[cx0, cy0, 17 + h1(6) * 6]]; for (let i = 0; i < n; i++) { const an = h1(50 + i) * 6.28, d = .5 + .5 * h1(70 + i); bl.push([cx0 + Math.cos(an) * 28 * d, cy0 + 6 + Math.sin(an) * 16 * d, 13 + h1(90 + i) * 9]); }
       crown(bl, g); for (let q = 0; q < 46; q++) { const an = hh(q, sd) * 6.28, d = hh(q, sd + 1); R(c, RD(cx0 + Math.cos(an) * 38 * d), RD(cy0 + 4 + Math.sin(an) * 25 * d), 2, 2, q % 3 ? g[3] : g[4]); }
-    } else { const maple = th.kind === 'maple', P = maple ? MAPLEP : LEAFP, g = P[F(h1(1) * P.length)], birch = !maple && h1(2) > .8, tr = 46 + RD(h1(3) * 26), lean = RD((h1(4) - .5) * 18), shape = F(h1(5) * 3), rx = [27, 21, 34][shape] + h1(6) * 7, ry = [24, 33, 18][shape] + h1(7) * 6, cx0 = bx + lean, cy0 = by - tr - ry * .6;
+    } else { const maple = th.kind === 'maple', P = maple ? MAPLEP : LEAFP, g = P[th.pal != null ? th.pal % P.length : F(h1(1) * P.length)], birch = !maple && h1(2) > .8, tr = 46 + RD(h1(3) * 26), lean = RD((h1(4) - .5) * 18), shape = F(h1(5) * 3), rx = [27, 21, 34][shape] + h1(6) * 7, ry = [24, 33, 18][shape] + h1(7) * 6, cx0 = bx + lean, cy0 = by - tr - ry * .6;
       shadow(15); for (let j = 0; j < tr + 8; j += 2) { const x = bx + RD(lean * j / (tr + 8)); R(c, x - 4, by - j - 2, 8, 2, birch ? '#c8c8c0' : maple ? '#4a2a26' : '#3a2a26'); R(c, x - 4, by - j - 2, 2, 2, birch ? '#f0f0e8' : '#5a4034'); if (birch && hh(sd, j) > .78) R(c, x - 1, by - j - 2, 4, 2, '#2a2a30'); }
       const n = 6 + F(h1(8) * 4), bl = [[cx0, cy0, Math.min(rx, ry) * .8]]; for (let i = 0; i < n; i++) { const an = h1(50 + i) * 6.28, d = Math.sqrt(h1(70 + i)); bl.push([cx0 + Math.cos(an) * rx * d * .75, cy0 + Math.sin(an) * ry * d * .7, 12 + h1(90 + i) * 10]); }
       crown(bl, g); for (let q = 0; q < 40; q++) { const an = hh(q, sd * 9) * 6.28, d = hh(q, sd * 7 + 1); R(c, RD(cx0 + Math.cos(an) * rx * d), RD(cy0 + Math.sin(an) * ry * d), 2, 2, q % 3 ? g[3] : g[0]); }
@@ -961,6 +961,15 @@ NX.bioArt = (() => {
           if (i % 2 === 0 && i > 2) { const sl = (4 + h(60 + k) * 2.5) * sc * Math.sin(i / L * 3.14) + 1; for (const d of [1.2, -1.2]) for (let j = 1; j < sl; j++) R(c, x + Math.cos(an + d) * j, y + Math.sin(an + d) * j, 1.2, 1.2, j > sl * .6 ? g[3] : k % 2 ? g[2] : g[0]); } } }
       if (h(3) > .7) { const f = BER[F(h(4) * BER.length)]; R(c, x0 - 1, y0 - 12 * sc - 3, 3, 3, f[0]); R(c, x0, y0 - 12 * sc - 2, 1, 1, f[1]); R(c, x0, y0 - 12 * sc, 1, 12 * sc, g[1]); }
       return { cv, ox: 30, oy: 39 }; };
+    const moundU = (th, kind) => { const h = H(th), [cv, c] = mk(58, 34), g = kind === 0 ? [['#17482e', '#216036', '#2f7c40', '#45a04e', '#6ac864'], ['#1c4a3a', '#2a6a50', '#3a8a66', '#58b088', '#8ad8b0'], ['#2a4a1e', '#3c6a2a', '#52883a', '#78b050', '#a8d870']][F(h(1) * 3)] : ['#17482e', '#216036', '#2f7c40', '#45a04e', '#6ac864'], n = 2 + F(h(2) * 3), bl = [[29 + (h(3) - .5) * 6, 24, kind === 0 ? 11 : 9]]; _sh(c, 29, 33, 40);
+      for (let i = 0; i < n; i++) bl.push([13 + h(4 + i) * 32, 25 - h(9 + i) * (kind === 0 ? 8 : 5), 5 + F(h(14 + i) * (kind === 0 ? 7 : 4))]);
+      bl.sort((a, b) => a[1] - b[1]); for (const [x, y, r] of bl) { blob(c, x + 1, y + 1, r, g[0]); } for (const [x, y, r] of bl) blob(c, x, y - 1, r * .85, g[1 + (Math.round(x) % 2)]); for (const [x, y, r] of bl) blob(c, x - 1, y - r * .4, r * .45, g[3]);
+      c.clearRect(0, 31, 58, 3); _sh(c, 29, 33, 40);
+      if (kind === 0) { for (let q = 0; q < 12; q++) R(c, 10 + h(30 + q) * 38, 12 + h(50 + q) * 14, 2, 2, q % 2 ? g[4] : g[3]); if (h(20) > .6) for (let q = 0; q < 3; q++) { const x = 14 + h(70 + q) * 30, y = 14 + h(75 + q) * 8; R(c, x, y, 1, 4, '#e8dcc0'); R(c, x - 1, y - 1, 3, 2, ['#e86a4a', '#e8dcc0', '#b48cff'][F(h(21) * 3)]); } }
+      else for (let q = 0, m = 5 + F(h(20) * 8); q < m; q++) { const b = bl[q % bl.length], x = Math.round(b[0] + (h(30 + q) - .5) * b[2] * 1.7), y = Math.round(b[1] - 3 + (h(50 + q) - .6) * b[2] * 1.3);
+        if (kind === 1) { R(c, x + 1, y + 3, 1, 4, '#45a04e'); R(c, x - 1, y, 5, 3, '#ffffff'); R(c, x, y - 1, 3, 5, '#ffffff'); R(c, x, y, 3, 3, '#ffd24a'); }
+        else { const o = h(21) > .5 ? ['#ff8a1a', '#ffb84a', '#ffe27a', '#c85a10'] : ['#ffc81a', '#ffe06a', '#fff4b0', '#c8901a']; R(c, x - 2, y, 6, 5, o[0]); R(c, x - 1, y - 1, 4, 1, o[1]); R(c, x, y + 1, 2, 2, o[2]); R(c, x - 2, y + 4, 6, 1, o[3]); } }
+      return { cv, ox: 29, oy: 32 }; };
     return {
       /* колода: довжина й товщина свої, порода з п'яти, торець ліворуч або праворуч; зверху мох і сучок або друга колода; на боці трутовики */
       log(th) { const h = H(th), L = 30 + F(h(1) * 26), T = 10 + F(h(2) * 4) * 2, two = h(3) > .74, W = L + 14, [cv, c] = mk(W, 44), g = WOOD[F(h(4) * WOOD.length)], y0 = 40 - T; flip(cv, c, h(5) > .5);
@@ -1036,6 +1045,59 @@ NX.bioArt = (() => {
         R(c, cx - w, 5, w * 2, 6, g[0]); R(c, cx - w + 2, 3, w * 2 - 4, 10, g[1]); R(c, cx - w + 2, 4, w * 2 - 4, 2, g[2]); R(c, cx + F(h(6) * 3), 7 + F(h(7) * 2), w - 1, 2, '#0f3c7a'); if (h(8) > .5) R(c, cx - w + 3, 8, 2, 1, g[0]);
         if (k > .7) { R(c, cx - 5, 3, 6, 5, f[0]); R(c, cx - 4, 2, 4, 3, f[1]); R(c, cx - 3, 4, 2, 2, '#ffe27a'); } else if (k > .5) { R(c, cx - 3, 3, 3, 4, f[0]); R(c, cx - 2, 2, 1, 2, f[1]); }
         return { cv, ox: 12, oy: 9 }; },
+      /* низькі купини (моховий горбок, ромашка, чорнобривці): купи листя кожен раз свої; цвіт — за видом, число й місця квіток свої */
+      mossmound(th) { return moundU(th, 0); }, chamomile(th) { return moundU(th, 1); }, marigold(th) { return moundU(th, 2); },
+      /* очерет: число стебел, зріст і нахил свої; буває з качалками */
+      reed(th) { const h = H(th), [cv, c] = mk(34, 48), g = [['#1f5a3a', '#2f8a52', '#5ab070'], ['#2a5a2a', '#44863a', '#7ab45a'], ['#1c5448', '#2a8068', '#58b090']][F(h(1) * 3)], n = 5 + F(h(2) * 7), cat = h(3) > .5;
+        for (let k = 0; k < n; k++) { const bx = 5 + k * 24 / n + h(10 + k) * 2, L = 18 + h(20 + k) * 24, lean = ((k + .5) / n - .5) * .5 + (h(30 + k) - .5) * .25; for (let j = 0; j < L; j++) R(c, bx + lean * j * j * .03 + lean * j * .4, 46 - j, j < L * .4 ? 2 : 1, 1, g[j > L * .7 ? 2 : (k + j) % 5 ? 1 : 0]);
+          if (cat && h(40 + k) > .55) { const tx = bx + lean * L * L * .03 + lean * L * .4; R(c, tx - 1, 46 - L - 1, 3, 7, '#6a4428'); R(c, tx - 1, 46 - L - 1, 1, 7, '#9a6a40'); R(c, tx, 46 - L - 4, 1, 3, g[2]); } }
+        return { cv, ox: 17, oy: 46, sway: .8 }; },
+      /* ревінь: число черешків, довжина, розмір листа свої; черешки червоні, рожеві або зеленуваті */
+      rhubarb(th) { const h = H(th), [cv, c] = mk(68, 50), st = [['#c83a4a', '#e8586a'], ['#e06a8a', '#ffa0b8'], ['#a8b04a', '#d0d870'], ['#a02a3a', '#c84858']][F(h(1) * 4)], n = 4 + F(h(2) * 5); _sh(c, 34, 49, 50);
+        for (let k = 0; k < n; k++) { const a = -Math.PI * (k + .6 + (h(5 + k) - .5) * .5) / (n + .2), L = 15 + h(20 + k) * 15, ex = 34 + Math.cos(a) * L, ey = 46 + Math.sin(a) * L * .9, r = 6 + F(h(40 + k) * 5); for (let i = 0; i < L; i++) R(c, 34 + Math.cos(a) * i, 46 + Math.sin(a) * i * .9, 2, 2, i % 2 ? st[0] : st[1]);
+          blob(c, ex, ey, r, k % 2 ? '#216036' : '#17482e'); blob(c, ex - 2, ey - 2, r * .65, '#2f7c40'); R(c, ex - r * .7, ey, r * 1.4, 1, '#6ac864'); R(c, ex, ey - r * .6, 1, r * 1.2, '#6ac864'); }
+        return { cv, ox: 34, oy: 48 }; },
+      /* розмарин: число стебел і зріст свої, цвіт блакитний, бузковий, білий або рожевий */
+      rosemary(th) { const h = H(th), [cv, c] = mk(42, 56), f = [['#8a9aff', '#e0e4ff'], ['#b48cff', '#e8dcff'], ['#f0f0ff', '#ffffff'], ['#ff9ad0', '#ffe0f0']][F(h(1) * 4)], n = 9 + F(h(2) * 8), g = h(3) > .5 ? ['#3a6a5a', '#2a5248', '#7ab0a0'] : ['#4a7a4a', '#32583a', '#8ac08a']; _sh(c, 21, 55, 28);
+        for (let k = 0; k < n; k++) { const bx = 8 + k * 26 / n, L = 20 + h(10 + k) * 28, ln = ((k + .5) / n - .5) * .5 + (h(30 + k) - .5) * .12; for (let j = 0; j < L; j++) { R(c, bx + ln * j, 53 - j, 2, 1, g[k % 2]); if (j % 3 === 0) R(c, bx + ln * j + (j % 2 ? 2 : -1), 53 - j, 1, 1, g[2]); }
+          if (h(50 + k) > .6) { R(c, bx + ln * L, 52 - L, 3, 3, f[0]); R(c, bx + ln * L + 1, 53 - L, 1, 1, f[1]); } }
+        return { cv, ox: 21, oy: 54, sway: .4 }; },
+      /* топіарій: куля, дві кулі, три кулі ярусами або широка «хмара»; діжка й відтінок листя свої */
+      topiary(th) { const h = H(th), [cv, c] = mk(48, 84), g = GRN[[0, 2, 4][F(h(1) * 3)]], pc = [['#d8dce8', '#ffffff', '#9a9eb4'], ['#b0603a', '#d88a5c', '#8a4424'], ['#3a3a5a', '#5a5a8a', '#22223a'], ['#8a6a44', '#b08a5c', '#5e4428']][F(h(2) * 4)], sh = F(h(3) * 4), cx = 24, by = 80, pw = 8 + F(h(4) * 3), ph = 10 + F(h(5) * 4), tr = 20 + F(h(6) * 14); _sh(c, cx, 83, 30);
+        R(c, cx - pw, by - ph, pw * 2, ph, pc[0]); R(c, cx - pw, by - ph, pw * 2, 2, pc[1]); R(c, cx + pw - 4, by - ph + 2, 4, ph - 2, pc[2]); R(c, cx - pw + 2, by - ph + 5, pw * 2 - 4, 1, pc[2]);
+        const ty = by - ph - tr; R(c, cx - 1, ty, 3, tr, '#5a4030'); R(c, cx - 1, ty, 1, tr, '#8a6a48');
+        const ball = (y, r) => { blob(c, cx + 1, y + 2, r, g[0]); blob(c, cx, y, r, g[1]); blob(c, cx - r * .25, y - r * .3, r * .6, g[2]); for (let q = 0; q < r; q++) R(c, cx + (h(60 + q + y) - .5) * r * 1.5, y + (h(80 + q + y) - .5) * r * 1.4, 2, 2, g[3]); };
+        if (sh === 0) ball(ty - 4, 12 + F(h(7) * 4)); else if (sh === 1) { ball(ty + 2, 11 + F(h(7) * 3)); R(c, cx - 1, ty - 18, 3, 10, '#5a4030'); ball(ty - 22, 7 + F(h(8) * 3)); }
+        else if (sh === 2) { ball(ty + 3, 11 + F(h(7) * 2)); R(c, cx - 1, ty - 14, 3, 8, '#5a4030'); ball(ty - 16, 8 + F(h(8) * 2)); R(c, cx - 1, ty - 28, 3, 6, '#5a4030'); ball(ty - 30, 5); }
+        else { const r = 12 + F(h(7) * 3); eblob(c, cx + 1, ty - 1, r + 6, r - 2, g[0]); eblob(c, cx, ty - 3, r + 5, r - 3, g[1]); eblob(c, cx - 4, ty - 6, r, r * .45, g[2]); for (let q = 0; q < 12; q++) R(c, cx + (h(60 + q) - .5) * r * 2.4, ty - 3 + (h(80 + q) - .5) * r, 2, 2, g[3]); }
+        return { cv, ox: 24, oy: 82 }; },
+      /* тачка: колір кузова й вантаж (земля, сіно, гарбузи, розсада) свої; дивиться ліворуч або праворуч */
+      wheelbarrow(th) { const h = H(th), [cv, c] = mk(44, 30), bc = [['#4a7a8a', '#7ab0c0', '#2e5260'], ['#8a4a3a', '#c07a60', '#5a2e22'], ['#5a7a3a', '#8ab060', '#3a5224'], ['#7a6a9a', '#a89ad0', '#4a3e68'], ['#8a7a3a', '#c0b060', '#5a5022']][F(h(1) * 5)], ld = F(h(2) * 4); flip(cv, c, h(3) > .5);
+        A(c, .35); R(c, 5, 26, 30, 3, '#04061a'); A(c, 1); R(c, 9, 11, 22, 9, bc[0]); R(c, 9, 11, 22, 2, bc[1]); R(c, 11, 20, 18, 2, bc[2]);
+        if (ld === 0) { R(c, 11, 8, 18, 4, '#3a2a1e'); R(c, 14, 6, 8 + F(h(4) * 5), 3, '#5a4030'); } else if (ld === 1) { R(c, 10, 6, 20, 6, '#d8b848'); R(c, 13, 4, 12, 3, '#f0d870'); for (let q = 0; q < 6; q++) R(c, 10 + h(10 + q) * 19, 4 + h(20 + q) * 6, 3, 1, '#a88a28'); }
+        else if (ld === 2) { for (let q = 0, m = 2 + F(h(4) * 2); q < m; q++) { const x = 11 + q * 6 + h(10 + q) * 2; blob(c, x + 3, 8, 3 + (q % 2), '#e8782a'); R(c, x + 2, 5, 2, 1, '#ffb060'); R(c, x + 3, 3, 1, 2, '#3f9a4a'); } }
+        else { R(c, 11, 9, 18, 3, '#3a2a1e'); for (let q = 0; q < 5; q++) { const x = 12 + q * 3.5; R(c, x, 5 - (q % 2) * 2, 1, 5 + (q % 2) * 2, '#3f9a4a'); R(c, x - 1, 4 - (q % 2) * 2, 3, 2, '#6ac864'); } }
+        R(c, 29, 14, 11, 2, '#8a6a44'); R(c, 21, 22, 2, 5, '#3a3a44'); blob(c, 10, 23, 4, '#22222c'); R(c, 9, 22, 2, 2, '#9a9aa8');
+        return { cv, ox: 20, oy: 27 }; },
+      /* ящик з урожаєм: шість видів плодів, ширина й висота, дошки свої; буває плід поруч на землі */
+      crate(th) { const h = H(th), [cv, c] = mk(34, 26), col = [['#e8782a', '#ffb060'], ['#8a2a5a', '#c85a8a'], ['#c8b070', '#f0e0a0'], ['#d83a3a', '#ff8a7a'], ['#f0f0e0', '#ffffff'], ['#7a4ad0', '#b898ff']][F(h(1) * 6)], w = 9 + F(h(2) * 4), bh = 9 + F(h(3) * 4), wd = [['#8a6a44', '#b08a5c', '#5e4428', '#6e5234'], ['#7a5a3a', '#a07a50', '#4e3820', '#5e442a'], ['#a08a60', '#c8b080', '#6e5c38', '#84704a']][F(h(4) * 3)], cx = 15, by = 23, ty = by - bh; flip(cv, c, h(5) > .5);
+        A(c, .35); R(c, cx - w - 1, by - 1, w * 2 + 2, 3, '#04061a'); A(c, 1);
+        for (let q = 0, m = 3 + F(h(6) * 4); q < m; q++) { const x = cx - w + 1 + h(10 + q) * (w * 2 - 7), y = ty - 5 + h(20 + q) * 3; R(c, x, y, 5, 4, col[0]); R(c, x, y, 3, 1, col[1]); if (h(30 + q) > .4) R(c, x + 2, y - 2, 1, 2, '#3f9a4a'); }
+        R(c, cx - w, ty, w * 2, bh, wd[0]); R(c, cx - w, ty, w * 2, 2, wd[1]); for (let y = ty + 4; y < by - 1; y += 4) R(c, cx - w, y, w * 2, 1, wd[2]); R(c, cx - w, ty, 2, bh, wd[3]); R(c, cx + w - 2, ty, 2, bh, wd[2]);
+        if (h(7) > .65) { R(c, cx + w + 2, by - 4, 5, 4, col[0]); R(c, cx + w + 2, by - 4, 3, 1, col[1]); }
+        return { cv, ox: 16, oy: 24 }; },
+      /* горщик із травами: глина чотирьох відтінків, форма й зелень свої, буває з цвітом */
+      pot(th) { const h = H(th), [cv, c] = mk(26, 30), g = [['#2f8a52', '#5cc070'], ['#6a5aa8', '#a898e0'], ['#3a7a6a', '#7ac0a8'], ['#6a8a2a', '#b0d060']][F(h(1) * 4)], pc = [['#b0603a', '#d88a5c', '#a05430', '#8a4424'], ['#8a8a94', '#b8b8c4', '#70707a', '#54545e'], ['#c89a5a', '#e8c080', '#b08444', '#8a6430'], ['#3a5a8a', '#6a8ac0', '#2e4a74', '#203454']][F(h(2) * 4)], w = 5 + F(h(3) * 3), ph = 7 + F(h(4) * 4), n = 5 + F(h(5) * 5), L = 7 + F(h(6) * 5), cx = 13, by = 27, ty = by - ph;
+        A(c, .35); R(c, cx - w - 2, by - 1, w * 2 + 4, 3, '#04061a'); A(c, 1);
+        for (let k = 0; k < n; k++) { const a = -Math.PI * (k + .5 + (h(10 + k) - .5) * .5) / n, l = L * (.7 + h(20 + k) * .5); for (let i = 0; i < l; i++) R(c, cx + Math.cos(a) * i, ty - 2 + Math.sin(a) * i, 2, 2, i > l * .6 ? g[1] : g[0]); if (h(30 + k) > .75) { const f = BER[F(h(7) * BER.length)]; R(c, cx + Math.cos(a) * l - 1, ty - 3 + Math.sin(a) * l, 3, 3, f[0]); R(c, cx + Math.cos(a) * l, ty - 3 + Math.sin(a) * l, 1, 1, f[1]); } }
+        R(c, cx - w - 1, ty - 2, w * 2 + 2, 3, pc[0]); R(c, cx - w - 1, ty - 2, w * 2 + 2, 1, pc[1]); for (let j = 0; j < ph; j++) { const ww = w - j * (h(8) > .5 ? .3 : .15); R(c, cx - ww, ty + 1 + j, ww * 2, 1, j % 5 ? pc[2] : pc[3]); } R(c, cx - w + 1, ty + 1, 2, ph - 1, pc[1]);
+        return { cv, ox: 13, oy: 28 }; },
+      /* живопліт: довжина, висота й верх (рівний, заокруглений, хвилею) свої; буває з цвітом */
+      hedge(th) { const h = H(th), [cv, c] = mk(42, 24), g = GRN[[0, 2, 3, 4][F(h(1) * 4)]], w = 11 + F(h(2) * 8), ht = 8 + F(h(3) * 6), top = F(h(4) * 3), cx = 21, by = 21, fl = h(5) > .6 ? BER[F(h(6) * BER.length)] : null;
+        A(c, .35); R(c, cx - w - 1, by - 1, w * 2 + 2, 3, '#04061a'); A(c, 1);
+        for (let x = -w; x < w; x += 2) { const k = x / w, d = top === 0 ? 0 : top === 1 ? Math.round((1 - Math.sqrt(1 - k * k)) * ht * .7) : Math.round((1 + Math.sin(x * .55 + h(7) * 6)) * 1.5); R(c, cx + x, by - ht + d, 2, ht - d, g[1]); R(c, cx + x, by - ht + d, 2, 2, g[2]); R(c, cx + x, by - 3, 2, 3, g[0]); }
+        for (let q = 0; q < 14; q++) { const x = cx - w + 1 + h(10 + q) * (w * 2 - 4), y = by - ht + 4 + h(30 + q) * (ht - 8); if (fl && q % 3 === 0) { R(c, x, y, 2, 2, fl[0]); R(c, x, y, 1, 1, fl[1]); } else R(c, x, y, 2, 2, q % 3 ? g[2] : g[3]); }
+        return { cv, ox: 21, oy: 22 }; },
       /* діжка: висота, пузатість, дерево й обручі свої; з водою, з кришкою або з ковшем */
       barrel(th) { const h = H(th), bh = 16 + F(h(1) * 8), w0 = 6 + F(h(2) * 3), wd = [['#7a5638', '#a87a52', '#4a321e'], ['#6a4a30', '#94704a', '#3e2a18'], ['#8a6a48', '#b89468', '#5a4028'], ['#5a4a40', '#80706a', '#342a24']][F(h(3) * 4)], hp = h(4) > .5 ? ['#6a6a7a', '#9a9aae'] : ['#8a6a2a', '#c8a050'], [cv, c] = mk(28, 38), cx = 14, by = 34, ty = by - bh;
         A(c, .35); R(c, cx - w0 - 3, by - 1, w0 * 2 + 6, 3, '#04061a'); A(c, 1);
@@ -1142,7 +1204,8 @@ NX.bioArt = (() => {
   }
   function sprite(th) {
     if (th.type === 'rock' || th.type === 'srock') { const key = 'stone:' + th.c + ':' + th.r; return cache[key] || (cache[key] = stone(th)); }
-    if (th.u) { const key = 'u:' + th.type + ':' + th.c + ':' + th.r; return cache[key] || (cache[key] = UNI[th.type] ? UNI[th.type](th) : DRAW[th.type](Object.assign({}, th, { v: (th.u * .618) % 1 }))); }   /* предмет зі своїм зерном — своя картинка (UNI) */
+    if (th.u) { const key = 'u:' + th.type + ':' + th.c + ':' + th.r; if (cache[key]) return cache[key]; let q = UNI[th.type] ? UNI[th.type](th) : DRAW[th.type](Object.assign({}, th, { v: (th.u * .618) % 1 }));   /* предмет зі своїм зерном — своя картинка (UNI) */
+      if (BIG[th.type] || BIG2[th.type]) { const [cv, c] = mk(q.cv.width * 2, q.cv.height * 2); c.drawImage(q.cv, 0, 0, cv.width, cv.height); q = { cv, ox: q.ox * 2, oy: q.oy * 2, sway: BIG[th.type] || 0 }; } return (cache[key] = q); }
     if (th.type === 'sign') return sign(th);
     if (th.type === 'door') return null;
     if (th.type === 'flora') return NX.bioFlora.sprite(th.id);

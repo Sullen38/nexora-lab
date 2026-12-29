@@ -195,7 +195,7 @@
     for (let r = B.ROCK_Y; r < B.RIM_Y; r++) for (let c = 0; c < CW; c++) {
       const v = hsh(c * 37.1 + r * 91.7), v2 = hsh(c * 11.3 + r * 5.9 + 3), k = B.at(c, r);
       /* дерева верхнього поверху нижче гаю — теж кожне своє ('utree', власник 29.12: «всі дерева у нас різні»); два дерева впритул не садимо, щоб крони не зливалися */
-      const utr = (kind, x, y, vv) => { if (B.things.some(q => q.type === 'utree' && Math.abs(q.c - x) < 2.7 && Math.abs(q.r - y) < 2.3)) return; const near2 = kind === 'sakura' ? B.things.filter(q => q.kind === 'sakura' && Math.abs(q.c - x) < 5 && Math.abs(q.r - y) < 5.5) : []; let pal; if (kind === 'sakura') { const p0 = Math.floor(vv * 4); for (let q = 0; q < 4; q++) { pal = (p0 + q) % 4; if (!near2.some(t => t.pal === pal)) break; } } B.thing('utree', x, y, { kind, pal, seed: 1 + hsh(x * 5.3 + y * 9.1) * 97, v: vv }); };
+      const utr = (kind, x, y, vv) => { if (B.things.some(q => q.type === 'utree' && Math.abs(q.c - x) < 2.7 && Math.abs(q.r - y) < 2.3)) return; const near2 = B.things.filter(q => q.kind === kind && Math.abs(q.c - x) < 5.2 && Math.abs(q.r - y) < 6), NP = kind === 'sakura' ? 4 : 5; let pal; { const p0 = Math.floor(vv * NP); for (let q = 0; q < NP; q++) { pal = (p0 + q) % NP; if (!near2.some(t => t.pal === pal)) break; } } B.thing('utree', x, y, { kind, pal, seed: 1 + hsh(x * 5.3 + y * 9.1) * 97, v: vv }); };
       if (k === K.WATER) { const calm = B.waters.some(w => w.type === 'pond' && w.id !== 'pond' /* у морській лагуні латаття не росте */ && w.inside(c + .5, r + .5)), open = !near(c, r, 1, (a, b) => B.at(a, b) !== K.WATER);
         if (open && calm && v < .1) B.thing('lotus', c + .2 + v2 * .6, r + .4 + v2 * .4, { v: v2 }); continue; }
       if (k !== K.GROUND || occ.has(c + ',' + r)) continue;   /* де посаджено куртину — дрібниць не розсипаємо */
@@ -237,6 +237,7 @@
         if (near(cc, rr, 2, (a, b) => B.at(a, b) === K.WATER || B.at(a, b) === K.FALL) || near(cc, rr, 1, (a, b) => B.walkable(a, b))) return false;
         if (built.some(q => Math.abs(q.c - c) < 2.5 && q.r > r - 5 && q.r < r + 1.2)) return false;                                           /* не затуляти двері, вулик, перголу, техніку */
         if (tall.some(q => { const dr = Math.abs(q.r - r); return Math.abs(q.c - c) < (dr < .95 ? gapSame : dr < 2.4 ? gapAny : .7); })) return false;   /* через ряд дерево вже далеко позаду — там досить не стояти точно одне за одним */                                   /* в одному ряду крони не торкаються; у різних — дерева не стоять одне перед одним */
+        if (o.pal == null) { const nb = tall.filter(q => q.kind === kind && Math.abs(q.c - c) < 5.2 && Math.abs(q.r - r) < 6), p0 = Math.floor(hsh(c * 6.1 + r * 2.9) * 5); for (let q = 0; q < 5; q++) { o.pal = (p0 + q) % 5; if (!nb.some(t => t.pal === o.pal)) break; } }   /* сусідні дерева одного роду — різних відтінків, щоб крони не зливалися в одну пляму (власник 29.12) */
         const th = B.thing(kind === 'bamboo' ? 'bamboo' : 'utree', c, r, Object.assign({ kind, seed: 1 + hsh(c * 5.3 + r * 9.1) * 97, v: hsh(c * 2.1 + r) }, o)); tall.push(th); return true; };
       for (let n = B.things.length - 1; n >= N0; n--) { const th = B.things[n]; if (th.r < GROVE + .9 && (th.type === 'tree' || th.type === 'pine' || th.type === 'sakura-s' || th.type === 'bamboo')) B.things.splice(n, 1); }   /* старі дерева смуги — геть */
       const left = B.zoneAt(4, RY + 3) === 1 ? 1 : 0;   /* з якого боку ліс (гриби) */
@@ -263,10 +264,22 @@
     { const WIDE = { tree: 1, utree: 1, pine: 1, 'sakura-s': 1, palm: 1, log: 1, bamboo: 1, treefern: 1, haystack: 1, hedge: 1, pampas: 1, bigfern: 1 };
       for (let n = B.things.length - 1; n >= N0; n--) { const th = B.things[n]; if (th.type === 'hoop') continue; const m = WIDE[th.type] ? 2.4 : 1.9;   /* гребінь скелі вищий (29.12) — смуга ширша */
         if (B.edges.some(e => { const ey = Math.min(e.f(th.c - .8), e.f(th.c), e.f(th.c + .8)); return th.r > ey - m && th.r < Math.max(e.f(th.c - .8), e.f(th.c), e.f(th.c + .8)) + .4; })) B.things.splice(n, 1); } }
+    /* НІЩО НІ З ЧИМ НЕ ЗЛИВАЄТЬСЯ (власник 29.12): два предмети декору не стоять упритул і не затуляють один одного. Кожен має «слід» — пів ширини
+     * й висоту в клітинках (FP); якщо сліди двох предметів перекриваються, менш важливий прибирається (дерева й споруди лишаються, дрібниці
+     * поступаються). Дерево з деревом — окрема мірка: крони не торкаються (3,1 клітинки вбік, 4,4 у глибину). Смужка трави під скелею — виняток. */
+    { const FP = { log: [1, .8], stump: [.55, .9], bush: [.75, .9], bigfern: [.85, .9], fern: [.5, .6], flowers: [.5, .5], glowshroom: [.45, .5], basket: [.5, .6], barrel: [.45, .9], rosebush: [.9, 1.3], currant: [.85, 1.3], foxglove: [.6, 2], mossmound: [.85, .8], chamomile: [.8, .7], marigold: [.8, .7], reed: [.5, 1.2], lotus: [.35, .3], rock: [.8, .9], srock: [.6, .6],
+        rhubarb: [1, 1.2], rosemary: [.6, 1.5], topiary: [.7, 2.2], wheelbarrow: [.7, .8], crate: [.5, .7], pot: [.4, .8], hedge: [.65, .6], haystack: [1, 1.2], sheaf: [.5, 1], pampas: [1, 2], compost: [.8, .8] }, TREE = { utree: 1, tree: 1, pine: 1, 'sakura-s': 1, palm: 1, leanpalm: 1, bamboo: 1, treefern: 1, citrus: 1 };
+      const fp = th => TREE[th.type] ? [.5, 1.4] : FP[th.type] || [.6, .9], rank = th => TREE[th.type] ? 3 : th.u == null && !FP[th.type] ? 2 : (fp(th)[0] > .7 ? 1 : 0);
+      const hit = (a, b) => { if (a.type === 'tgrass' || b.type === 'tgrass' || a.type === 'hoop' || b.type === 'hoop') return false; if (TREE[a.type] && TREE[b.type]) return a.type !== 'bamboo' && b.type !== 'bamboo' && !(a.kind && b.kind && a.r < GROVE && b.r < GROVE) && Math.abs(a.c - b.c) < 3.1 && Math.abs(a.r - b.r) < 4.4;
+        if ((a.type === 'lotus') !== (b.type === 'lotus')) return false; const fa = fp(a), fb = fp(b), front = a.r >= b.r ? a : b, ff = a.r >= b.r ? fa : fb; return Math.abs(a.c - b.c) < (fa[0] + fb[0]) * .92 && Math.abs(a.r - b.r) < Math.max(.55, ff[1] * .8); };
+      const keep = B.things.slice(0, N0).filter(q => q.type !== 'flora' && q.type !== 'sign'), dec = B.things.slice(N0).map((th, n) => [th, n]).sort((x, y) => rank(y[0]) - rank(x[0]) || (x[0].r < GROVE && x[0].kind ? -1 : 0) - (y[0].r < GROVE && y[0].kind ? -1 : 0) || x[1] - y[1]), drop = new Set();
+      for (const [th] of dec) if (!TREE[th.type] && !FP[th.type]) keep.push(th);   /* споруди й техніка (вулик, стелаж, пергола, лампи…) стоять завжди — поступаються лише рослини й дрібниці */
+      for (const [th] of dec) { if (!TREE[th.type] && !FP[th.type]) continue; if (keep.some(q => hit(th, q))) drop.add(th); else keep.push(th); }
+      for (let n = B.things.length - 1; n >= N0; n--) if (drop.has(B.things[n])) B.things.splice(n, 1); }
     /* ЖОДНОГО ОДНАКОВОГО ПРЕДМЕТА (власник 29.12: «дрова, які лежать, кущики — нічого не має повторюватись, кожен елемент має бути унікальним…
-     * почнемо з верхнього поверху, а потім далі»): кожна дрібниця верхнього поверху (гриби й сад) дістає власне зерно `u` — за ним bio_art.js
-     * складає їй свою картинку (колода, пеньок, кущ, папороть, квіти, гриби-світлячки, кошик, діжка, трава). Нижчі поверхи — наступними кроками. */
-    { const UT = { log: 1, stump: 1, bush: 1, bigfern: 1, fern: 1, flowers: 1, glowshroom: 1, basket: 1, barrel: 1, tgrass: 1, foxglove: 1, mossmound: 1, rosebush: 1, chamomile: 1, currant: 1, reed: 1, lotus: 1 };
-      for (let n = N0; n < B.things.length; n++) { const th = B.things[n], zn = B.zoneAt(Math.floor(th.c), Math.floor(th.r)); if (UT[th.type] && (zn === 1 || zn === 6 || th.type === 'tgrass')) th.u = 1 + hsh(th.c * 13.7 + th.r * 29.3 + n * .01) * 97; } }
+     * почнемо з верхнього поверху, а потім далі»): кожна дрібниця дістає власне зерно `u` — за ним bio_art.js (UNI) складає їй свою картинку.
+     * Зроблено: поверх 4 (гриби й сад) і поверх 3 (коренеплоди й зелень). Нижчі поверхи — наступними кроками (додати зону в UZ і генератори в UNI). */
+    { const UT = { log: 1, stump: 1, bush: 1, bigfern: 1, fern: 1, flowers: 1, glowshroom: 1, basket: 1, barrel: 1, tgrass: 1, foxglove: 1, mossmound: 1, rosebush: 1, chamomile: 1, currant: 1, reed: 1, lotus: 1, rhubarb: 1, marigold: 1, rosemary: 1, topiary: 1, wheelbarrow: 1, crate: 1, pot: 1, hedge: 1 }, UZ = { 1: 1, 6: 1, 2: 1, 4: 1 };
+      for (let n = N0; n < B.things.length; n++) { const th = B.things[n], zn = B.zoneAt(Math.floor(th.c), Math.floor(th.r)); if (UT[th.type] && (UZ[zn] || th.type === 'tgrass')) th.u = 1 + hsh(th.c * 13.7 + th.r * 29.3 + n * .01) * 97; } }
   } });
 })();
