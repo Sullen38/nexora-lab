@@ -27,7 +27,7 @@
  * Світ збирає garden/bio_layout.js; новий модуль = NX.bio.addModule({ id, build(B) }) + raster().
  * ========================================================================== */
 NX.bio = (() => {
-  const T = 16, COLS = 84, ROWS = 119, WALL = 3;   /* «великий сад» (власник 28.12): ділянка 84×119 замість 60×86 — у 1,4 раза ширша й довша */
+  const T = 16, COLS = 84, ROWS = 119, WALL = 5 /* скелі між терасами вищі (власник 29.12; було 3) */;   /* «великий сад» (власник 28.12): ділянка 84×119 замість 60×86 — у 1,4 раза ширша й довша */
   const K = { VOID: 0, GROUND: 1, PATH: 2, PLAZA: 3, STAIRS: 4, BRIDGE: 5, WATER: 6, FALL: 7, CLIFF: 8, ROCK: 9, BED: 10, PAD: 11, RIM: 12 };
   const WALK = new Set([K.PATH, K.PLAZA, K.STAIRS, K.BRIDGE]);
   const N = COLS * ROWS, kind = new Uint8Array(N), lvl = new Int8Array(N), sec = new Uint8Array(N), tag = new Uint8Array(N), zone = new Uint8Array(N);
