@@ -155,8 +155,8 @@ NX.bioArt = (() => {
     return (_crag[n] = { list, idx });
   }
   /** Намалювати смугу скелі X0…X1: ytop(x) — лінія краю (верх лицьової грані), H — висота грані, crest(x) — чи можна тут здіймати уламок над краєм. */
-  function crag(c, n, X0, X1, Y0, Y1, ytop, H, pal, crest, dark) {
-    const CR = 58, pl = cragPillars(n, pal, ytop); let ya = 1e9, yb = -1e9; for (let x = X0; x <= X1; x += 16) { const y = ytop(x); ya = Math.min(ya, y); yb = Math.max(yb, y); }
+  function crag(c, n, X0, X1, Y0, Y1, ytop, H, pal, crest, dark, rise) {   /* rise — на скільки пікселів порода здіймається НАД лінією краю суцільною стіною (гора за садом) */
+    const CR = rise || 58, pl = cragPillars(n, pal, ytop); let ya = 1e9, yb = -1e9; for (let x = X0; x <= X1; x += 16) { const y = ytop(x); ya = Math.min(ya, y); yb = Math.max(yb, y); }
     ya = Math.max(Y0, Math.floor((ya - CR - 4) / 2) * 2); yb = Math.min(Y1, Math.ceil((yb + H + 4) / 2) * 2); const w = (X1 - X0) >> 1, h = (yb - ya) >> 1; if (w <= 0 || h <= 0) return;
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), im = g.createImageData(w, h), D = im.data;
     for (let px = 0; px < w; px++) { const x = X0 + px * 2, yt = Math.round(ytop(x + 1) / 2) * 2, P = pal(x), cols = P[1], st = P[8] === 's', bh = P[5], okc = crest && crest(x);
@@ -164,7 +164,7 @@ NX.bioArt = (() => {
       for (let py = 0; py < h; py++) { const y = ya + py * 2, v = y - yt; if (v >= H || v < -CR) continue;
         const xs = x + Math.round(5 * tri(y / 92 + x / 310 + n * .37) + 2 * tri(y / 41 - x / 170)), p = pl.list[pl.idx[Math.max(0, Math.min(pl.idx.length - 1, (xs + 60) >> 1))]], pw = p.xb - p.xa, lx = xs - p.xa, du = Math.min(lx, p.xb - xs);
         let top = 0; if (okc) { top = p.hgt + p.slope * (lx - pw / 2); if (p.chip > .55 && lx < 8) top -= 8; else if (p.chip < .3 && p.xb - xs < 8) top -= 6; top = Math.max(2, Math.round(top / 2) * 2); }
-        if (v < -top) continue;
+        if (!rise && v < -top) continue;
         const d = v + top; let col, f = 1 + p.shade;
         const vy = y - Math.round(p.yref / 2) * 2 + p.off + 400;
         if (okc && d < p.tf && v < 0) { col = cT; f = d < 2 ? 1.1 : 1; if (cM && hh(xs >> 2, p.xa) > .6) { col = cM; f = d < 2 ? 1.05 : .85; } }                 /* верхня площина уламка: світла, подекуди мох */
@@ -184,7 +184,7 @@ NX.bioArt = (() => {
           if (cM && dt < 4 && hh(xs >> 2, j0 + p.xa) > .8) col = cM; else if (cM && dt < 12 && hh(xs >> 1, j0 * 3 + p.xa) > .955) col = cM;                   /* мох на полицях і патьоки */
         }
         if (du >= 2 && du < 5) f *= .93; const tx = hh(x >> 1, y >> 1); if (tx > .985) f *= 1.1; else if (tx < .05) f *= .92;
-        if (v > H - 44) f *= 1 - .4 * (v - (H - 44)) / 44; if (v >= 0 && v < 6 && !okc) f *= .85; if (dark && y < dark) f *= .62 + .38 * y / dark;
+        if (v > H - 44) f *= 1 - .4 * (v - (H - 44)) / 44; if (v >= 0 && v < 6 && !okc && !rise && n !== 7) f *= .85; if (rise) { const big = tri((y + 3000) / 330 + p.xa / 1700); if (big > .55) f *= .84; else if (big < -.7) f *= 1.07; } if (dark && y < dark) f *= .62 + .38 * y / dark;
         const q = (py * w + px) * 4; D[q] = Math.min(255, col[0] * f); D[q + 1] = Math.min(255, col[1] * f); D[q + 2] = Math.min(255, col[2] * f); D[q + 3] = 255; } }
     g.putImageData(im, 0, 0); const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(cv, X0, ya, w * 2, h * 2); c.imageSmoothingEnabled = sm;
   }
@@ -297,7 +297,7 @@ NX.bioArt = (() => {
   function fallsAll(c) {
     const WH = B.WALL * TP;
     B.edges.forEach(e => { for (const [xa, xb] of fallSpans(e)) for (let x = xa; x < xb; x += 2) { const yt = Math.round(e.f((x + 1) / TP) * TP); fallCol(c, x, yt, yt + WH + 6, x < xa + 4 || x >= xb - 4); } });
-    if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 2 * TP, B.topFall.w * TP, 4 * TP + 6);
+    if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 0, B.topFall.w * TP, 6 * TP + 6);
   }
   // ---------- стежки, сходи, майданчики, мости ----------
   /** БРУКІВКА БЕЗ ОБВІДКИ (власник 27.12: «контур — сама плиточка»). Стежку складено з окремих каменів: спершу малюємо
@@ -615,10 +615,10 @@ NX.bioArt = (() => {
     walls(c, X0, Y0, X1, Y1);
     fallsAll(c);
     /* задня скеля — та сама розколота порода, що й стіни терас (crag), угорі темніша */
-    if (r0 < B.ROCK_Y) crag(c, 7, Math.max(0, Math.floor(X0 / 2) * 2), Math.min(B.W * S, X1), Math.max(0, Y0), Math.min(B.ROCK_Y * TP, Y1), () => 0, B.ROCK_Y * TP, x => WALLP[zpos(x < B.W * S / 2 ? 1 : 2)], null, 70);
+    if (r0 < B.ROCK_Y) crag(c, 7, Math.max(0, Math.floor(X0 / 2) * 2), Math.min(B.W * S, X1), Math.max(0, Y0), Math.min(B.ROCK_Y * TP, Y1), () => 0, B.ROCK_Y * TP, x => WALLP[zpos(x < B.W * S / 2 ? 1 : 2)], null, 0);
     for (let r = Math.max(r0, B.RIM_Y); r <= r1; r++) for (let col = c0; col <= c1; col++) rim(c, col, r, col * TP, r * TP);
-    if (r0 <= 0) for (let col = c0; col <= c1; col++) for (let n = 0; n < 2; n++) { const cut = 6 + Math.floor(hh(col * 2 + n, 99) * 34) + (col > 26 && col < 33 ? 30 : 0); c.clearRect(col * TP + n * 16, 0, 16, cut); R(c, col * TP + n * 16, cut, 16, 2, '#5a5596'); }   // зубчастий гребінь скелі — крізь нього видно космос
-    if (r0 <= B.ROCK_Y) { A(c, .55); R(c, X0, B.ROCK_Y * TP - 14, X1 - X0, 14, '#06081c'); A(c, 1); if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 2 * TP, B.topFall.w * TP, 4 * TP + 8); A(c, .35); R(c, X0, B.ROCK_Y * TP, X1 - X0, 8, '#04061a'); A(c, 1); }
+    /* зубчастого гребеня вгорі більше немає: скеля йде вгору, у гору за садом (mountain) */
+    if (r0 <= B.ROCK_Y) { A(c, .55); R(c, X0, B.ROCK_Y * TP - 14, X1 - X0, 14, '#06081c'); A(c, 1); if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 0, B.topFall.w * TP, 6 * TP + 8); A(c, .35); R(c, X0, B.ROCK_Y * TP, X1 - X0, 8, '#04061a'); A(c, 1); }
     for (const s of B.solids) { const q = pathOf(s); c.fillStyle = '#17142e'; c.fill(q); c.save(); c.clip(q); rock(c, (s.cx - s.rx - 1) * TP, (s.cy - s.ry - 1) * TP, (s.rx * 2 + 2) * TP, (s.ry * 2 + 2) * TP, true); c.restore(); }
     for (const d of B.domes) domeBase(c, d);
     pipesAll(c);
@@ -892,6 +892,54 @@ NX.bioArt = (() => {
       roof(c, cx, yc - Hd - 22, 54, 16, '#4a2468', '#6a3690'); R(c, cx - 6, yc - Hd - 6, 12, 8, '#2a2748'); }
     return front ? { cv, ox: cx, oy: yc + ry + 6, glow: [col, 0, -Hd * .5 - ry, rx * 1.1, .16] } : { cv, ox: cx, oy: yc - ry };
   }
+  /* ============ ДЕРЕВА ГАЮ ПІД ЗАДНЬОЮ СКЕЛЕЮ — КОЖНЕ ЄДИНЕ (власник 29.12: «щоб дерева не повторювалися, щоб кожне дерево було унікальне») ============
+   * Тип 'utree': дерево складається зі свого зерна (th.seed) — висота, нахил, крона, порода кольору в кожного свої. th.kind:
+   * 'fir' ялина · 'leaf' листяне (зрідка береза) · 'sakura' вишня · 'maple' червоний клен · 'cpine' сосна «хмарами» (китайський сад праворуч).
+   * Садить garden/bio_layout.js (decor, «гай під задньою скелею»); спрайт запам'ятовується за місцем дерева, тож двох однакових немає. */
+  const eblob = (c, cx, cy, rx, ry, col) => { cx = Math.round(cx); cy = Math.round(cy / 2) * 2; ry = Math.max(2, Math.round(ry / 2) * 2); for (let j = -ry; j <= ry; j += 2) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - j * j / (ry * ry))) / 2) * 2; if (hw > 0) R(c, cx - hw, cy + j, hw * 2, 2, col); } };
+  const FIRP = [['#0a2a2e', '#124048', '#1c5a5e', '#2f8a80'], ['#0c2438', '#143a52', '#1f566e', '#3a8aa0'], ['#0a2a1c', '#12442a', '#1c6038', '#34904c'], ['#16301c', '#22482a', '#346238', '#5a9050'], ['#0e2c30', '#184a44', '#267058', '#48a078']],
+    LEAFP = [['#0c3a2e', '#145a44', '#1f7a58', '#3aa878'], ['#0e3340', '#16505a', '#1f7078', '#3a9aa0'], ['#143a1c', '#1f5a28', '#2f7a36', '#58a84e'], ['#28401a', '#3c5e22', '#56802e', '#86b04a'], ['#0e3a34', '#186050', '#26866a', '#4cb890']],
+    MAPLEP = [['#5a1420', '#96242a', '#c8402e', '#f07a3a'], ['#5e2a12', '#a04a18', '#d07420', '#f0a83a'], ['#4a1030', '#801a44', '#b02c50', '#e05a6a']],
+    SAKP = [['#8a2f6a', '#e86ab0', '#ffa6d6', '#ffd0ea', '#c44a96'], ['#a85a8a', '#f4a8cc', '#ffd2e6', '#fff0f6', '#d880b0'], ['#6a1f58', '#d04a9a', '#f07ac0', '#ffb0dc', '#a03880'], ['#b088a8', '#f2d0e2', '#fff0f8', '#ffffff', '#dca0c4']];
+  function utree(th) {
+    const sd = th.seed, h1 = n => hh(sd * 7.13 + n, sd * 1.7 + n * 3.7), [cv, c] = mk(150, 196), bx = 74, by = 190, F = Math.floor, RD = Math.round;
+    const shadow = w => { A(c, .4); R(c, bx - w, by - 2, w * 2, 4, '#04061a'); R(c, bx - w + 4, by - 4, w * 2 - 8, 8, '#04061a'); A(c, 1); };
+    const crown = (bl, g) => { bl.sort((a, b) => a[1] - b[1]); for (const b of bl) eblob(c, b[0] + 3, b[1] + 4, b[2], b[3] || b[2], g[0]); for (const b of bl) eblob(c, b[0], b[1], b[2], b[3] || b[2], g[1]); for (const b of bl) eblob(c, b[0] - b[2] * .25, b[1] - (b[3] || b[2]) * .3, b[2] * .6, (b[3] || b[2]) * .6, g[2]); };
+    if (th.kind === 'fir') { const g = FIRP[F(h1(1) * FIRP.length)], H = 112 + RD(h1(2) * 60), n = 5 + F(h1(3) * 4), bw = 22 + h1(4) * 15, tr = 8 + RD(h1(5) * 24), lean = (h1(6) - .5) * 12, top = by - H, step = (H - tr - 10) / n, tH = step + 10;
+      shadow(14); R(c, bx - 4, by - tr - 10, 8, tr + 10, '#3a2a26'); R(c, bx - 4, by - tr - 10, 2, tr + 10, '#5a4034');
+      for (let t = 0; t < n; t++) { const y0 = top + t * step, hw0 = bw * (t + 1.3) / (n + .3), al = .78 + h1(20 + t) * .44, ar = .78 + h1(40 + t) * .44;
+        for (let j = 0; j < tH; j += 2) { const yy = RD((y0 + j) / 2) * 2, cx = bx + RD(lean * (1 - (yy - top) / H)), k = j / tH, hl = Math.max(1, RD(hw0 * k * al + 2 + (hh(sd + t, j) - .5) * 4)), hr = Math.max(1, RD(hw0 * k * ar + 2 + (hh(sd + t + 9, j) - .5) * 4));
+          R(c, cx - hl, yy, hl + hr, 2, k > .8 ? g[0] : g[1]); R(c, cx - hl, yy, RD(hl * .7), 2, k > .8 ? g[1] : g[2]); if (hh(sd * 3 + t, j) > .8) R(c, cx - RD(hl * .5), yy, 2, 2, g[3]); } }
+      R(c, bx + RD(lean) - 1, top - 6, 2, 8, g[1]);
+    } else if (th.kind === 'cpine') { const g = FIRP[F(h1(1) * 3) + 2], H = 96 + RD(h1(2) * 36), dir = h1(3) > .5 ? 1 : -1, ph = h1(4) * 1.5, xs = j => bx + RD(Math.sin(j / H * 3.3 + ph) * 13 * dir - Math.sin(ph) * 13 * dir);
+      shadow(13); for (let j = 0; j < H; j += 2) { const x = xs(j), w = j > H * .6 ? 6 : 8; R(c, x - 4, by - j - 2, w, 2, '#4a3028'); R(c, x - 4, by - j - 2, 2, 2, '#7a5440'); }
+      const n = 3 + F(h1(5) * 2), bl = []; for (let i = 0; i < n; i++) { const fr = .5 + .5 * (i + 1) / n, j = H * fr, sdx = i === n - 1 ? 0 : (i % 2 ? 1 : -1) * dir * (17 + h1(30 + i) * 9), x = xs(j) + sdx, y = by - j - 6; if (sdx) for (let q = 0; q < Math.abs(sdx); q += 2) R(c, xs(j) + Math.sign(sdx) * q, y + 8 - RD(q * .3), 4, 2, '#4a3028'); bl.push([x, y, 20 + h1(50 + i) * 10, 8 + RD(h1(60 + i) * 3)]); }
+      crown(bl, g); for (const b of bl) for (let q = 0; q < 8; q++) R(c, RD(b[0] + (hh(sd + q, b[1]) - .5) * b[2] * 1.5), RD(b[1] + (hh(sd + q + 5, b[1]) - .5) * 8), 2, 2, g[3]);
+    } else if (th.kind === 'sakura') { const g = SAKP[F(h1(1) * SAKP.length)], H = 64 + RD(h1(2) * 36), dir = h1(3) > .5 ? 1 : -1, bend = 6 + h1(4) * 15, xs = j => bx + RD(dir * bend * Math.sin(j / H * 1.6));
+      shadow(14); for (let j = 0; j < H; j += 2) { const w = j > H * .6 ? 6 : 8; R(c, xs(j) - 4, by - j - 2, w, 2, '#5a3426'); R(c, xs(j) - 4, by - j - 2, 2, 2, '#7a4a34'); }
+      for (const sg of [-1, 1]) { const j0 = H * (.55 + h1(10 + sg) * .2), L = 16 + h1(13 + sg) * 14; for (let q = 0; q < L; q += 2) R(c, xs(j0) + sg * q, by - j0 - RD(q * .7), 4, 2, '#5a3426'); }
+      const n = 4 + F(h1(5) * 4), cx0 = xs(H), cy0 = by - H - 12, bl = [[cx0, cy0, 17 + h1(6) * 6]]; for (let i = 0; i < n; i++) { const an = h1(50 + i) * 6.28, d = .5 + .5 * h1(70 + i); bl.push([cx0 + Math.cos(an) * 28 * d, cy0 + 6 + Math.sin(an) * 16 * d, 13 + h1(90 + i) * 9]); }
+      crown(bl, g); for (let q = 0; q < 46; q++) { const an = hh(q, sd) * 6.28, d = hh(q, sd + 1); R(c, RD(cx0 + Math.cos(an) * 38 * d), RD(cy0 + 4 + Math.sin(an) * 25 * d), 2, 2, q % 3 ? g[3] : g[4]); }
+    } else { const maple = th.kind === 'maple', P = maple ? MAPLEP : LEAFP, g = P[F(h1(1) * P.length)], birch = !maple && h1(2) > .8, tr = 46 + RD(h1(3) * 26), lean = RD((h1(4) - .5) * 18), shape = F(h1(5) * 3), rx = [27, 21, 34][shape] + h1(6) * 7, ry = [24, 33, 18][shape] + h1(7) * 6, cx0 = bx + lean, cy0 = by - tr - ry * .6;
+      shadow(15); for (let j = 0; j < tr + 8; j += 2) { const x = bx + RD(lean * j / (tr + 8)); R(c, x - 4, by - j - 2, 8, 2, birch ? '#c8c8c0' : maple ? '#4a2a26' : '#3a2a26'); R(c, x - 4, by - j - 2, 2, 2, birch ? '#f0f0e8' : '#5a4034'); if (birch && hh(sd, j) > .78) R(c, x - 1, by - j - 2, 4, 2, '#2a2a30'); }
+      const n = 6 + F(h1(8) * 4), bl = [[cx0, cy0, Math.min(rx, ry) * .8]]; for (let i = 0; i < n; i++) { const an = h1(50 + i) * 6.28, d = Math.sqrt(h1(70 + i)); bl.push([cx0 + Math.cos(an) * rx * d * .75, cy0 + Math.sin(an) * ry * d * .7, 12 + h1(90 + i) * 10]); }
+      crown(bl, g); for (let q = 0; q < 40; q++) { const an = hh(q, sd * 9) * 6.28, d = hh(q, sd * 7 + 1); R(c, RD(cx0 + Math.cos(an) * rx * d), RD(cy0 + Math.sin(an) * ry * d), 2, 2, q % 3 ? g[3] : g[0]); }
+    }
+    return { cv, ox: bx, oy: by - 2 };
+  }
+  /* ============ ГОРА ЗА САДОМ (власник 29.12: «щоб скали там йшли вже до самої гори і не було видно кінця скал») ============
+   * Задня скеля не закінчується зубчастим гребенем: над світом вона здіймається ще на 20 клітинок тією самою розколотою породою (crag, ті самі
+   * стовпи, що й унизу), що вище, то більше тоне в нічній імлі, а вершини розчиняються в небі — кінця не видно. Верхній водоспад спадає з гори.
+   * Одне полотно, малюється раз; кладе його garden/bio_scene.js перед растром світу (між планетою й садом). */
+  let _mt = null; const MTH = 640;
+  function mountain() { if (_mt) return _mt; const W = B.W * S, [cv, c] = mk(W, MTH);
+    c.translate(0, MTH); crag(c, 7, 0, W, -MTH, 0, () => 0, B.ROCK_Y * TP, x => WALLP[zpos(x < W / 2 ? 1 : 2)], null, 0, MTH);
+    if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, -MTH, B.topFall.w * TP, MTH); c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-atop'; for (let y = 0; y < MTH; y += 8) { const u = 1 - y / MTH; A(c, Math.min(.9, Math.pow(u, 1.15) * 1.1)); R(c, 0, y, W, 8, '#0e0c2c'); }   /* імла: що вище, то темніше й синіше */
+    c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
+    for (let x = 0; x < W; x += 4) { const i = Math.floor(x / 44), pk = 30 + 70 * (.5 + .5 * tri(x / 1900 + .2)) + 46 * (.5 + .5 * tri(x / 610 + .7)) + hh(i, 5) * 50 + (hh(i, 6) > .7 ? -26 : 0);
+      for (let y = 0; y < pk + 170; y += 4) { const a = y < pk ? 1 : 1 - Math.floor((y - pk) / 170 * 8) / 8; if (a <= 0) break; c.globalAlpha = a; c.fillRect(x, y, 4, 4); } }                      /* вершини тануть у небі */
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; return (_mt = cv); }
   const cache = {}, BIG = { palm: 2, leanpalm: 2, tree: 2, pine: 1.4, 'sakura-s': 2, bamboo: 2.4, treefern: 1.2, heliconia: 1, pampas: 1.6 }, BIG2 = { cactus: 1, citrus: 1, topiary: 1 };   /* BIG2 — теж удвічі більші, але не гойдаються */
   /** Вивіска сектора: номер і назва мовою сайту (тексти — js/i18n, garden.bio.sec.<id>); перемальовується при зміні мови. */
   function sign(th) {
@@ -960,6 +1008,7 @@ NX.bioArt = (() => {
     if (th.type === 'flora') return NX.bioFlora.sprite(th.id);
     if (th.type === 'islet') { const key = 'islet:' + th.kind + (th.big ? 'B' : '') + ':' + Math.floor(th.v * 12); if (cache[key]) return cache[key]; const q = DRAW.islet(th); if (!th.big) return (cache[key] = q);
       const [cv, c] = mk(q.cv.width * 2, q.cv.height * 2); c.drawImage(q.cv, 0, 0, cv.width, cv.height); return (cache[key] = Object.assign({}, q, { cv, ox: q.ox * 2, oy: q.oy * 2, glow: q.glow && [q.glow[0], 0, q.glow[2] * 2, q.glow[3] * 2, q.glow[4]] })); }   /* великі острівці — піксель як у Nexi; дрібні (каміння на річці) — як є */
+    if (th.type === 'utree') { const key = 'utree:' + th.c + ':' + th.r; if (cache[key]) return cache[key]; const q = utree(th), [cv, c] = mk(q.cv.width * 2, q.cv.height * 2); c.drawImage(q.cv, 0, 0, cv.width, cv.height); return (cache[key] = { cv, ox: q.ox * 2, oy: q.oy * 2, sway: th.kind === 'fir' ? 1.4 : 2 }); }   /* дерева гаю під задньою скелею — кожне своє */
     if (BIG[th.type] || BIG2[th.type]) { const key = th.type + ':' + Math.floor(th.v * 12); if (cache[key]) return cache[key]; const q = DRAW[th.type](th), [cv, c] = mk(q.cv.width * 2, q.cv.height * 2); c.drawImage(q.cv, 0, 0, cv.width, cv.height); return (cache[key] = { cv, ox: q.ox * 2, oy: q.oy * 2, sway: BIG[th.type] || 0 }); }   // дерева-фон — удвічі більші: вони мають бути вищі за Nexi
     const key = th.type + (th.warm ? 'w' : '') + (th.sec && th.type === 'growlamp' ? ':' + th.sec + (th.flip ? 'f' : '') : '') + (th.d ? ':' + th.d.sec : '') + (th.v != null ? ':' + Math.floor(th.v * 12) : ''); return cache[key] || (cache[key] = DRAW[th.type] ? DRAW[th.type](th) : null);
   }
@@ -989,5 +1038,5 @@ NX.bioArt = (() => {
     for (let n = 0; n < 220; n++) { const b = hh(n, 51); c.fillStyle = b > .9 ? '#ffffff' : b > .6 ? '#b8c8ff' : '#5a64a8'; c.fillRect(Math.floor(hh(n, 52) * W), Math.floor(hh(n, 53) * H), b > .93 ? px * 2 : px, b > .93 ? px * 2 : px); }
     return cv;
   }
-  return { DRIP, EMIT, S, TP, paint, sprite, glowSprite, planet, sky, rise, hh, stairBox, wetAt, fallSpans, moonBox };
+  return { DRIP, EMIT, S, TP, paint, sprite, glowSprite, planet, sky, mountain, rise, hh, stairBox, wetAt, fallSpans, moonBox };
 })();

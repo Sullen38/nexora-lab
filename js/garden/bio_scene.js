@@ -60,7 +60,7 @@ NX.bioScene = (() => {
     for (const sp of sprites) if (sp.th.type === 'rock' || sp.th.type === 'srock') { const im = AR.sprite(sp.th); if (im && im.wet) wetStones.push([sp.x + im.wet[0], sp.x + im.wet[1], sp.y, (sp.x * .37) % 1]); }
     /* водоспади — рівно там, де їх намальовано (bio_art.js: fallSpans): відрізки по ~1 клітинці — [x, верх, висота, номер] */
     B.edges.forEach((e, en) => { for (const [xa, xb] of AR.fallSpans(e)) { const n = Math.max(1, Math.round((xb - xa) / TP)), w = (xb - xa) / n; for (let k = 0; k < n; k++) { const x = Math.round(xa + k * w); falls.push([x, Math.round(e.f((x + w / 2) / TP) * TP), B.WALL * TP + 6, en * 20 + k]); } } });
-    if (B.topFall) { const xa = (B.topFall.x - B.topFall.w / 2) * TP, n = Math.round(B.topFall.w); for (let k = 0; k < n; k++) falls.push([Math.round(xa + k * B.topFall.w * TP / n), 2 * TP, 4 * TP + 6, 90 + k]); }
+    if (B.topFall) { const xa = (B.topFall.x - B.topFall.w / 2) * TP, n = Math.round(B.topFall.w); for (let k = 0; k < n; k++) falls.push([Math.round(xa + k * B.topFall.w * TP / n), 0, 6 * TP + 6, 90 + k]); }
     G.ready = true;
   }
   function ensure() { if (G.ready) return; warm = warm || buildG(); while (!warm.next().done); }
@@ -211,8 +211,9 @@ NX.bioScene = (() => {
     c.drawImage(AR.sky(W, H), 0, 0);
     for (let n = 0; n < 14; n++) { const a = .5 + .5 * Math.sin(t * (1 + hh(n, 61) * 2) + n); c.globalAlpha = a * .8; c.fillStyle = '#ffffff'; c.fillRect(Math.floor(hh(n, 62) * W), Math.floor(hh(n, 63) * H * .6), dpr * 2, dpr * 2); }
     c.globalAlpha = 1;
-    const pl = AR.planet(), ps = cm.k * dpr * 2.3, ppx = W / 2 + (690 - cm.x * .85 - 70) * cm.k * dpr - pl.width * ps / 2, ppy = H / 2 + (-95 - cm.y * .93) * cm.k * dpr - pl.height * ps / 2;
+    const pl = AR.planet(), ps = cm.k * dpr * 2.3, ppx = W / 2 + (690 - cm.x * .85 - 70) * cm.k * dpr - pl.width * ps / 2, ppy = H / 2 + (-300 - cm.y * .93) * cm.k * dpr - pl.height * ps / 2;   /* планета сходить із-за гори (гора за садом закрила її старе місце, 29.12) */
     c.drawImage(pl, Math.round(ppx), Math.round(ppy), Math.round(pl.width * ps), Math.round(pl.height * ps));   // планета за куполом — повільніший паралакс
+    { const mt = AR.mountain(), mx0 = Math.round(ox), mx1 = Math.round(mt.width * s + ox), my1 = Math.round(oy), my0 = Math.round(oy - mt.height * s); if (my1 > 0 && mx1 > 0 && mx0 < W) c.drawImage(mt, mx0, my0, mx1 - mx0, my1 - my0); }   // гора за садом: задня скеля йде вгору й тане в небі (власник 29.12)
     for (const ch of chunks) { if (ch.x > vx1 || ch.y > vy1 || ch.x + ch.cv.width < vx0 || ch.y + ch.cv.height < vy0) continue;
       const x0 = Math.round(ch.x * s + ox), y0 = Math.round(ch.y * s + oy), x1 = Math.round((ch.x + ch.cv.width) * s + ox), y1 = Math.round((ch.y + ch.cv.height) * s + oy); c.drawImage(ch.cv, x0, y0, x1 - x0, y1 - y0); }
     c.setTransform(s, 0, 0, s, ox, oy);
@@ -293,7 +294,7 @@ NX.bioScene = (() => {
     c.globalAlpha = 1;
   }
   /** Тіні на землі під усім, що стоїть: світло падає згори ліворуч, тож тінь лягає трохи праворуч — це дає світу об'єм. */
-  const SHW = { mast: .9,   sprinkler: .9, palm: .45,  flora: .62, tree: .5, pine: .5, bush: .75, 'sakura-s': .5, sakura: .5, bamboo: .5, lantern: 1.3, growlamp: .6, hive: .9, dronebase: .9, sign: .8, console: .9, filters: .9, geo: .9, tank: .8, gate: .7 };
+  const SHW = { mast: .9,   sprinkler: .9, palm: .45,  flora: .62, tree: .5, utree: .5, pine: .5, bush: .75, 'sakura-s': .5, sakura: .5, bamboo: .5, lantern: 1.3, growlamp: .6, hive: .9, dronebase: .9, sign: .8, console: .9, filters: .9, geo: .9, tank: .8, gate: .7 };
   let shCv = null;
   function shadows(c, vx0, vy0, vx1, vy1) {
     if (!shCv) { shCv = document.createElement('canvas'); shCv.width = 64; shCv.height = 24; const q = shCv.getContext('2d'); q.fillStyle = '#04061a'; for (let j = 0; j < 24; j++) { const hw = Math.round(32 * Math.sqrt(Math.max(0, 1 - Math.pow((j - 11.5) / 12, 2)))); q.fillRect(32 - hw, j, hw * 2, 1); } }
