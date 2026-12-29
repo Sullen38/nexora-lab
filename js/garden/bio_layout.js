@@ -9,8 +9,8 @@
  * кільця й довкола нього. СПЕРШУ СТЕЖКИ: модуль спершу кладе стежки, тоді ложа — до кожного є підхід.
  *
  *   x: 0–1 причали · 3–16 лівий сектор · ≈19–21 ліва алея · 25–35 вода · ≈39–41 права алея · 44–57 правий сектор
- *   y: 0–6 скеля з водоспадом (сховище насіння, лабораторія) · тераса 3 (гриби | коренеплоди) · стіна ≈23 ·
- *      тераса 2 (зернові | зелень; озеро з островом) · стіна ≈43 · тераса 1 (плодові овочі | сад; Місячний міст) ·
+ *   y: 0–6 скеля з водоспадом (сховище насіння, лабораторія) · тераса 3 (гриби | сад і ягідник) · стіна ≈23 ·
+ *      тераса 2 (коренеплоди | зелень; озеро з островом) · стіна ≈43 · тераса 1 (плодові овочі | зернові; Місячний міст) ·
  *      стіна ≈62 · тераса 0 — ОАЗИС (власник 29.12): суха зона | тропіки як одне ціле, морська лагуна з кораловим рифом · 82–86 край купола
  * Закритий клімат (гриби, суха зона, тропіки) — під скляними куполами: серцевину видно крізь скло, обходять кільцем.
  * Новий сектор згодом — addModule біля вільного причалу (B.docks) + raster(), без перебудови цих.
@@ -99,12 +99,14 @@
       B.thing('console', X(16.6), cy + 1.9, { sec: s.id }); B.node('climate', s.id, X(16.6), cy + 1.9, s.id); B.stop('work', s.id + '-node', X(17.4), cy + .2, s.id);
     } };
   }
+  /* ПЕРЕСТАНОВКА ЗОН (власник 29.12): угорі — гриби | сад і ягідник («по стилю підходять більше»), нижче — коренеплоди | зелень і трави,
+   * ще нижче — плодові овочі | зернові й насіння, унизу — оазис. Усередині зон усе як було; стежки, ескалатори, мости й вода — на своїх місцях. */
   B.addModule(sector(1, 3, false, [['champignon', 'i', 1.15, 'compost'], ['oyster', 'i', 1.15, 'straw'], ['shiitake', 'i', 1.15, 'logs']], '#b48cff'));
-  B.addModule(sector(2, 3, true, [['carrot', 'i', 1.05, 'earth'], ['beet', 'i', 1.05, 'earth'], ['radish', 'i', 1.05, 'earth'], ['onion', 'i', 1.05, 'earth'], ['potato', -55, 1.2, 'ridge'], ['garlic', -125, 1.05, 'earth']]));
-  B.addModule(sector(3, 2, false, [['wheat', 'i', 1.1, 'dry'], ['buckwheat', 'i', 1.1, 'dry'], ['barley', 'i', 1.1, 'dry'], ['maize', -125, 1.1, 'dry'], ['sunflower', -55, 1.15, 'dry'], ['pea', -90, 1.05, 'dry'], ['rice', 55, 1.35, 'paddy']]));
+  B.addModule(sector(2, 2, false, [['carrot', 'i', 1.05, 'earth'], ['beet', 'i', 1.05, 'earth'], ['radish', 'i', 1.05, 'earth'], ['onion', 'i', 1.05, 'earth'], ['potato', -55, 1.2, 'ridge'], ['garlic', -125, 1.05, 'earth']]));
+  B.addModule(sector(3, 1, true, [['wheat', 'i', 1.1, 'dry'], ['buckwheat', 'i', 1.1, 'dry'], ['barley', 'i', 1.1, 'dry'], ['maize', -125, 1.1, 'dry'], ['sunflower', -55, 1.15, 'dry'], ['pea', -90, 1.05, 'dry'], ['rice', 55, 1.35, 'paddy']]));
   B.addModule(sector(4, 2, true, [['lettuce', 'i', .9, 'lush'], ['spinach', 'i', .9, 'lush'], ['kale', 'i', .9, 'lush'], ['arugula', 'i', .9, 'lush'], ['parsley', 'i', .9, 'lush'], ['basil', 'i', .9, 'lush'], ['mint', -125, 1.05, 'lush'], ['dill', -55, 1.05, 'lush'], ['lavender', 55, 1.15, 'gravel']]));
   B.addModule(sector(5, 1, false, [['pepper', 'i', 1.1, 'coco'], ['eggplant', 'i', 1.1, 'coco'], ['chili', 'i', 1.1, 'coco'], ['tomato', -125, 1.05, 'coco'], ['cucumber', -55, 1.1, 'coco'], ['melon', 55, 1.35, 'warm']]));   // високі (томат на шнурі, огірок на сітці) — позаду кільця, кущі — в серцевині: ніхто нікого не затуляє
-  B.addModule(sector(6, 1, true, [['apple', 'i', 1.6, 'grass'], ['pear', 'i', 1.6, 'grass'], ['grape', -125, 1.1, 'grass'], ['strawberry', -55, 1.1, 'mulch'], ['blueberry', 55, 1.2, 'acid']]));
+  B.addModule(sector(6, 3, true, [['apple', 'i', 1.6, 'grass'], ['pear', 'i', 1.6, 'grass'], ['grape', -125, 1.1, 'grass'], ['strawberry', -55, 1.1, 'mulch'], ['blueberry', 55, 1.2, 'acid']]));
   B.addModule(sector(7, 0, false, [['fig', 'i', 1.3, 'sand'], ['date', 'i', 1.3, 'sand'], ['pomegranate', 'i', 1.3, 'sand']], '#ffc94d'));
   B.addModule(sector(8, 0, true, [['cacao', 'i', 1.3, 'humus'], ['banana', 'i', 1.3, 'humus'], ['coffee', 'i', 1.3, 'humus']], '#7aff9a'));
 
@@ -167,7 +169,7 @@
       for (const g of B.secGeo) for (const [ty, dx, dy] of ZS[g.sec] || []) { const q = spot(g.cx + dx * 7.8 * Z, g.cy + dy * 5.7 * Z); if (q) B.thing(ty, q[0], q[1], { sec: g.sec, v: (g.cx * 7 + dx * 3 + dy) % 1 }); } }
     for (const b of B.beds) if (b.sec === 'fruitveg') B.thing('hoop', b.x, b.y + b.ry * .12 - .12, { w: Math.round(b.rx * 64) + 12, h: 150 });
     for (const b of B.beds) if (b.sec === 'dry') B.thing('funnel', b.x - b.rx * .95, b.y + b.ry * .2, { sec: 'dry' });
-    const hv = spot(z(57), z(48.5)); if (hv) { B.thing('hive', hv[0], hv[1], {}); B.hive = hv; B.node('pollination', 'hive', hv[0], hv[1], 'orchard'); }
+    const og = B.secGeo.find(g => g.sec === 'orchard'), hv = spot(og.cx + (og.right ? 1 : -1) * z(6), og.cy - z(6));   /* вулик стоїть у саду, де б сад не був */ if (hv) { B.thing('hive', hv[0], hv[1], {}); B.hive = hv; B.node('pollination', 'hive', hv[0], hv[1], 'orchard'); }
     const db = spot(z(33.5), z(8.2)) || spot(z(34), z(12)); if (db) { B.thing('dronebase', db[0], db[1], {}); B.droneBase = db; B.node('care', 'drones', db[0], db[1]); }
     for (const d of B.docks) B.thing('dock', d.side === 'W' ? 1 : CW - 1, d.r - .9, { side: d.side, id: d.id });
     /* РОСЛИНИ НА ВІЛЬНІЙ ЗЕМЛІ (власник 28.12: «місце досаджувати ще рослини й дерева», «все має бути різне на кожній із зон»): куртинами по три —
@@ -220,7 +222,7 @@
     /* КРАЙ СКЕЛІ ВІЛЬНИЙ (власник 29.12: «не мають дерева чи щось знаходити на перила зі скали»): нічого з декору не стоїть у смузі поручня —
      * ближче ніж 1,2 клітинки над краєм тераси (і на самій скелі). Широкі предмети (дерева, колоди) — ще на пів клітинки далі. */
     { const WIDE = { tree: 1, pine: 1, 'sakura-s': 1, palm: 1, log: 1, bamboo: 1, treefern: 1, haystack: 1, hedge: 1, pampas: 1, bigfern: 1 };
-      for (let n = B.things.length - 1; n >= N0; n--) { const th = B.things[n]; if (th.type === 'hoop') continue; const m = WIDE[th.type] ? 1.7 : 1.2;
+      for (let n = B.things.length - 1; n >= N0; n--) { const th = B.things[n]; if (th.type === 'hoop') continue; const m = WIDE[th.type] ? 2.4 : 1.9;   /* гребінь скелі вищий (29.12) — смуга ширша */
         if (B.edges.some(e => { const ey = Math.min(e.f(th.c - .8), e.f(th.c), e.f(th.c + .8)); return th.r > ey - m && th.r < Math.max(e.f(th.c - .8), e.f(th.c), e.f(th.c + .8)) + .4; })) B.things.splice(n, 1); } }
   } });
 })();

@@ -75,7 +75,10 @@ NX.bio = (() => {
     secAt: (c, r) => (inb(c, r) ? sec[i(c, r)] : 0),
     /** Кліматична зона клітинки (1…8; 0 — скеля й край купола): тераса визначає пару секторів, берег — який із двох. */
     zoneAt: (c, r) => (inb(c, r) ? zone[i(c, r)] : 0),
-    zoneOf(x, y) { if (y < B.ROCK_Y || y >= B.RIM_Y) return 0; return (edges.length - B.relief(x, y).lvl) * 2 + (x < COLS / 2 ? 1 : 2); },
+    /* зона — це СЕКТОР, який стоїть на цій половині тераси (власник 29.12 переставив зони між поверхами): місце шукаємо за центром плями сектора */
+    zoneOf(x, y) { if (y < B.ROCK_Y || y >= B.RIM_Y) return 0; const pos = (px, py) => (edges.length - B.relief(px, py).lvl) * 2 + (px < COLS / 2 ? 1 : 2), p = pos(x, y);
+      if (!B.zmap || B.zmap.n !== secGeo.length) { B.zmap = { n: secGeo.length }; for (const g of secGeo) B.zmap[pos(g.cx, g.cy)] = B.sector(g.sec).n; }
+      return B.zmap[p] || p; },
     /** Чи схована труба в точці (клітинки). На стіні труб немає: магістраль (main) пірнає в землю трохи перед краєм
      *  тераси й виходить на нижній терасі трохи нижче стіни; відвід — лише якщо сам потрапив на стіну. */
     pipeHidden(x, y, main) { const m = main ? .75 : 0; for (const e of edges) { const ey = e.f(x); if (y > ey - m && y < ey + WALL + m) return true; } return false; },

@@ -137,10 +137,12 @@ NX.bioArt = (() => {
         A(c, .3); R(c, x, y, 4, 10, '#04061a'); A(c, .18); R(c, x, y + 10, 4, 12, '#04061a'); A(c, .08); R(c, x, y + 22, 4, 12, '#04061a'); A(c, 1); } }
   }
   /** Скелі між терасами: порода зони за хвилястим краєм, нерівний гребінь і осип замість поручня, виступи й западини, тінь унизу. */
+  /* порода стіни — за зоною, що стоїть на цьому місці (місце 1…8 → номер сектора; зони переставлено 29.12) */
+  const zpos = p => (B.zmap && B.zmap[p]) || p;
   function walls(c, X0, Y0, X1, Y1) {
     const WH = B.WALL * TP;
-    B.edges.forEach((e, n) => { const ym = e.f(B.COLS / 2) * TP; if (ym + WH + 80 < Y0 || ym - 80 > Y1) return; const fs = fallSpans(e);   /* над водоспадом поручня немає (власник 28.12) */
-      c.save(); c.clip(wallPath(e, 0, WH)); { const ry = Math.max(Y0, ym - 60), rh = Math.min(Y1, ym + WH + 60) - ry, mid = B.W * S / 2; if (X0 < mid) rock(c, X0, ry, Math.min(X1, mid) - X0, rh, false, WALLP[3 + n * 2]); if (X1 > mid) rock(c, Math.max(X0, mid), ry, X1 - Math.max(X0, mid), rh, false, WALLP[4 + n * 2]); }
+    B.edges.forEach((e, n) => { const ym = e.f(B.COLS / 2) * TP; if (ym + WH + 160 < Y0 || ym - 160 > Y1) return; const fs = fallSpans(e);   /* над водоспадом поручня немає (власник 28.12) */
+      c.save(); c.clip(wallPath(e, 0, WH)); { /* запас 140: край хвилястий і біля краю світу лежить на 2,6 клітинки вище, ніж посередині — із запасом 60 верх стіни лишався без породи (зелена смуга) */ const ry = Math.max(Y0, ym - 140), rh = Math.min(Y1, ym + WH + 140) - ry, mid = B.W * S / 2; if (X0 < mid) rock(c, X0, ry, Math.min(X1, mid) - X0, rh, false, WALLP[zpos(3 + n * 2)]); if (X1 > mid) rock(c, Math.max(X0, mid), ry, X1 - Math.max(X0, mid), rh, false, WALLP[zpos(4 + n * 2)]); }
       for (let x = Math.floor(X0 / 8) * 8; x < X1; x += 8) { const y = e.f((x + 4) / TP) * TP, bu = Math.sin(x * .013 + n * 3) + Math.sin(x * .041 + n) * .6 + (hh(Math.floor(x / 40), n + 51) - .5) * 1.4; if (bu > .25) { A(c, Math.min(.12, (bu - .25) * .12)); R(c, x, y, 8, WH, '#ffffff'); } else if (bu < -.25) { A(c, Math.min(.26, (-bu - .25) * .24)); R(c, x, y, 8, WH, '#06081c'); }   /* виступи світліші, западини темніші — стіна не рівна */
         A(c, .45); R(c, x, y + WH - 18, 8, 18, '#06081c'); A(c, .3); R(c, x, y + WH - 34, 8, 16, '#06081c'); A(c, .25); R(c, x, y + 8, 8, 6, '#06081c'); A(c, 1); }
       c.restore();
@@ -150,9 +152,10 @@ NX.bioArt = (() => {
         const k = B.at(col, Math.floor(y / TP)); if (k === K.STAIRS || k === K.FALL || k === K.PATH) continue; if (fs.some(([xa, xb]) => x >= xa - 8 && x < xb + 8)) continue;
         /* СКЕЛІ БЕЗ ПОРУЧНІВ (власник 29.12: «поручні забираємо, робимо скелястий вигляд, нерівна стіна»): над краєм — нерівний гребінь із брил,
          * біля підніжжя — осип; висота гребеня й осипу міняється від місця до місця */
-        const WP = WALLP[(x < B.W * S / 2 ? 3 : 4) + n * 2]; let cr = 2, ci = 0;
-        for (const [P, o] of [[30, 0], [46, 13], [20, 7]]) { const i = Math.floor((x + o) / P), u = ((x + 2 + o) / P - i) * 2 - 1, hv = hh(i, n * 7 + P); if (hv < .3) continue; const hgt = (6 + hv * 22) * Math.sqrt(Math.max(0, 1 - u * u * u * u)); if (hgt > cr) { cr = Math.round(hgt); ci = i + P; } }   /* гребінь — окремі брили різної ширини й висоти з округлими плечима */
-        R(c, x, y - cr, 4, cr + 2, WP[1][Math.floor(hh(ci, n + 33) * 4)]); R(c, x, y - cr, 4, 2, WP[2]); R(c, x, y - cr + Math.round(cr * .6), 4, 1, WP[3]); if (WP[4] && hh(ci, n + 39) > .6) R(c, x, y - cr, 4, 2, WP[4]);
+        const WP = WALLP[zpos((x < B.W * S / 2 ? 3 : 4) + n * 2)]; let cr = 2, ci = 0;
+        /* власник 29.12: «вищий гребінь» — брили ширші й удвічі вищі (до ≈52 пікселів) */
+        for (const [P, o] of [[44, 0], [66, 17], [30, 9]]) { const i = Math.floor((x + o) / P), u = ((x + 2 + o) / P - i) * 2 - 1, hv = hh(i, n * 7 + P); if (hv < .3) continue; const hgt = (12 + hv * 40) * Math.sqrt(Math.max(0, 1 - u * u * u * u)); if (hgt > cr) { cr = Math.round(hgt); ci = i + P; } }   /* гребінь — окремі брили різної ширини й висоти з округлими плечима */
+        R(c, x, y - cr, 4, cr + 2, WP[1][Math.floor(hh(ci, n + 33) * 4)]); R(c, x, y - cr, 4, 2, WP[2]); R(c, x, y - cr + Math.round(cr * .6), 4, 1, WP[3]); if (cr > 26) R(c, x, y - cr + Math.round(cr * .3), 4, 1, WP[3]); if (WP[4] && hh(ci, n + 39) > .6) R(c, x, y - cr, 4, 2, WP[4]);
         const ft = Math.round(hh(Math.floor(x / 16), n + 41) * 13 * (hh(Math.floor(x / 48), n + 43) > .35 ? 1 : 0) + hh(Math.floor(x / 4), n + 45) * 2); if (ft > 2) { R(c, x, y + WH - 2, 4, ft, WP[1][Math.floor(hh(Math.floor(x / 16), n + 47) * 4)]); R(c, x, y + WH - 2, 4, 1, WP[2]); R(c, x, y + WH - 3 + ft, 4, 1, WP[3]); } }
     });
   }
@@ -543,8 +546,8 @@ NX.bioArt = (() => {
       c.save(); c.beginPath(); c.rect(0, B.ROCK_Y * TP, B.W * S, (B.RIM_Y - B.ROCK_Y) * TP); c.clip();
       // КЛІМАТИЧНІ ЗОНИ (власник 27.12): уся половина тераси від краю світу до води — земля свого сектора, без спільної трави
       const half = (side, col, q) => { c.save(); c.beginPath(); c.rect(side ? B.W * S / 2 : 0, B.ROCK_Y * TP, B.W * S / 2, (B.RIM_Y - B.ROCK_Y) * TP); c.clip(); c.fillStyle = col; if (q) c.fill(q); else c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); c.restore(); };
-      half(0, GR[1][0]); half(1, GR[2][0]);
-      B.edges.forEach((e, n) => { const q = new Path2D(); for (let x = -8; x <= B.W * S + 8; x += 8) q[x < 0 ? 'moveTo' : 'lineTo'](x, e.f(x / TP) * TP); q.lineTo(B.W * S + 8, B.RIM_Y * TP); q.lineTo(-8, B.RIM_Y * TP); q.closePath(); half(0, GR[3 + n * 2][0], q); half(1, GR[4 + n * 2][0], q); });
+      half(0, GR[zpos(1)][0]); half(1, GR[zpos(2)][0]);
+      B.edges.forEach((e, n) => { const q = new Path2D(); for (let x = -8; x <= B.W * S + 8; x += 8) q[x < 0 ? 'moveTo' : 'lineTo'](x, e.f(x / TP) * TP); q.lineTo(B.W * S + 8, B.RIM_Y * TP); q.lineTo(-8, B.RIM_Y * TP); q.closePath(); half(0, GR[zpos(3 + n * 2)][0], q); half(1, GR[zpos(4 + n * 2)][0], q); });
       for (let n = 0; n < 260; n++) { const x = hh(n, 201) * B.W * S, y = hh(n, 202) * B.H * S; if (x < X0 - 120 || x > X1 + 120 || y < Y0 - 80 || y > Y1 + 80) continue; c.fillStyle = n % 2 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.09)'; c.beginPath(); c.ellipse(x, y, 50 + hh(n, 203) * 70, 26 + hh(n, 204) * 40, 0, 0, 6.3); c.fill(); }   // великі світліші й темніші плями — земля не однотонна (без кольору: лягають на будь-яку зону)
       c.restore();
       /* КРАЙ СКЕЛІ (власник 29.12: «зверху скали чомусь ґрунт нижньої зони… край — тільки цільна скала, а зверху вже інша зона»): клітинка, крізь яку
@@ -556,7 +559,7 @@ NX.bioArt = (() => {
     waterAll(c, X0, Y0, X1, Y1); reef(c, X0, Y0, X1, Y1);
     walls(c, X0, Y0, X1, Y1);
     fallsAll(c);
-    for (let r = r0; r <= r1; r++) for (let col = c0; col <= c1; col++) { const k = B.at(col, r); if (r < B.ROCK_Y && k === K.ROCK) rock(c, col * TP, r * TP, TP, TP, r < 2, WALLP[col < B.COLS / 2 ? 1 : 2]); else if (r >= B.RIM_Y) rim(c, col, r, col * TP, r * TP); }
+    for (let r = r0; r <= r1; r++) for (let col = c0; col <= c1; col++) { const k = B.at(col, r); if (r < B.ROCK_Y && k === K.ROCK) rock(c, col * TP, r * TP, TP, TP, r < 2, WALLP[zpos(col < B.COLS / 2 ? 1 : 2)]); else if (r >= B.RIM_Y) rim(c, col, r, col * TP, r * TP); }
     if (r0 <= 0) for (let col = c0; col <= c1; col++) for (let n = 0; n < 2; n++) { const cut = 6 + Math.floor(hh(col * 2 + n, 99) * 34) + (col > 26 && col < 33 ? 30 : 0); c.clearRect(col * TP + n * 16, 0, 16, cut); R(c, col * TP + n * 16, cut, 16, 2, '#5a5596'); }   // зубчастий гребінь скелі — крізь нього видно космос
     if (r0 <= B.ROCK_Y) { A(c, .55); R(c, X0, B.ROCK_Y * TP - 14, X1 - X0, 14, '#06081c'); A(c, 1); if (B.topFall) fallRect(c, (B.topFall.x - B.topFall.w / 2) * TP, 2 * TP, B.topFall.w * TP, 4 * TP + 8); A(c, .35); R(c, X0, B.ROCK_Y * TP, X1 - X0, 8, '#04061a'); A(c, 1); }
     for (const s of B.solids) { const q = pathOf(s); c.fillStyle = '#17142e'; c.fill(q); c.save(); c.clip(q); rock(c, (s.cx - s.rx - 1) * TP, (s.cy - s.ry - 1) * TP, (s.rx * 2 + 2) * TP, (s.ry * 2 + 2) * TP, true); c.restore(); }
