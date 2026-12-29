@@ -117,56 +117,95 @@ NX.bioFlora = (() => {
   // ---------- помічники для коренеплодів і зелені ----------
   /** Пір'ястий лист (морква, кріп): тонка вісь із дрібними бічними часточками; a — кут, bend — вигин до кінця. */
   function frond(c, x, y, a, len, p, bend = 0, den = 2) { for (let i = 0; i < len; i++) { const t = i / len, an = a + bend * t; x += Math.cos(an); y += Math.sin(an); R(c, x, y, 1, 1, p[1]); if (i % den || i < 3) continue; const sl = (1 - t) * 5 + 1.5; for (const d of [1.15, -1.15]) for (let j = 1; j <= sl; j++) R(c, x + Math.cos(an + d) * j, y + Math.sin(an + d) * j, 1, 1, j > sl * .55 ? p[2] : p[1]); } }
-  /** Скляний зріз ґрунту в передній стінці ложа: видно те, що росте під землею. Після малювання коренів — glass(). */
-  function cut(c, cx, y, w, h) { R(c, cx - w / 2 - 2, y - 1, w + 4, h + 3, '#17142e'); R(c, cx - w / 2, y, w, h, '#2a1c14'); for (let n = 0; n < w * h / 22; n++) R(c, cx - w / 2 + hh(n, w) * (w - 2), y + 2 + hh(n, h) * (h - 3), 2, 1, n % 3 ? '#3a281c' : '#6a6070'); R(c, cx - w / 2, y, w, 2, '#4a3424'); }
+  /** Скляний зріз ґрунту в передній стінці ложа: видно те, що росте під землею. Після малювання коренів — glass().
+   *  Шари: темний перегній угорі, далі бурий ґрунт, унизу світліший підґрунт із камінцями. */
+  function cut(c, cx, y, w, h) { const x0 = Math.round(cx - w / 2); R(c, x0 - 2, y - 1, w + 4, h + 3, '#17142e');
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const t = j / h, n = hh(i * 1.7 + w, j * 2.3 + h), wave = Math.sin(i * .35 + w) * 1.2; let col = j < 4 + wave ? '#1e140f' : j > h * .68 + wave ? '#3a281b' : '#2c1d14';
+      if (n > .93) col = j < 5 ? '#4a3a22' : '#4a3424'; else if (n < .08) col = '#170f0b'; else if (n > .86 && t > .6) col = '#463222'; R(c, x0 + i, y + j, 1, 1, col); }
+    for (let n = 0; n < w * h / 170; n++) { const px = x0 + 2 + Math.floor(hh(n, w) * (w - 6)), py = y + Math.floor(h * (.5 + hh(n, h) * .42)), big = hh(n, 9) > .5; R(c, px, py, big ? 3 : 2, 2, '#5e5866'); R(c, px, py, big ? 2 : 1, 1, '#8c8696'); }
+    R(c, x0, y, w, 1, '#5a4028'); for (let i = 1; i < w; i += 3) if (hh(i, w + 3) > .45) R(c, x0 + i, y, 2, 1, '#7a5a38'); }
+  /** Куля чи еліпсоїд з об'ємом: світло згори ліворуч. P = [тінь, основа, світло, відблиск]. */
+  function ball(c, cx, cy, rx, ry, P) { for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) { const u = (x + .5 - cx) / rx, v = (y + .5 - cy) / ry, d = u * u + v * v; if (d > 1) continue; const l = -(u * .6 + v * .7) + (1 - d) * .3; R(c, x, y, 1, 1, l > .82 ? P[3] : l > .36 ? P[2] : l > -.3 ? P[1] : P[0]); } }
+  /** Баня (верхня половина еліпсоїда) — шапинка гриба: by — нижній край. */
+  function dome(c, cx, by, rx, ry, P) { for (let y = Math.floor(by - ry); y < by; y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) { const u = (x + .5 - cx) / rx, v = (y + .5 - by) / ry; if (u * u + v * v > 1) continue; const l = -(u * .55 + v * .85); R(c, x, y, 1, 1, l > .93 ? P[3] : l > .55 ? P[2] : l > .16 ? P[1] : P[0]); } }
   function glass(c, cx, y, w, h) { c.globalAlpha = .13; for (let i = 0; i < h; i++) R(c, cx - w / 2 + 4 + (h - i) * .6, y + i, 7, 1, '#ffffff'); c.globalAlpha = .85; R(c, cx - w / 2 - 1, y + h, w + 2, 1, '#3be8ff'); R(c, cx - w / 2 - 1, y - 1, 3, 1, '#3be8ff'); R(c, cx + w / 2 - 2, y - 1, 3, 1, '#3be8ff'); c.globalAlpha = 1; }
   const roots = (c, x, y, n, len, col = '#d8cfc0') => { for (let k = 0; k < n; k++) { const dx = (k - (n - 1) / 2) * 1.6; for (let i = 0; i < len - Math.abs(dx) * .6; i++) R(c, x + dx * (.4 + i / len) + Math.sin(i * .9 + k) * .6, y + i, 1, 1, col); } };
   const BG = ['#12403a', '#1f6a5a', '#3a9a80', '#9ad8c0'], LG = ['#1f6a30', '#3a9a48', '#5cc060', '#b0f098'], DG = ['#0c3a22', '#16602e', '#2f9044', '#7ad070'];
 
   Object.assign(DRAW, {
     // ===== сектор 2 · коренеплоди й цибулини: над землею — бадилля, у скляному зрізі — те, заради чого рослину вирощують =====
+    // Д5 (29.12) — зблизька: об'єм (світло згори ліворуч), будова кореня й бадилля; у зрізі — шари ґрунту
     carrot() { const [cv, c] = mk(72, 92), bx = 36, by = 60, P = ['#145a2a', '#2a8a40', '#6ad070'];
       cut(c, bx, by + 3, 46, 26);
-      for (const [x, l] of [[26, 22], [46, 19]]) { for (let j = 0; j < l; j++) { const w = 4.5 * (1 - j / l) + .6; R(c, x - w, by + 2 + j, w * 2, 1, '#e8781e'); R(c, x - w, by + 2 + j, Math.max(1, w * .6), 1, '#ffa848'); if (j % 4 === 2) R(c, x - w + 1, by + 2 + j, w * 1.2, 1, '#b85210'); } R(c, x, by + 2 + l, 1, 4, '#e8a060'); roots(c, x + 3, by + 10, 2, 5, '#c8a888'); R(c, x - 3, by, 6, 2, '#2a8a40'); }   // конічний корінь із кільцями й хвостиком; плечі — біля самої поверхні
+      const root = (x, l, W) => {                                                                                   // конічний корінь: зеленуваті плечі, поперечні «сочевички», бічні корінці, хвостик
+        for (let j = 0; j < l; j++) { const t = j / l, w = W * (j < 2 ? .72 + j * .14 : Math.pow(1 - t, .7)) + .5, x0 = Math.round(x - w), n = Math.max(1, Math.round(w * 2));
+          for (let i = 0; i < n; i++) R(c, x0 + i, by + 1 + j, 1, 1, i < n * .3 ? '#ffb858' : i >= n * .72 ? '#c25a10' : '#f08624');
+          if (j % 4 === 2 && n > 3) R(c, x0 + (j % 8 === 2 ? 1 : Math.round(n * .45)), by + 1 + j, Math.max(2, n * .45), 1, '#b04c0c');
+          if (j % 5 === 3 && t < .8) { const s = j % 10 === 3 ? -1 : 1; R(c, x + s * (w + 1) - (s < 0 ? 1 : 0), by + 1 + j, 2, 1, '#d8b898'); R(c, x + s * (w + 3) - (s < 0 ? 1 : 0), by + 2 + j, 1, 1, '#b89878'); } }
+        for (let i = 0; i < 5; i++) R(c, x + Math.sin(i * 1.1) * .8, by + 1 + l + i, 1, 1, '#e8a868');
+        R(c, x - W + 1, by, W * 2 - 1, 2, '#8aa838'); R(c, x - W + 1, by, 2, 1, '#b8d058'); R(c, x - 2, by - 2, 4, 3, '#4aa04a'); R(c, x - 2, by - 2, 1, 3, '#8ad870'); };
+      root(22, 21, 5.5); root(37, 13, 3.4); root(51, 19, 5);
       glass(c, bx, by + 3, 46, 26);
-      for (const [x, as] of [[26, [-2.5, -2, -1.6, -1.2, -.8]], [46, [-2.3, -1.8, -1.4, -1, -.6]]]) as.forEach((a, n) => frond(c, x, by, a, 26 + (n % 2) * 6, P, (a < -1.57 ? -.5 : .5)));   // розетка тонко розсіченого листя
+      for (const [x, as, L] of [[22, [-2.6, -2.15, -1.75, -1.35, -.95], 27], [37, [-2.2, -1.57, -.95], 17], [51, [-2.3, -1.85, -1.45, -1.05, -.6], 25]]) as.forEach((a, n) => { line(c, x, by - 1, x + Math.cos(a) * 5, by - 1 + Math.sin(a) * 5, '#6ad070', 1); frond(c, x, by, a, L + (n % 2) * 6, P, (a < -1.57 ? -.5 : .5)); });   // розетка тонко розсіченого листя на світлих черешках
       return { cv, ox: bx, oy: by }; },
     beet() { const [cv, c] = mk(72, 92), bx = 36, by = 60, P = ['#143a26', '#24623a', '#3f8a4e', '#d0305a'];
       cut(c, bx, by + 3, 46, 26);
-      for (const x of [25, 47]) { blob(c, x, by + 9, 8, '#6a0e2e'); blob(c, x - 1, by + 8, 6, '#a01c48'); R(c, x - 4, by + 4, 3, 2, '#d85a80'); for (let i = 0; i < 9; i++) R(c, x + Math.sin(i * .7) * .8, by + 17 + i, i < 4 ? 2 : 1, 1, '#8a1438'); roots(c, x - 4, by + 15, 2, 5, '#a86a78'); R(c, x - 4, by, 8, 3, '#7a1030'); }   // куляста коренеплідна «голова» трохи виступає над ґрунтом
+      for (const [x, r] of [[24, 9], [48, 8]]) { for (let i = 0; i < 11; i++) R(c, x + Math.sin(i * .7) * 1.1, by + 7 + r + i, i < 4 ? 2 : 1, 1, i < 4 ? '#8a1438' : '#b05a70'); roots(c, x - 4, by + 6 + r, 2, 5, '#a86a78'); roots(c, x + 4, by + 5 + r, 2, 4, '#a86a78');
+        ball(c, x, by + 8, r, r + .5, ['#4a0a22', '#7e1238', '#a81e4c', '#e06a8c']);                                 // куляста «голова» плечима над ґрунтом
+        for (const d of [-3, 3]) R(c, x + d, by + 13, 2, 1, '#5e0c2a');
+        R(c, x - 4, by - 2, 8, 3, '#6a3030'); R(c, x - 4, by - 2, 8, 1, '#9a5a4a'); R(c, x - 3, by, 2, 1, '#3e1a1a'); R(c, x + 1, by, 2, 1, '#3e1a1a'); }   // шийка в рубцях від старого листя
       glass(c, bx, by + 3, 46, 26);
-      for (const x of [25, 47]) [[-2.6, 13], [-2.05, 17], [-1.57, 20], [-1.1, 17], [-.55, 13]].forEach(([a, l]) => { const ex = x + Math.cos(a) * 9, ey = by + Math.sin(a) * 9; line(c, x, by, ex, ey, '#d0305a', 2); leaf(c, ex, ey, a, l, l * .62, P, .45); });   // червоні черешки й жилки
+      const lf = (x, a, l) => { const ex = x + Math.cos(a) * 9, ey = by - 1 + Math.sin(a) * 9; line(c, x, by - 1, ex, ey, '#d0305a', 2); R(c, ex - 1, ey - 1, 1, 1, '#ff7a98'); leaf(c, ex, ey, a, l, l * .64, P, .45, .7);
+        for (const u of [.3, .5, .7]) { const px = ex + Math.cos(a) * l * u, py = ey + Math.sin(a) * l * u, sl = l * .2 * (1 - Math.abs(u - .45)); for (const s of [-1, 1]) line(c, px, py, px + Math.cos(a + s * .95) * sl, py + Math.sin(a + s * .95) * sl, '#b02850', 1); }
+        R(c, ex + Math.cos(a) * l * .45 + Math.sin(a) * 2, ey + Math.sin(a) * l * .45 - Math.abs(Math.cos(a)) * 2 - 1, 2, 1, '#7ac07a'); };   // блискучий хвилястий лист: червоний черешок, середня й бічні жилки
+      for (const [x, k] of [[24, 1], [48, .92]]) [[-2.7, 12], [-2.15, 17], [-1.6, 21], [-1.1, 18], [-.5, 13]].forEach(([a, l]) => lf(x, a, l * k));
       return { cv, ox: bx, oy: by }; },
     radish() { const [cv, c] = mk(72, 82), bx = 36, by = 52, P = ['#1a5a2a', '#2f8a3e', '#58b858', '#a0e090'];
       cut(c, bx, by + 3, 46, 22);
-      for (const x of [22, 36, 50]) { blob(c, x, by + 7, 6, '#c01838'); blob(c, x - 1, by + 6, 4, '#f04060'); R(c, x - 3, by + 3, 2, 2, '#ff98b0'); R(c, x - 3, by + 11, 7, 2, '#f8e8ec'); R(c, x - 1, by + 13, 3, 1, '#f8e8ec'); for (let i = 0; i < 7; i++) R(c, x + Math.sin(i) * .7, by + 14 + i, 1, 1, '#e8d0d4'); R(c, x - 3, by - 1, 6, 3, '#c01838'); }   // червона кулька з білим кінчиком і тонким хвостиком
+      for (const [x, r] of [[21, 6], [36, 7], [51, 6]]) { for (let i = 0; i < 8; i++) R(c, x + Math.sin(i) * .8, by + 7 + r + i, 1, 1, '#e8d0d4'); R(c, x - 2, by + 9 + r, 1, 1, '#d8c0c4'); R(c, x + 2, by + 10 + r, 1, 1, '#d8c0c4');
+        ball(c, x, by + 6, r, r + .5, ['#8a0e28', '#c81a3c', '#f0486a', '#ffb0c4']);                                // червона кулька, плечі над ґрунтом
+        for (let j = 0; j < 4; j++) { const w = (r - 1) * (1 - j * .27); R(c, x - w, by + 4 + r + j, w * 2, 1, j ? '#f8ecee' : '#f4a8b8'); R(c, x - w, by + 4 + r + j, 1, 1, '#ffffff'); }   // білий кінчик
+        R(c, x - 2, by - 2, 4, 2, '#7ac060'); }
       glass(c, bx, by + 3, 46, 22);
-      for (const x of [22, 36, 50]) [[-2.5, 12], [-1.95, 15], [-1.25, 15], [-.65, 12]].forEach(([a, l]) => { line(c, x, by - 1, x + Math.cos(a) * 5, by - 1 + Math.sin(a) * 5, '#58b858', 1); leaf(c, x + Math.cos(a) * 5, by - 1 + Math.sin(a) * 5, a, l, l * .6, P, .62, .9); });   // ліроподібний лист: найширший біля верхівки
+      for (const [x, k] of [[21, .95], [36, 1.1], [51, 1]]) [[-2.6, 11], [-2.05, 15], [-1.57, 13], [-1.15, 15], [-.6, 12]].forEach(([a, l], n) => { const ex = x + Math.cos(a) * 5, ey = by - 2 + Math.sin(a) * 5; line(c, x, by - 2, ex, ey, n % 2 ? '#8ad070' : '#58b858', 1); leaf(c, ex, ey, a, l * k, l * k * .62, P, .64, .9); R(c, ex + Math.cos(a + .5) * 2, ey + Math.sin(a + .5) * 2, 2, 1, P[1]); R(c, ex + Math.cos(a - .5) * 2, ey + Math.sin(a - .5) * 2, 2, 1, P[2]); });   // ліроподібний лист: велика верхня лопать, дрібні — біля черешка
       return { cv, ox: bx, oy: by }; },
     onion() { const [cv, c] = mk(72, 96), bx = 36, by = 64;
       cut(c, bx, by + 3, 46, 24);
-      for (const x of [24, 48]) { roots(c, x, by + 10, 7, 12); blob(c, x, by + 2, 9, '#a86a1c'); blob(c, x - 1, by + 1, 7, '#d8983a'); for (const d of [-5, -2, 2, 5]) for (let j = -6; j < 8; j++) R(c, x + d * (1 - j * j / 110), by + 2 + j, 1, 1, '#8a5210'); R(c, x - 4, by - 3, 3, 3, '#f8d488'); R(c, x - 3, by - 8, 6, 4, '#c8b070'); }   // цибулина наполовину над землею: суха золотиста луска, знизу — мичкуваті корені
+      for (const x of [24, 48]) { roots(c, x, by + 11, 7, 12); R(c, x - 3, by + 10, 6, 2, '#8a6a48');
+        ball(c, x, by + 2, 9, 9.5, ['#7a4210', '#b8741e', '#dc9c3c', '#f8d890']);                                    // цибулина наполовину над землею: суха золотиста луска
+        for (const d of [-5, -1, 4]) for (let j = -7; j < 9; j++) R(c, x + d * (1 - j * j / 110), by + 2 + j, 1, 1, d > 2 ? '#6a380c' : d < -2 ? '#c88a2c' : '#9a5c14');   // поздовжні жилки луски
+        R(c, x + 8, by - 2, 2, 3, '#e8c880'); R(c, x + 9, by + 1, 1, 2, '#c89848');                                                // відстала лусочка
+        R(c, x - 3, by - 10, 6, 5, '#c8a868'); R(c, x - 3, by - 10, 2, 5, '#e8d098'); R(c, x + 2, by - 10, 1, 5, '#9a7a40'); }                                         // суха шийка
       glass(c, bx, by + 3, 46, 24);
-      c.clearRect(0, 0, 0, 0);
-      for (const x of [24, 48]) [[-4, -38, 2], [-1, -46, -1], [2, -42, 3], [5, -34, 6], [-6, -28, -7]].forEach(([dx, h, lean], n) => { for (let i = 0; i < -h; i++) { const t = i / -h, w = t > .85 ? 1 : 3, px = x + dx + lean * t * t; R(c, px, by - 6 - i, w, 1, '#2f8a6a'); R(c, px, by - 6 - i, 1, 1, '#8ad8b0'); if (w > 1) R(c, px + 2, by - 6 - i, 1, 1, '#1a5a48'); } });   // порожнисті трубчасті пера сизо-зеленого кольору
+      const pen = (x, dx, h, lean, fold) => { let px = x + dx, py = by - 8; for (let i = 0; i < h; i++) { const t = i / h, w = t > .85 ? 1 : t > .6 ? 2 : 3; if (fold && t > fold) { px += .8; py += .9; } else { px = x + dx + lean * t * t; py = by - 8 - i; }
+          R(c, px, py, w, 1, '#2f8a6a'); R(c, px, py, 1, 1, '#9ae0c0'); if (w > 2) R(c, px + 2, py, 1, 1, '#1a5a48'); if (i % 7 === 3 && w > 1) R(c, px + 1, py, 1, 1, '#58b090'); } };   // порожнисте трубчасте перо із сизим нальотом
+      for (const x of [24, 48]) { pen(x, -6, 26, -7); pen(x, -4, 38, 2); pen(x, -1, 47, -1); pen(x, 2, 42, 3); pen(x, 5, 34, 6, x === 24 ? 0 : .62); }      // одне перо правої цибулини вже надломилося — ознака достигання
       return { cv, ox: bx, oy: by }; },
-    garlic() { const [cv, c] = mk(72, 100), bx = 36, by = 66, P = ['#2a6a4a', '#48946a', '#7ac098', '#c0f0d8'];
+    garlic() { const [cv, c] = mk(72, 100), bx = 36, by = 66, P = ['#2a6a4a', '#48946a', '#7ac098', '#c0f0d8'], W = ['#a898a8', '#d4ccc4', '#f2ece2', '#ffffff'];
       cut(c, bx, by + 3, 46, 26);
-      for (const x of [24, 48]) { roots(c, x, by + 17, 7, 9); blob(c, x, by + 11, 8, '#b8a898'); blob(c, x - 1, by + 10, 6, '#f0e8dc'); for (const d of [-4, 0, 4]) for (let j = -5; j < 7; j++) R(c, x + d * (1 - j * j / 90), by + 11 + j, 1, 1, '#a890a8'); R(c, x - 2, by + 1, 4, 5, '#e0d8c8'); R(c, x - 4, by + 7, 2, 2, '#ffffff'); }   // головка із зубків повністю під землею
+      for (const x of [24, 48]) { roots(c, x, by + 18, 8, 9); R(c, x - 4, by + 17, 8, 2, '#a89078');                                                                    // денце й мичкуваті корені
+        ball(c, x - 4, by + 11, 4.6, 7, W); ball(c, x + 4, by + 11, 4.6, 7, W); ball(c, x, by + 12, 4.6, 7, W);                                                       // головка з окремих зубків у спільній сорочці
+        for (const [d, col] of [[-4, '#c8a8c8'], [4, '#9a789a']]) for (let j = -4; j < 6; j++) R(c, x + d * (1 - j * j / 70), by + 11 + j, 1, 1, col);   // бузкові жилки сорочки
+        R(c, x - 2, by, 4, 6, '#e0d8c8'); R(c, x - 2, by, 1, 6, '#ffffff'); R(c, x + 1, by, 1, 6, '#b0a498'); }
       glass(c, bx, by + 3, 46, 26);
-      for (const x of [24, 48]) { [[-2.25, 34], [-1.95, 40], [-1.72, 44], [-1.42, 44], [-1.2, 40], [-.9, 34]].forEach(([a, l]) => leaf(c, x, by, a, l, 5, P, .3));   // плоскі кілюваті листки віялом в одній площині
-        if (x === 48) { let px = x, py = by - 30; for (let i = 0; i < 30; i++) { const a = -1.57 + i * .22; px += Math.cos(a) * 1.2; py += Math.sin(a) * 1.2; R(c, px, py, 2, 1, '#7ac098'); } R(c, px - 1, py - 1, 4, 4, '#e8e0c0'); R(c, px + 2, py - 3, 1, 3, '#c0f0d8'); } }   // квіткова стрілка закручується кільцем
+      for (const x of [24, 48]) { [[-2.3, 33], [-2.0, 40], [-1.74, 45], [-1.4, 44], [-1.15, 39], [-.85, 33]].forEach(([a, l], n) => { leaf(c, x, by, a, l, 5, P, .3); R(c, x + Math.cos(a) * l * .96, by + Math.sin(a) * l * .96, 1, 2, '#c8b878'); });   // плоскі кілюваті листки віялом; кінчики вже жовтіють
+        if (x === 48) { let px = x, py = by - 30; for (let i = 0; i < 30; i++) { const a = -1.57 + i * .22; px += Math.cos(a) * 1.2; py += Math.sin(a) * 1.2; R(c, px, py, 2, 1, '#7ac098'); R(c, px, py, 1, 1, '#c0f0d8'); } ball(c, px + 1, py + 1, 2.6, 3, ['#b8b090', '#e0d8b8', '#f4f0d8', '#ffffff']); R(c, px + 3, py - 3, 1, 3, '#c0f0d8'); R(c, px + 4, py - 5, 1, 2, '#9ad8b8'); } }   // квіткова стрілка закручується кільцем, на кінці — обгортка суцвіття з дзьобиком
       return { cv, ox: bx, oy: by }; },
-    potato() { const [cv, c] = mk(92, 112), bx = 46, by = 70, bees = [], P = ['#124a26', '#1f7438', '#3aa850', '#8ae080'];
+    potato() { const [cv, c] = mk(92, 112), bx = 46, by = 70, bees = [], P = ['#124a26', '#1f7438', '#3aa850', '#8ae080'], T = ['#8a6a38', '#b89050', '#dcc080', '#f4e2b0'];
       cut(c, bx, by + 3, 62, 30);
-      for (const [tx, ty, r] of [[24, 18, 5], [36, 23, 6], [50, 20, 5], [62, 24, 6], [70, 14, 4]]) { const X = bx - 46 + tx, Y = by + ty; line(c, bx + (tx < 46 ? -2 : 2), by + 5, X, Y - r + 2, '#e8e0d0', 1); for (let j = -r + 1; j < r; j++) { const hw = Math.sqrt(r * r - j * j) * 1.35; R(c, X - hw, Y + j, hw * 2, 1, '#b08a50'); R(c, X - hw, Y + j, hw * 1.1, 1, '#dcc080'); } R(c, X - 2, Y - 1, 1, 1, '#7a5a30'); R(c, X + 3, Y + 1, 1, 1, '#7a5a30'); }   // бульби ростуть на столонах — підземних пагонах від стебла, а не на коренях
-      roots(c, bx, by + 6, 5, 22, '#a89070'); glass(c, bx, by + 3, 62, 30);
-      for (let j = 0; j < 6; j++) R(c, bx - 26 + j * 2, by - j, 52 - j * 4, 1, j < 2 ? '#553c2a' : '#6a4c34');                                                    // підгорнутий гребінь
-      const stem = (dx, h) => { for (let i = 0; i < h; i++) { R(c, bx + dx * i / h, by - 5 - i, 2, 1, '#2f7a3a'); } return [bx + dx, by - 5 - h]; };
+      roots(c, bx, by + 6, 5, 22, '#a89070'); roots(c, bx - 6, by + 8, 3, 12, '#8a7458'); roots(c, bx + 7, by + 8, 3, 13, '#8a7458');
+      ball(c, bx, by + 10, 5.5, 4, ['#2e2016', '#4a3826', '#5e4a34', '#6e5a40']); R(c, bx - 3, by + 9, 2, 1, '#2e2016'); R(c, bx + 1, by + 11, 3, 1, '#2e2016');     // стара материнська бульба: темна й зморщена
+      for (const [tx, ty, r] of [[23, 18, 5], [35, 24, 6], [51, 21, 5], [63, 24, 6], [70, 14, 4], [21, 11, 2], [73, 25, 2]]) { const X = bx - 46 + tx, Y = by + ty, sx = bx + (tx < 46 ? -2 : 2);
+        line(c, sx, by + 6, (sx + X) / 2, by + 9 + (ty - 10) * .3, '#e8e0d0', 1); line(c, (sx + X) / 2, by + 9 + (ty - 10) * .3, X, Y - r + 1, '#e8e0d0', 1);                // столон — підземний пагін: бульба на його кінці, а не на корені
+        ball(c, X, Y, r * 1.35, r, T); if (r > 3) { R(c, X - 3, Y - 1, 2, 1, '#7a5a30'); R(c, X - 3, Y - 2, 2, 1, '#f4e2b0'); R(c, X + 3, Y + 1, 2, 1, '#7a5a30'); R(c, X + 1, Y - r + 2, 1, 1, '#7a5a30'); R(c, X - 5, Y + 2, 1, 1, '#6a4c28'); } }   // вічка з «брівками»
+      glass(c, bx, by + 3, 62, 30);
+      for (let j = 0; j < 6; j++) { R(c, bx - 26 + j * 2, by - j, 52 - j * 4, 1, j < 2 ? '#553c2a' : '#6a4c34'); R(c, bx - 26 + j * 2, by - j, 6, 1, '#7e5c40'); if (j % 2) R(c, bx + 2 + j * 2, by - j, 3, 1, '#3e2a1c'); }   // підгорнутий гребінь
+      const stem = (dx, h) => { for (let i = 0; i < h; i++) { R(c, bx + dx * i / h, by - 5 - i, 2, 1, '#2f7a3a'); R(c, bx + dx * i / h, by - 5 - i, 1, 1, '#62b060'); } return [bx + dx, by - 5 - h]; };
       const cl = (x, y, d, sz) => { const a = d > 0 ? -.25 : Math.PI + .25, L = 15 * sz; line(c, x, y, x + Math.cos(a) * L, y + Math.sin(a) * L, '#2f7a3a', 1); for (const u of [.4, .75]) { const px = x + Math.cos(a) * L * u, py = y + Math.sin(a) * L * u; leaf(c, px, py, a - d * 1.2, 7 * sz, 6 * sz, P, .5); leaf(c, px, py, a + d * 1.2, 7 * sz, 6 * sz, P, .5); } leaf(c, x + Math.cos(a) * L, y + Math.sin(a) * L, a, 9 * sz, 7.5 * sz, P, .5); };   // перистий лист із округлими листочками
       const tops = [stem(-12, 30), stem(0, 38), stem(13, 32)];
       [[-12, 30], [0, 38], [13, 32]].forEach(([dx, h], n) => { for (const u of [.35, .6, .85]) { const y = by - 5 - h * u, x = bx + dx * u; cl(x, y, n === 0 ? -1 : n === 2 ? 1 : (u > .5 ? 1 : -1), 1 - u * .2); cl(x, y - 4, n === 0 ? 1 : n === 2 ? -1 : (u > .5 ? -1 : 1), .8 - u * .2); } });
-      for (const [x, y] of tops) { for (const [dx, dy] of [[-4, -3], [3, -5], [0, -8]]) { flower(c, x + dx, y + dy, '#e8dcff', '#ffd23a', 3); bees.push([x + dx, y + dy]); } }                // білувато-бузкові зірки з жовтим конусом пиляків
+      for (const [x, y] of tops) { for (const [dx, dy] of [[-4, -3], [3, -5], [0, -8]]) { flower(c, x + dx, y + dy, '#e8dcff', '#ffd23a', 3); R(c, x + dx - 3, y + dy - 1, 1, 1, '#b8a0e8'); bees.push([x + dx, y + dy]); } }                // білувато-бузкові зірки з жовтим конусом пиляків
+      for (const [dx, dy] of [[-17, -22], [9, -27]]) { ball(c, bx + dx, by + dy, 2, 2, ['#1f5a2a', '#3a8a40', '#6ab860', '#a8e890']); }                               // зелені ягоди після цвітіння (отруйні — не бульби!)
       return { cv, ox: bx, oy: by, bees, bee: 'bumble' }; },
 
     // ===== сектор 4 · зелень і трави: низькі розетки й кущики — кожен зі своїм листком =====
@@ -245,5 +284,5 @@ NX.bioFlora = (() => {
   function sprite(id) { if (id in cache) return cache[id]; if (!DRAW[id]) return (cache[id] = null); const s = DRAW[id](); outline(s.cv); s.sway = id in SWAY ? SWAY[id] : 2.4; return (cache[id] = s); }
   /** kit — помічники малювання для сусідніх файлів рослин (garden/bio_flora2.js); add — дописати види. */
   /* front(id) — вид зі скляним зрізом ґрунту в передній стінці горщика (коренеплоди): його спрайт прив'язаний до переднього борту */
-  return { sprite, front: id => { const s = sprite(id); return !!s && s.cv.height - s.oy > 14; }, has: id => !!DRAW[id], list: () => Object.keys(DRAW), add: o => Object.assign(DRAW, o), kit: { mk, R, hh, line, blob, leaf, frond, flower, stake, cut, glass, roots, OUT, G } };
+  return { sprite, front: id => { const s = sprite(id); return !!s && s.cv.height - s.oy > 14; }, has: id => !!DRAW[id], list: () => Object.keys(DRAW), add: o => Object.assign(DRAW, o), kit: { mk, R, hh, line, blob, ball, dome, leaf, frond, flower, stake, cut, glass, roots, OUT, G } };
 })();

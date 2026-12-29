@@ -18,7 +18,7 @@
  *     cacao (плоди ростуть ПРЯМО ЗІ СТОВБУРА й товстих гілок), coffee (ягоди вздовж гілок у пазухах супротивних листків).
  * ========================================================================== */
 (() => {
-  const F = NX.bioFlora, { mk, R, hh, line, blob, leaf, frond, flower, stake, cut, glass, roots, OUT, G } = F.kit;
+  const F = NX.bioFlora, { mk, R, hh, line, blob, ball, dome, leaf, frond, flower, stake, cut, glass, roots, OUT, G } = F.kit;
   const BR = ['#3a2416', '#5a3a26', '#7a5236', '#9a6e4a'];                                   // кора: тінь, основа, світло, відблиск
   /** Стовбур чи гілка: ламана зі звуженням; світло ліворуч. */
   function limb(c, pts, w0, w1, P = BR) { for (let n = 1; n < pts.length; n++) { const [x0, y0] = pts[n - 1], [x1, y1] = pts[n], L = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= L; i++) { const u = (n - 1 + i / L) / (pts.length - 1), w = w0 + (w1 - w0) * u, x = x0 + (x1 - x0) * i / L, y = y0 + (y1 - y0) * i / L; R(c, x - w / 2, y, w, 1.6, P[1]); R(c, x - w / 2, y, Math.max(1, w * .3), 1.6, P[2]); if (w > 3) R(c, x + w / 2 - 1.5, y, 1.5, 1.6, P[0]); } } }
@@ -28,24 +28,45 @@
   const DL = ['#0c3a22', '#16602e', '#2f9044', '#7ad070'], OL = ['#2a4a2a', '#4a7a3a', '#74a850', '#b8d888'];
 
   F.add({
-    // ===== сектор 1 · гриби =====
-    champignon() { const [cv, c] = mk(96, 56), by = 46;
-      for (let n = 0; n < 30; n++) R(c, 6 + hh(n, 1) * 82, by - 2 + hh(n, 2) * 8, 3, 1, n % 2 ? '#e8e4dc' : '#8a8078');                                              // покривний шар із нитками міцелію
-      const cap = (x, r, open) => { const st = Math.round(r * .5); R(c, x - st / 2, by - r * .9, st, r * .9, '#e8e0d0'); R(c, x - st / 2, by - r * .9, 1, r * .9, '#ffffff'); R(c, x + st / 2 - 1, by - r * .9, 1, r * .9, '#b8ac98');
-        for (let j = 0; j <= r; j++) { const hw = Math.round(Math.sqrt(r * r - j * j) * (open ? 1.25 : 1)); R(c, x - hw, by - r * .9 - j * (open ? .55 : .85), hw * 2, 1, j > r * .6 ? '#fffdf6' : '#f0ece0'); if (j < 2) R(c, x - hw, by - r * .9 - j * .5, hw * 2, 1, '#c8c0b0'); }
-        if (open) { for (let i = -r; i <= r; i += 2) R(c, x + i, by - r * .9 + 1, 1, 2, '#a0705a'); R(c, x - r * .6, by - r * .5, r * 1.2, 1, '#d8d0c0'); } R(c, x - r * .5, by - r * 1.3 - (open ? -r * .35 : 0), 2, 1, '#ffffff'); };   // закритий молодий і розкритий із рожево-бурими пластинками
-      [[16, 9, 0], [34, 14, 1], [54, 11, 0], [72, 15, 1], [86, 8, 0], [44, 6, 0], [24, 6, 0], [62, 6, 0], [8, 5, 0]].forEach(q => cap(...q));
+    // ===== сектор 1 · гриби (Д5, 29.12 — зблизька: об'єм шапинок, пластинки, кільця, субстрат) =====
+    champignon() { const [cv, c] = mk(96, 56), by = 46, W = ['#a89c88', '#dcd4c4', '#f4efe4', '#ffffff'];
+      for (let x = 3; x < 93; x++) { const h = 2 + Math.round(Math.sin((x - 3) / 90 * Math.PI) * 2 + hh(x, 5) * 1.4); for (let j = 0; j < h; j++) R(c, x, by + 4 - j, 1, 1, j === h - 1 ? '#6a584c' : hh(x, j) > .8 ? '#33282a' : '#483a36'); }   // покривний шар торфу горбком
+      for (let n = 0; n < 22; n++) { const x = 6 + hh(n, 1) * 82, y = by + 1 + hh(n, 2) * 4; R(c, x, y, 2 + (n % 2), 1, '#d8d4cc'); if (n % 3 === 0) R(c, x + 1, y + 1, 1, 1, '#a8a49c'); }                                        // нитки міцелію
+      for (const x of [9, 29, 46, 66, 81, 90]) { R(c, x, by - 2, 2, 2, '#f4efe4'); R(c, x, by - 2, 1, 1, '#ffffff'); R(c, x, by, 1, 1, '#c8c0b0'); }                                                                               // зачатки-«шпильки»
+      const mush = (x, r, st) => {                                                                                                                                    // st: 0 — закрита кулька, 1 — покривало натягнулось, 2 — розкритий
+        const sh = Math.round(r * (st === 2 ? 1 : st === 1 ? .75 : .4)), sw = Math.max(3, Math.round(r * .52)), ty = by + 1 - sh, rx = r * (st === 2 ? 1.3 : st === 1 ? 1.08 : 1), ry = r * (st === 2 ? .58 : st === 1 ? .82 : .9);
+        for (let j = 0; j < sh; j++) { const w = sw + (j > sh - 3 ? 2 : 0), x0 = Math.round(x - w / 2); for (let i = 0; i < w; i++) R(c, x0 + i, ty + j, 1, 1, i < w * .3 ? '#fffdf6' : i >= w - 1 ? '#b0a490' : '#e8e0d0'); }    // ніжка з потовщенням унизу
+        if (st === 2) { for (let k = 0; k < 3; k++) { const hw = Math.round(rx * (.94 - k * .2)); for (let i = -hw; i < hw; i++) R(c, x + i, ty + k, 1, 1, (i + 100) % 2 ? '#8e5a4a' : k ? '#b07c68' : '#c89480'); }     // рожево-бурі пластинки
+          R(c, x - sw / 2 - 1, ty + 5, sw + 2, 1, '#f4efe4'); R(c, x - sw / 2 - 1, ty + 6, sw + 2, 1, '#b8ac98'); R(c, x - sw / 2 - 2, ty + 6, 1, 1, '#dcd4c4'); }                                                                   // кільце — рештки покривала
+        if (st === 1) { const hw = Math.round(rx * .82); R(c, x - hw, ty, hw * 2, 1, '#e8dfd0'); R(c, x - hw + 1, ty + 1, hw * 2 - 2, 1, '#cfc4b2'); }                                                                          // покривало ще ціле
+        if (st === 0) for (let k = 0; k < Math.round(r * .4); k++) { const hw = Math.round(rx * Math.sqrt(1 - Math.pow((k + 1) / (r * .5), 2) * .8)); R(c, x - hw, ty + k, hw * 2, 1, '#cfc4b2'); R(c, x - hw, ty + k, Math.max(1, hw * .6), 1, '#e8dfd0'); }
+        dome(c, x, ty, rx, ry, W);
+        for (let n = 0; n < r / 3; n++) R(c, x - rx * .5 + hh(n, x) * rx, ty - ry * (.35 + hh(n, r) * .45), 2, 1, '#e0d0b0'); };                                              // лусочки на шапинці
+      [[10, 5, 0], [26, 6, 0], [46, 6, 1], [64, 5, 0], [89, 5, 0], [17, 9, 1], [35, 13, 2], [55, 10, 1], [74, 14, 2], [87, 7, 0], [47, 5, 0], [24, 5, 0]].forEach(q => mush(...q));
       return { cv, ox: 48, oy: by + 2 }; },
-    oyster() { const [cv, c] = mk(80, 80), bx = 40, by = 72, P = ['#5a6a82', '#8a9ab0', '#b8c4d4', '#e4ecf4'];
-      R(c, bx - 13, by - 52, 26, 54, '#a88a44'); R(c, bx - 13, by - 52, 5, 54, '#d0b060'); R(c, bx + 9, by - 52, 4, 54, '#7a6230'); for (let j = 4; j < 52; j += 5) R(c, bx - 12, by - 52 + j, 24, 1, '#8a6f2e'); R(c, bx - 15, by - 56, 30, 5, '#3a3566'); R(c, bx - 15, by - 56, 30, 1, '#8480c4');   // солом'яний блок у рукаві
-      const shelf = (x, y, r, d) => { for (let j = 0; j < r * .7; j++) { const hw = r * Math.sqrt(1 - Math.pow(j / (r * .7), 2)); R(c, d > 0 ? x : x - hw, y - j, hw, 1, j > r * .45 ? P[3] : j > r * .2 ? P[2] : P[1]); } R(c, d > 0 ? x : x - r, y, r, 1, P[0]); for (let i = 2; i < r; i += 2) R(c, x + d * i, y + 1, 1, 2 + (r - i) * .15, '#f0e8dc'); R(c, x + d * 1, y + 1, 3, 4, '#f0e8dc'); };   // шапинка-«полиця»: ніжка збоку, пластинки збігають на неї
-      [[bx + 12, by - 12, 13, 1], [bx + 12, by - 22, 16, 1], [bx + 12, by - 33, 12, 1], [bx - 12, by - 16, 15, -1], [bx - 12, by - 28, 17, -1], [bx - 12, by - 40, 11, -1], [bx + 12, by - 43, 9, 1]].forEach(q => shelf(...q));
+    oyster() { const [cv, c] = mk(80, 80), bx = 40, by = 72, PA = ['#4e5c74', '#7f8fa8', '#aab8cc', '#e0e8f2'], PB = ['#66666e', '#9a9aa4', '#c4c4cc', '#f0f0f2'], PC = ['#3e4a66', '#66789a', '#8ea0be', '#cfdaea'];
+      for (let j = 0; j < 54; j++) for (let i = 0; i < 26; i++) { const n = hh(i * 3 + 1, j * 7 + 2), m = hh(i >> 1, j >> 2); R(c, bx - 13 + i, by - 52 + j, 1, 1, n > .95 ? '#efe6cc' : i < 4 ? '#d8bc70' : i > 21 ? '#7a6230' : n < .07 ? '#8a6c2e' : m > .72 ? '#bc9c50' : '#a88c44'); }   // блок: січена солома, пронизана білим міцелієм
+      for (const [x, y, r] of [[bx - 4, by - 40, 3], [bx + 5, by - 24, 3], [bx - 6, by - 10, 2], [bx + 3, by - 47, 2]]) { blob(c, x, y, r, '#e4dcc8'); blob(c, x, y - 1, r - 1, '#f6f0e2'); }
+      c.globalAlpha = .28; R(c, bx - 8, by - 52, 2, 54, '#ffffff'); R(c, bx + 8, by - 52, 1, 54, '#ffffff'); c.globalAlpha = 1;                                                   // відблиск плівки рукава
+      R(c, bx - 15, by - 56, 30, 5, '#3a3566'); R(c, bx - 15, by - 56, 30, 1, '#8480c4'); R(c, bx - 4, by - 54, 8, 1, '#b48cff'); R(c, bx - 15, by - 1, 30, 3, '#2a2650'); R(c, bx - 15, by - 1, 30, 1, '#5a56a0');   // тримач угорі й піддон
+      const fan = (x, y, r, d, P) => { const ry = r * .55, gh = Math.max(3, Math.round(r * .4)), px = i => x + d * i - (d < 0 ? 1 : 0);                                           // шапинка-«вухо»: ніжка збоку, пластинки збігають на неї
+        for (let j = 1; j <= gh; j++) for (let i = 0; i < r * (1 - j / (gh + 1)) - 1; i++) R(c, px(i), y + j, 1, 1, i < 2 ? '#fbf6ea' : (i + j) % 3 === 0 ? '#c4b8a2' : '#f4eedf');
+        for (let j = 0; j < ry; j++) { const hw = Math.round(r * Math.sqrt(1 - Math.pow(j / ry, 2))); for (let i = 0; i < hw; i++) R(c, px(i), y - j, 1, 1, i >= hw - 1 && j < ry - 1 ? P[3] : j >= ry * .55 ? P[2] : i < r * .22 && j < ry * .3 ? P[0] : P[1]); }
+        for (let i = Math.round(r * .3); i < r; i++) R(c, px(i), y, 1, 1, P[3]); };                                                                                                  // світлий край шапинки
+      [[1, by - 41, 10, PC], [-1, by - 38, 12, PA], [1, by - 30, 14, PA], [-1, by - 25, 16, PB], [1, by - 18, 16, PB], [-1, by - 11, 15, PA], [1, by - 6, 12, PC]].forEach(([d, y, r, P]) => fan(bx + d * 12, y, r, d, P));
       return { cv, ox: bx, oy: by + 2 }; },
-    shiitake() { const [cv, c] = mk(84, 76), by = 68;
-      const log = (x0, y0, x1, y1) => { limb(c, [[x0, y0], [x1, y1]], 11, 11, ['#33200f', '#5a3c26', '#7a5636', '#9a7248']); for (let i = 0; i < 9; i++) { const u = i / 9; R(c, x0 + (x1 - x0) * u - 3 + (i % 2) * 5, y0 + (y1 - y0) * u, 1, 3, '#33200f'); } blob(c, x1, y1, 5, '#c8a070'); blob(c, x1, y1, 3, '#a8804c'); R(c, x1 - 1, y1 - 1, 2, 2, '#7a5636'); };   // дубові колоди навхрест, на зрізі — річні кільця
+    shiitake() { const [cv, c] = mk(84, 76), by = 68, BK = ['#2c1a0c', '#553822', '#785434', '#9a7248'];
+      const log = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / L, dy = (y1 - y0) / L, nx = -dy, ny = dx;                                         // дубова колода: борозниста кора, мох, пробки з міцелієм під воском
+        for (let i = 0; i <= L; i++) for (let k = -5.5; k <= 5.5; k += .5) { const l = -(nx * k * .6 + ny * k * .75) / 5.5, f = hh(Math.floor(i / 6) + 3, Math.round(k) + 9); R(c, x0 + dx * i + nx * k, y0 + dy * i + ny * k, 1.5, 1.5, l > .78 && hh(i >> 1, 4) > .62 ? '#4a8a3a' : f > .8 ? BK[0] : l > .45 ? (f < .2 ? BK[3] : BK[2]) : l > -.4 ? BK[1] : BK[0]); }
+        for (let i = 9; i < L - 6; i += 10) { const px = x0 + dx * i + nx * ((i / 10 | 0) % 2 ? 2 : -2), py = y0 + dy * i + ny * ((i / 10 | 0) % 2 ? 2 : -2); R(c, px - 1, py - 1, 2, 2, '#e8dcc0'); R(c, px, py, 1, 1, '#b8a888'); }
+        blob(c, x1, y1, 5, '#6a4a2c'); blob(c, x1, y1, 4, '#d0a878'); blob(c, x1, y1, 2, '#a8804c'); R(c, x1 - 1, y1 - 1, 2, 2, '#7a5636'); R(c, x1 - 3, y1 - 2, 2, 1, '#e8c898'); };   // на зрізі — річні кільця
       log(14, by, 54, 10); log(70, by, 30, 12);
-      const cap = (x, y, r) => { R(c, x - 2, y, 4, r * .8, '#f0e4cc'); R(c, x - 2, y, 1, r * .8, '#fff8e8'); for (let j = 0; j < r * .7; j++) { const hw = Math.round(r * Math.sqrt(1 - Math.pow(j / (r * .7), 2))); R(c, x - hw, y - j, hw * 2, 1, j > r * .4 ? '#8a5a34' : '#5a3418'); } for (let n = 0; n < r; n++) R(c, x - r * .7 + hh(n, x) * r * 1.4, y - 1 - hh(n, y) * r * .5, 2, 1, n % 2 ? '#e8d8b8' : '#3a200e'); R(c, x - r, y, r * 2, 1, '#f0e4cc'); };   // шапинка в тріщинах і світлих лусочках
-      [[22, by - 14, 8], [34, by - 32, 9], [46, by - 46, 7], [62, by - 16, 8], [50, by - 30, 9], [38, by - 50, 6], [28, by - 2, 6], [58, by - 2, 7]].forEach(q => cap(...q));
+      const cap = (x, y, r, tilt = 0) => { for (let j = 0; j < r * .85; j++) { R(c, x - 2 + tilt * j * .25, y + j, 4, 1, '#eadcc0'); R(c, x - 2 + tilt * j * .25, y + j, 1, 1, '#fff8e8'); R(c, x + 1 + tilt * j * .25, y + j, 1, 1, '#b8a480'); }   // волокниста ніжка
+        for (let i = -r + 1; i < r - 1; i++) { R(c, x + i, y, 1, 1, (i + 100) % 2 ? '#f4e8d0' : '#d0c0a0'); if (Math.abs(i) < r - 3) R(c, x + i, y + 1, 1, 1, (i + 100) % 2 ? '#d8c8a8' : '#b0a080'); }                                    // кремові пластинки
+        dome(c, x, y, r, r * .64, ['#3a2010', '#67401f', '#8e5e34', '#b88a5c']);
+        for (let n = 0; n < r * 1.4; n++) { const u = hh(n, x) * 2 - 1, v = hh(n, y + r) * .8 + .15; if (u * u + v * v < .8) R(c, x + u * r, y - v * r * .64, hh(n, 7) > .5 ? 2 : 1, 1, n % 3 ? '#f0e2c4' : '#2c1608'); }           // тріщини «донко» й світлі лусочки
+        for (let i = -r + 1; i < r; i += 2) R(c, x + i, y - 1, 1, 1, '#f4ead4'); };                                                                                                 // пухнастий підгорнутий край
+      [[38, by - 50, 6, 1], [46, by - 46, 7, -1], [34, by - 32, 9, 1], [50, by - 30, 9, -1], [22, by - 14, 8, 1], [62, by - 16, 8, -1], [28, by - 2, 6, 0], [58, by - 2, 7, 0]].forEach(q => cap(...q));
       return { cv, ox: 42, oy: by + 2 }; },
 
     // ===== сектор 3 · зернові й насіння =====
