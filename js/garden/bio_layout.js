@@ -96,7 +96,7 @@
           const up = tier === 3 ? B.ROCK_Y + 1 : E[2 - tier](bx) + B.WALL, low = tier === 0 ? z(81) : E[3 - tier](bx) - 1;
           B.bed(id, s, bx, at < 0 ? (up + cy - q - HALF) / 2 : (low + cy + q + HALF) / 2, r, soil); }
       }
-      if (dome) B.dome(s, cx, cy, 5, 3, dome);
+      if (dome) { if (dome.col) B.dome(s, cx, cy, dome.rx, dome.ry, dome.col, { h: dome.h, open: dome.open }); else B.dome(s, cx, cy, 5, 3, dome); }
       B.dock('d' + sn, right ? CW - 4 : 3, Math.round(cy), right ? 'E' : 'W');
       B.thing('sign', X(17.4), cy - 1.5, { sec: s.id });                                       // вивіска сектора біля входу з алеї
       B.thing('console', X(16.6), cy + 1.9, { sec: s.id }); B.node('climate', s.id, X(16.6), cy + 1.9, s.id); B.stop('work', s.id + '-node', X(17.4), cy + .2, s.id);
@@ -104,7 +104,11 @@
   }
   /* ПЕРЕСТАНОВКА ЗОН (власник 29.12): угорі — гриби | сад і ягідник («по стилю підходять більше»), нижче — коренеплоди | зелень і трави,
    * ще нижче — плодові овочі | зернові й насіння, унизу — оазис. Усередині зон усе як було; стежки, ескалатори, мости й вода — на своїх місцях. */
-  B.addModule(sector(1, 3, false, [['champignon', 'i', 1.15, 'compost'], ['oyster', 'i', 1.15, 'straw'], ['shiitake', 'i', 1.15, 'logs']], '#b48cff'));
+  /* ЗОНА ГРИБІВ (власник 01.01): купол розтягнуто до внутрішнього краю бруківки кільця, верхівка не вища за верхній край бруківки; скляна лише
+   * задня половина, перед відкритий. Під куполом 6 культурних грибів сіткою 3×2 (як 6 грядок зелені); поза куполом — дикі просто на землі
+   * (ґрунт 'wild' — без горщика): мікоризні підберезник, лисичка й білий гриб — угорі, біля дерев гаю; опеньок на пні — унизу. */
+  B.addModule(sector(1, 3, false, [['champignon', 'i', .95, 'compost'], ['oyster', 'i', .95, 'straw'], ['shiitake', 'i', .95, 'logs'], ['enoki', 'i', .95, 'sawdust'], ['hericium', 'i', .95, 'sawdust'], ['eryngii', 'i', .95, 'sawdust'],
+    ['birchbolete', -125, .9, 'wild'], ['chanterelle', -90, .9, 'wild'], ['porcini', -55, .9, 'wild'], ['honeyfungus', 125, .95, 'wild']], { col: '#b48cff', rx: RINGX - PW / 2 - .3, ry: RINGY - PW / 2 - .25, h: 6.2, open: true }));
   B.addModule(sector(2, 2, false, [['carrot', 'i', 1.05, 'earth'], ['beet', 'i', 1.05, 'earth'], ['radish', 'i', 1.05, 'earth'], ['onion', 'i', 1.05, 'earth'], ['potato', -55, 1.2, 'ridge'], ['garlic', -125, 1.05, 'earth']]));
   B.addModule(sector(3, 1, true, [['wheat', 'i', 1.1, 'dry'], ['buckwheat', 'i', 1.1, 'dry'], ['barley', 'i', 1.1, 'dry'], ['maize', -125, 1.1, 'dry'], ['sunflower', -55, 1.15, 'dry'], ['pea', -90, 1.05, 'dry'], ['rice', 55, 1.35, 'paddy']]));
   B.addModule(sector(4, 2, true, [['lettuce', 'i', .9, 'lush'], ['spinach', 'i', .9, 'lush'], ['kale', 'i', .9, 'lush'], ['arugula', 'i', .9, 'lush'], ['parsley', 'i', .9, 'lush'], ['basil', 'i', .9, 'lush'], ['mint', -125, 1.05, 'lush'], ['dill', -55, 1.05, 'lush'], ['lavender', 55, 1.15, 'gravel']]));
@@ -184,6 +188,8 @@
       dry: { tall: ['cactus', 'opuntia'], low: ['aloe', 'opuntia', 'agave'] }, tropic: { tall: ['treefern', 'heliconia'], low: ['hibiscus', 'bigfern', 'monstera'] } };
     const plant = (ty, x, y, v) => { let best = null, bd = 9; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const c = Math.floor(x) + a, r = Math.floor(y) + b; if (!free(c, r) || occ.has(c + ',' + r) || near(c, r, 1, (p, q) => B.walkable(p, q) || B.at(p, q) === K.BED || B.at(p, q) === K.PAD || wetAt(p, q) || B.at(p, q) === K.CLIFF)) continue; const d = Math.hypot(c + .5 - x, r + .5 - y); if (d < bd) { bd = d; best = [c, r]; } }
       if (!best) return; B.thing(ty, best[0] + .5, best[1] + .9, { v }); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) occ.add((best[0] + a) + ',' + (best[1] + b)); };
+    /* дерева-господарі диких грибів (власник 01.01: «все має відповідати дійсності»): підберезник росте лише під березою, білий гриб — під ялиною; садимо їх першими й один раз, решта дерев і розсип тримають від них відстань */
+    for (const b of B.beds) { if (b.id === 'birchbolete') B.thing('utree', b.x + 2.4, b.y - .9, { kind: 'leaf', birch: true, pal: 2, seed: 41.7, v: .5 }); if (b.id === 'porcini') B.thing('utree', b.x - 2.4, b.y - .9, { kind: 'fir', pal: 2, seed: 17.3, v: .5 }); }
     for (const th of B.things) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) occ.add((Math.floor(th.c) + a) + ',' + (Math.floor(th.r) + b));          /* де вже стоїть техніка чи споруда — не садимо */
     for (const g of B.secGeo) { const P = PL[g.sec]; if (!P) continue; const sd = g.right ? -1 : 1; let k = 0;
       const grp = (dx, dy, tall) => { const L = tall ? P.tall : P.low, x = g.cx + sd * dx, y = g.cy + dy; plant(L[k % L.length], x, y, hsh(x * 3.1 + y * 7.7)); plant(P.low[(k + 1) % P.low.length], x - 1.8, y + 1, hsh(x + y * 1.3)); plant(P.low[(k + 2) % P.low.length], x + 1.8, y + 1.2, hsh(x * 2.2 + y)); k++; };

@@ -17,7 +17,7 @@ const targets = () => [...B.stops.map(s => [s.kind + ':' + s.id, s.c, s.r]), ...
 const near = (seen, c, r) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (c + a >= 0 && r + b >= 0 && c + a < B.COLS && r + b < B.ROWS && seen[B.idx(c + a, r + b)]) return true; return false; };
 const check = label => { const seen = B.reach(...B.entry), miss = targets().filter(([, c, r]) => B.walkable(c, r) && !near(seen, c, r)).map(t => t[0]); if (miss.length) bad.push(label + ': недосяжні ' + miss.join(', ')); return seen; };
 const seen = check('мережа'); for (const [n, c, r] of targets()) if (!B.walkable(c, r)) bad.push('місце не на стежці: ' + n + ' (' + c + ',' + r + ')');
-if (SP.LIST.length !== 42) bad.push('видів ' + SP.LIST.length + ', а не 42');
+if (SP.LIST.length !== 49) bad.push('видів ' + SP.LIST.length + ', а не 49');
 for (const s of SP.LIST) { const n = B.beds.filter(b => b.id === s.id).length; if (n !== 1) bad.push('вид ' + s.id + ': лож ' + n); const b = B.beds.find(x => x.id === s.id); if (b && b.sec !== s.sec) bad.push('вид ' + s.id + ' не у своєму секторі'); }
 // норми розстановки (власник 28.12): горщик не заходить на бруківку (запас B.NORM.CLEAR клітинки), горщики не ближче .8 клітинки один до одного,
 // у кожній зоні розставлені дзеркально відносно вертикальної осі кільця

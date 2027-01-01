@@ -102,7 +102,8 @@ NX.bio = (() => {
     /** Експонат: овальне кам'яне ложе під один вид (центр x, y; r — розмір у клітинках). */
     bed(id, s, x, y, r, soil) { const b = { id, sec: s.id, x, y, rx: r * 1.15, ry: r * .85, r, soil, stop: null }; beds.push(b); return b; },
     /** Скляний купол над серцевиною сектора (закритий клімат). */
-    dome(s, cx, cy, rx, ry, col) { domes.push({ sec: s.id, cx, cy, rx, ry, col }); },
+    /* o.h — висота скла в клітинках; o.open — скляна лише задня половина, перед відкритий (грибна зона, власник 01.01) */
+    dome(s, cx, cy, rx, ry, col, o) { domes.push(Object.assign({ sec: s.id, cx, cy, rx, ry, col }, o)); },
     sectorGeo(s, cx, cy, right) { const g = Object.assign({ sec: s.id, right }, geo.blob(cx, cy, 10.2 * 1.4, 7.9 * 1.4, s.n * 1.7, .07)); secGeo.push(g); return g; },
     stop(kindOf, id, c, r, s) { stops.push({ kind: kindOf, id, sec: s || null, c: Math.round(c), r: Math.round(r) }); },
     node(sys, id, x, y, s) { nodes.push({ sys, id, sec: s || null, x, y }); },

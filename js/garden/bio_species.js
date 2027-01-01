@@ -1,7 +1,7 @@
 /* ============================================================================
- * garden/bio_species.js — БІОСФЕРА: КОЛЕКЦІЯ, 42 УРЯТОВАНІ ЇСТІВНІ ВИДИ (NX.bioSpecies) — файл даних
+ * garden/bio_species.js — БІОСФЕРА: КОЛЕКЦІЯ, 49 УРЯТОВАНИХ ЇСТІВНИХ ВИДІВ (NX.bioSpecies) — файл даних
  * ----------------------------------------------------------------------------
- * Власник (25.12): рівно 42 види, по 1–3 рослини на вид, кожен — зі своїм місцем і табличкою; «це має вразити навіть
+ * Власник (25.12): рівно 42 види (01.01 — плюс 7 грибів: разом 49), по 1–3 рослини на вид, кожен — зі своїм місцем і табличкою; «це має вразити навіть
  * найпедантичнішого ботаніка». Тому про кожен вид тут записано те, з чого потім будуються табличка, малюнок і догляд:
  *   id, sec       — вид і його сектор (назви 4 мовами — js/i18n/*.js, garden.crop.<id>);
  *   latin, family — латина й родина (одні на всі мови); king: 'fungi' — гриби, окреме царство, не рослини;
@@ -13,7 +13,7 @@
  *                   none — не запилюється (гриби; банан без насіння);
  *   keep          — як вид зберігається: seed насіння в холодному сховищі, vitro живцями / бульбами в пробірках
  *                   (насінням сорт не передається), live лише живими рослинами (насіння не терпить висушування), spawn
- *                   культура міцелію;
+ *                   культура міцелію, host — міцелій живе лише разом із деревом-господарем (мікориза);
  *   chill         — потрібна зимова прохолода (сектор проводить власну «зиму»);
  *   bed           — яке ложе: звичайна грядка або особливе (compost, straw, logs, paddy, gravel, acid, trellis, arch…).
  *   origin — коди центрів: eu Європа, nt помірні ліси Півн. півкулі, ea Сх. Азія, ca Центр. Азія, wa Зах. Азія, med
@@ -33,6 +33,18 @@ NX.bioSpecies = (() => {
     S('champignon', 'mush', 'Agaricus bisporus', 'Agaricaceae', 'eu', 'fungus', 'none', 'spawn', 'compost', { king: 'fungi' }),
     S('oyster', 'mush', 'Pleurotus ostreatus', 'Pleurotaceae', 'nt', 'fungus', 'none', 'spawn', 'straw', { king: 'fungi' }),
     S('shiitake', 'mush', 'Lentinula edodes', 'Omphalotaceae', 'ea', 'fungus', 'none', 'spawn', 'logs', { king: 'fungi' }),
+    /* 01.01 (власник: під куполом — 6 грибів, поза куполом — гриби просто на землі; «все має відповідати дійсності»). Колекція — їстівні види,
+     * тому замість рейші (лікарський, не їжа) — ерінгі, замість мухомора (отруйний) — підберезник. Культурні ростуть на своєму субстраті:
+     * енокі й ерінгі — у пляшках із тирсою, їжовик — на блоці тирси. Дикі (wild: true) — без горщика: білий гриб, підберезник і лисичка
+     * мікоризні — живуть лише в парі з деревом, тому keep: 'host' і стоять біля дерев гаю; опеньок росте на пні й розводиться культурою.
+     * Культурний енокі — східноазійський Flammulina filiformis (відокремлений від європейського F. velutipes 2018 року, Wang et al.). */
+    S('enoki', 'mush', 'Flammulina filiformis', 'Physalacriaceae', 'ea', 'fungus', 'none', 'spawn', 'bottle', { king: 'fungi' }),
+    S('hericium', 'mush', 'Hericium erinaceus', 'Hericiaceae', 'nt', 'fungus', 'none', 'spawn', 'block', { king: 'fungi' }),
+    S('eryngii', 'mush', 'Pleurotus eryngii', 'Pleurotaceae', 'med', 'fungus', 'none', 'spawn', 'bottle', { king: 'fungi' }),
+    S('birchbolete', 'mush', 'Leccinum scabrum', 'Boletaceae', 'nt', 'fungus', 'none', 'host', 'wild', { king: 'fungi', wild: true }),
+    S('chanterelle', 'mush', 'Cantharellus cibarius', 'Cantharellaceae', 'eu', 'fungus', 'none', 'host', 'wild', { king: 'fungi', wild: true }),
+    S('porcini', 'mush', 'Boletus edulis', 'Boletaceae', 'nt', 'fungus', 'none', 'host', 'wild', { king: 'fungi', wild: true }),
+    S('honeyfungus', 'mush', 'Armillaria mellea', 'Physalacriaceae', 'nt', 'fungus', 'none', 'spawn', 'wild', { king: 'fungi', wild: true }),
     // 2 · коренеплоди й цибулини
     S('carrot', 'roots', 'Daucus carota', 'Apiaceae', 'ca', 'biennial', 'bee', 'seed', 'soil'),
     S('beet', 'roots', 'Beta vulgaris', 'Amaranthaceae', 'med', 'biennial', 'wind', 'seed', 'soil'),

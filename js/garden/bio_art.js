@@ -34,6 +34,7 @@ NX.bioArt = (() => {
 
   // ---------- ґрунти лож ----------
   const SOIL = {
+    sawdust(c, x, y, w, h) { R(c, x, y, w, h, '#8a6c44'); for (let n = 0; n < w * h / 26; n++) R(c, x + hh(n, 5) * (w - 3), y + hh(n, 6) * (h - 2), 3, 1, n % 4 === 0 ? '#f0e8d8' : n % 2 ? '#a88858' : '#6a5030'); },   // тирса, пронизана білим міцелієм (енокі, їжовик, ерінгі)
     compost(c, x, y, w, h) { R(c, x, y, w, h, '#2a1f1c'); for (let n = 0; n < w * h / 40; n++) R(c, x + hh(n, 1) * (w - 2), y + hh(n, 2) * (h - 2), 2, 2, n % 3 ? '#3b2c26' : '#d8d0c0'); },
     straw(c, x, y, w, h) { R(c, x, y, w, h, '#1c1a2c'); for (let n = 0; n < 3; n++) { const bx = x + 4 + n * (w - 8) / 3, bw = (w - 8) / 3 - 4; R(c, bx, y + 6, bw, h - 12, '#b89a4a'); R(c, bx, y + 6, bw, 2, '#dcc070'); for (let j = 10; j < h - 8; j += 5) R(c, bx, y + j, bw, 1, '#8a6f2e'); R(c, bx + bw - 2, y + 6, 2, h - 12, '#8a6f2e'); } },
     logs(c, x, y, w, h) { R(c, x, y, w, h, '#1f2a24'); for (let n = 0; n < 3; n++) { const ly = y + 6 + n * (h - 10) / 3, lh = (h - 10) / 3 - 4; R(c, x + 4, ly, w - 8, lh, '#5a3c26'); R(c, x + 4, ly, w - 8, 2, '#7a5636'); R(c, x + 4, ly + lh - 2, w - 8, 2, '#3a2416'); for (let j = 12; j < w - 10; j += 9) R(c, x + j, ly + 2, 1, lh - 4, '#3a2416'); R(c, x + w - 10, ly, 6, lh, '#c8a070'); R(c, x + w - 8, ly + 2, 2, lh - 4, '#8a6a44'); } },
@@ -549,6 +550,7 @@ NX.bioArt = (() => {
   function bed(c, b) {
     const F = 18, NC = B.sector(b.sec).col, PT = POTS[b.sec] || POTS.greens, cx = b.x * TP, cy = b.y * TP, rx = b.rx * TP - 3, ry = b.ry * TP - 3, el = (dx, dy, ax, ay) => { const p = new Path2D(); p.ellipse(cx + dx, cy + dy, ax, ay, 0, 0, Math.PI * 2); return p; };
     const arc = (d, lw, col) => { c.lineWidth = lw; c.strokeStyle = col; c.beginPath(); c.ellipse(cx, cy + d, rx, ry, 0, 0, Math.PI); c.stroke(); };           /* обруч чи пасок, що огинає корпус */
+    if (b.soil === 'wild') { c.fillStyle = 'rgba(4,6,26,.35)'; c.fill(el(2, 5, rx + 2, ry)); c.fillStyle = '#16321e'; c.fill(el(0, 2, rx, ry - 2)); c.save(); c.clip(el(0, 2, rx, ry - 2)); for (let n = 0; n < rx * ry / 5; n++) R(c, cx - rx + hh(n, b.x) * rx * 2, cy - ry + hh(n, b.y + 2) * ry * 2, n % 3 ? 4 : 2, 2, ['#25602c', '#3f8a3a', '#1c4a24', '#5a3a20'][n % 4]); c.restore(); return; }   /* дикий гриб: без горщика — латка моху й лісової підстилки (власник 01.01) */
     c.fillStyle = 'rgba(4,6,26,.5)'; c.fill(el(4, F + 7, rx + 2, ry));                                       // тінь на землі
     c.globalAlpha = .28; c.fillStyle = NC; c.fill(el(0, F + 5, rx + 5, ry + 2)); c.globalAlpha = 1;            // світіння під горщиком
     c.fillStyle = '#15152a'; c.fill(el(0, F + 3, rx - 3, ry - 1));                                             // темний технічний цоколь
@@ -899,9 +901,20 @@ NX.bioArt = (() => {
   };
   /** Скляний купол закритого клімату: задня половина (за експонатами) і передня (перед ними) — між ними видно серцевину. */
   function domeSprite(d, front) {
-    const rx = d.rx * TP, ry = d.ry * TP, Hd = 4.3 * TP, W = rx * 2 + 24, yc = Hd + 34, [cv, c] = mk(W, yc + ry + 14), cx = W / 2, col = d.col;
+    const rx = d.rx * TP, ry = d.ry * TP, Hd = (d.h || 4.3) * TP, W = rx * 2 + 24, yc = Hd + 34, [cv, c] = mk(W, yc + ry + 14), cx = W / 2, col = d.col;
     const sil = new Path2D(); sil.ellipse(cx, yc, rx, Hd, 0, Math.PI, Math.PI * 2); sil.ellipse(cx, yc, rx, ry, 0, 0, Math.PI);
     const arc = (ax, ay, a0, a1, w, st, al, dy = 0) => { c.beginPath(); c.ellipse(cx, yc + dy, ax, ay, 0, a0, a1); c.lineWidth = w; c.strokeStyle = st; c.globalAlpha = al; c.stroke(); c.globalAlpha = 1; };
+    if (!front && d.open) {                                                                                 /* ВІДКРИТИЙ КУПОЛ (власник 01.01): скляна лише задня половина — чверть кулі за грядками, спереду відкрита арка */
+      const back = new Path2D(); back.ellipse(cx, yc, rx, Hd, 0, Math.PI, Math.PI * 2); back.ellipse(cx, yc, rx, ry, 0, 0, Math.PI, true); back.closePath();   // між аркою й заднім краєм підлоги
+      c.globalAlpha = .17; c.fillStyle = col; c.fill(back, 'evenodd'); c.globalAlpha = 1;
+      c.save(); c.clip(back, 'evenodd'); c.globalAlpha = .06; c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(cx - rx * .62, yc); c.lineTo(cx - rx * .3, yc - Hd); c.lineTo(cx - rx * .1, yc - Hd); c.lineTo(cx - rx * .42, yc); c.fill(); c.globalAlpha = 1; c.restore();
+      for (const k of [.28, .55, .8]) arc(rx * k, Hd, Math.PI, Math.PI * 2, 2, '#c8c4f0', .3);                                                              // меридіани скла
+      for (const h of [.4, .7, .9]) { const q = Math.sqrt(1 - h * h); arc(rx * q, ry * q, Math.PI, Math.PI * 2, 2, '#c8c4f0', .3, -Hd * h); }              // паралелі — лише задні половини кілець
+      arc(rx, ry, Math.PI, Math.PI * 2, 6, '#2a2748', 1); arc(rx, ry, Math.PI, Math.PI * 2, 3, '#6a65a8', 1);                                            // задній цоколь
+      arc(rx, Hd, Math.PI, Math.PI * 2, 7, '#2a2748', 1); arc(rx, Hd, Math.PI, Math.PI * 2, 4, '#8480c4', 1); arc(rx - 1, Hd - 1, Math.PI, Math.PI * 2, 1.5, col, .9); arc(rx - 3, Hd - 3, Math.PI * 1.08, Math.PI * 1.4, 2, '#ffffff', .45);   // передня арка-рама з неоновою ниткою
+      for (const s of [-1, 1]) { R(c, cx + s * rx - 5, yc - 4, 10, 12, '#2a2748'); R(c, cx + s * rx - 5, yc - 4, 10, 2, '#8480c4'); R(c, cx + s * rx - 2, yc + 1, 4, 2, col); }   // п'яти арки
+      roof(c, cx, yc - Hd - 22, 54, 16, '#4a2468', '#6a3690'); R(c, cx - 6, yc - Hd - 6, 12, 8, '#2a2748');
+      return { cv, ox: cx, oy: yc - ry, glow: [col, 0, ry - Hd * .45, rx * .9, .13] }; }
     if (!front) { c.globalAlpha = .13; c.fillStyle = col; c.fill(sil); c.globalAlpha = 1; arc(rx, ry, Math.PI, Math.PI * 2, 4, '#4a4686', 1); for (const k of [.3, .62, .86]) arc(rx * k, Hd, Math.PI, Math.PI * 2, 2, '#8480c4', .28); }
     else { c.save(); c.clip(sil); c.globalAlpha = .07; c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(cx - rx * .7, yc + ry); c.lineTo(cx - rx * .25, yc - Hd); c.lineTo(cx - rx * .02, yc - Hd); c.lineTo(cx - rx * .45, yc + ry); c.fill(); c.globalAlpha = 1; c.restore();
       for (const k of [.3, .62, .86]) arc(rx * k, Hd, Math.PI, Math.PI * 2, 2, '#c8c4f0', .4);
@@ -939,7 +952,7 @@ NX.bioArt = (() => {
       for (const sg of [-1, 1]) { const j0 = H * (.55 + h1(10 + sg) * .2), L = 16 + h1(13 + sg) * 14; for (let q = 0; q < L; q += 2) R(c, xs(j0) + sg * q, by - j0 - RD(q * .7), 4, 2, '#5a3426'); }
       const n = 4 + F(h1(5) * 4), cx0 = xs(H), cy0 = by - H - 12, bl = [[cx0, cy0, 17 + h1(6) * 6]]; for (let i = 0; i < n; i++) { const an = h1(50 + i) * 6.28, d = .5 + .5 * h1(70 + i); bl.push([cx0 + Math.cos(an) * 28 * d, cy0 + 6 + Math.sin(an) * 16 * d, 13 + h1(90 + i) * 9]); }
       crown(bl, g); for (let q = 0; q < 46; q++) { const an = hh(q, sd) * 6.28, d = hh(q, sd + 1); R(c, RD(cx0 + Math.cos(an) * 38 * d), RD(cy0 + 4 + Math.sin(an) * 25 * d), 2, 2, q % 3 ? g[3] : g[4]); }
-    } else { const maple = th.kind === 'maple', P = maple ? MAPLEP : LEAFP, g = P[th.pal != null ? th.pal % P.length : F(h1(1) * P.length)], birch = !maple && h1(2) > .8, tr = 46 + RD(h1(3) * 26), lean = RD((h1(4) - .5) * 18), shape = F(h1(5) * 3), rx = [27, 21, 34][shape] + h1(6) * 7, ry = [24, 33, 18][shape] + h1(7) * 6, cx0 = bx + lean, cy0 = by - tr - ry * .6;
+    } else { const maple = th.kind === 'maple', P = maple ? MAPLEP : LEAFP, g = P[th.pal != null ? th.pal % P.length : F(h1(1) * P.length)], birch = !maple && (th.birch || h1(2) > .8), tr = 46 + RD(h1(3) * 26), lean = RD((h1(4) - .5) * 18), shape = F(h1(5) * 3), rx = [27, 21, 34][shape] + h1(6) * 7, ry = [24, 33, 18][shape] + h1(7) * 6, cx0 = bx + lean, cy0 = by - tr - ry * .6;
       shadow(15); for (let j = 0; j < tr + 8; j += 2) { const x = bx + RD(lean * j / (tr + 8)); R(c, x - 4, by - j - 2, 8, 2, birch ? '#c8c8c0' : maple ? '#4a2a26' : '#3a2a26'); R(c, x - 4, by - j - 2, 2, 2, birch ? '#f0f0e8' : '#5a4034'); if (birch && hh(sd, j) > .78) R(c, x - 1, by - j - 2, 4, 2, '#2a2a30'); }
       const n = 6 + F(h1(8) * 4), bl = [[cx0, cy0, Math.min(rx, ry) * .8]]; for (let i = 0; i < n; i++) { const an = h1(50 + i) * 6.28, d = Math.sqrt(h1(70 + i)); bl.push([cx0 + Math.cos(an) * rx * d * .75, cy0 + Math.sin(an) * ry * d * .7, 12 + h1(90 + i) * 10]); }
       crown(bl, g); for (let q = 0; q < 40; q++) { const an = hh(q, sd * 9) * 6.28, d = hh(q, sd * 7 + 1); R(c, RD(cx0 + Math.cos(an) * rx * d), RD(cy0 + Math.sin(an) * ry * d), 2, 2, q % 3 ? g[3] : g[0]); }

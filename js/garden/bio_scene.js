@@ -47,10 +47,10 @@ NX.bioScene = (() => {
       chunks.push({ cv, x: cx * CW * TP, y: cy * CR * TP }); yield (cy * nx + cx + 1) / (nx * ny);
     }
     for (const th of B.things) if (th.type !== 'door' && th.type !== 'sakura') sprites.push({ th, x: th.c * TP, y: th.r * TP });
-    for (const b of B.beds) sprites.push({ th: { type: 'probe', sec: b.sec }, bed: b, x: (b.x - b.rx * .82) * TP, y: (b.y + b.ry * .72) * TP + 16 });
+    for (const b of B.beds) if (b.soil !== 'wild') sprites.push({ th: { type: 'probe', sec: b.sec }, bed: b, x: (b.x - b.rx * .82) * TP, y: (b.y + b.ry * .72) * TP + 16 });
     for (const b of B.beds) sprites.push({ th: { type: 'plaque', bed: b.id }, x: (b.x + b.rx * .78) * TP, y: (b.y + b.ry * .72) * TP + 16 });
     for (const b of B.beds) if (NX.bioFlora.has(b.id)) sprites.push({ th: { type: 'flora', id: b.id }, sec: b.sec, x: b.x * TP, y: (b.y + b.ry * (NX.bioFlora.front(b.id) ? .5 : PLANT_Y)) * TP, ph: b.x * 7 });   // рослина стоїть у своєму ложі
-    for (const d of B.domes) { sprites.push({ th: { type: 'dome-back', d }, x: d.cx * TP, y: (d.cy - d.ry) * TP }); sprites.push({ th: { type: 'dome-front', d }, x: d.cx * TP, y: (d.cy + d.ry) * TP + 6 }); }
+    for (const d of B.domes) { sprites.push({ th: { type: 'dome-back', d }, x: d.cx * TP, y: (d.cy - d.ry) * TP }); if (!d.open) sprites.push({ th: { type: 'dome-front', d }, x: d.cx * TP, y: (d.cy + d.ry) * TP + 6 }); }
     sprites.push({ th: { type: 'isle' }, fn: isleTree, x: IX, y: IY });                                                    /* сакура острівця-ліфта — за глибиною серед предметів */
     sprites.sort((a, b) => a.y - b.y);
     for (let r = 0; r < B.ROWS; r++) for (let c = 0; c < B.COLS; c++) { const k = B.at(c, r);

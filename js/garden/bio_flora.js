@@ -289,7 +289,7 @@ NX.bioFlora = (() => {
     return { cv, ox: bx, oy: by, bees, bee: 'bumble' };
   }
   const cache = {};
-  const SWAY = { champignon: 0, oyster: 0, shiitake: 0, cucumber: .8, pea: .8, grape: .8, date: 1, fig: 1, pomegranate: 1, banana: 1, cacao: .8, coffee: .8, melon: .6, lettuce: .6, strawberry: .8 };   // на скільки пікселів гойдається верхівка: під куполом вітру майже немає, опора не хитається
+  const SWAY = { champignon: 0, oyster: 0, shiitake: 0, enoki: 0, hericium: 0, eryngii: 0, porcini: 0, birchbolete: 0, chanterelle: 0, honeyfungus: 0, cucumber: .8, pea: .8, grape: .8, date: 1, fig: 1, pomegranate: 1, banana: 1, cacao: .8, coffee: .8, melon: .6, lettuce: .6, strawberry: .8 };   // на скільки пікселів гойдається верхівка: під куполом вітру майже немає, опора не хитається
   function sprite(id) { if (id in cache) return cache[id]; if (!DRAW[id]) return (cache[id] = null); const s = DRAW[id](); outline(s.cv); s.sway = id in SWAY ? SWAY[id] : 2.4; return (cache[id] = s); }
   /** kit — помічники малювання для сусідніх файлів рослин (garden/bio_flora2.js); add — дописати види. */
   /* front(id) — вид зі скляним зрізом ґрунту в передній стінці горщика (коренеплоди): його спрайт прив'язаний до переднього борту */
