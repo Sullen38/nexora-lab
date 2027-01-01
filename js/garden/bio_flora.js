@@ -209,9 +209,13 @@ NX.bioFlora = (() => {
       return { cv, ox: bx, oy: by, bees, bee: 'bumble' }; },
 
     // ===== сектор 4 · зелень і трави: низькі розетки й кущики — кожен зі своїм листком =====
-    lettuce() { const [cv, c] = mk(60, 44), bx = 30, by = 36;
-      for (const [rx, ry, r, col, n] of [[21, 7, 8, LG[0], 9], [15, 6, 7, LG[1], 8], [9, 5, 6, LG[2], 6]]) for (let k = 0; k < n; k++) { const a = k / n * 6.283 + rx, x = bx + Math.cos(a) * rx, y = by - 9 + Math.sin(a) * ry - (21 - rx) * .5; blob(c, x, y, r, col); for (let j = 0; j < 5; j++) R(c, x - r + 1 + j * (r * .45), y - r + (j % 2) * 2, 2, 1, LG[3]); R(c, x - 1, y + r - 3, 3, 1, LG[0]); }   // головка: хвилясте листя шарами — від темнішого зовнішнього до світлого серця
-      blob(c, bx, by - 17, 6, '#a8ee90'); R(c, bx - 4, by - 21, 5, 2, '#d8ffc0'); R(c, bx - 6, by - 14, 12, 1, LG[1]);
+    lettuce() { const [cv, c] = mk(60, 44), bx = 30, by = 36, O = ['#164c24', LG[0], LG[1], LG[2]], I = [LG[0], LG[1], LG[2], '#c8f8a8'];
+      // Д5: маслянистий качанний салат — широке хвилясте листя чашею довкола щільного світлого серця; на кожному листку жилка й оборка по краю
+      const lf = (dx, dy, rx, ry, Q) => { const x = bx + dx, y = by - 8 + dy; ball(c, x, y, rx, ry, Q); line(c, bx + dx * .25, by - 4, x - dx * .08, y - ry * .35, Q[3], 1);
+        for (let k = 0; k <= rx * 2.4; k++) { const t = Math.PI + k / (rx * 2.4) * Math.PI; R(c, x + Math.cos(t) * rx, y + Math.sin(t) * ry, 1, 1, k % 3 === 0 ? Q[0] : k % 3 === 1 ? Q[3] : Q[2]); } };
+      lf(-18, 3, 9, 6, O); lf(18, 3, 9, 6, O); lf(-11, -3, 9, 7, O); lf(11, -3, 9, 7, O); lf(-6, -9, 8, 7, I); lf(6, -9, 8, 7, I);
+      ball(c, bx, by - 15, 7, 7, [LG[1], LG[2], '#a8ee90', '#e4ffd0']); for (const d of [-1, 1]) for (let j = 0; j < 8; j++) R(c, bx + d * (2 + Math.sin(j / 8 * 3.14) * 3), by - 20 + j, 1, 1, LG[1]);   // серце: листки щільно загорнуті один в один
+      lf(-7, 5, 8, 5, I); lf(8, 5, 8, 5, I); lf(0, 6, 7, 4, [LG[0], LG[1], LG[2], '#c8f8a8']);
       return { cv, ox: bx, oy: by }; },
     spinach() { const [cv, c] = mk(76, 62), bx = 38, by = 54, PD = ['#082c1a', '#104a26', '#1f7038', '#4aa058'];
       // розетка: лист-стріла на довгому черешку — найширший біля основи, з двома лопатями назад; пластинка зморшкувата. Зовнішнє листя лежить, молоде стоїть
@@ -230,10 +234,15 @@ NX.bioFlora = (() => {
       [[40, -1.57, 26, 0], [38, -2.2, 34, .25], [38, -.94, 34, .25], [34, -2.75, 38, .6], [34, -.4, 38, .6], [30, -3.2, 34, .9], [30, .06, 34, .9], [40, -1.88, 28, .1], [40, -1.26, 28, .1]].forEach(q => fr(...q));
       return { cv, ox: bx, oy: by }; },
     arugula() { const [cv, c] = mk(60, 46), bx = 30, by = 38;
-      [[-2.9, 16], [-2.5, 19], [-2.1, 21], [-1.7, 22], [-1.3, 22], [-.95, 20], [-.6, 18], [-.2, 15]].forEach(([a, l]) => { line(c, bx, by - 2, bx + Math.cos(a) * l, by - 2 + Math.sin(a) * l, LG[2], 1); for (const u of [.35, .55, .75]) for (const d of [1.25, -1.25]) leaf(c, bx + Math.cos(a) * l * u, by - 2 + Math.sin(a) * l * u, a + d, 4 + u * 2, 3, LG, .5); leaf(c, bx + Math.cos(a) * l * .8, by - 2 + Math.sin(a) * l * .8, a, 8, 6, LG, .55); });   // глибоко розсічений лист: вузькі бічні лопаті й більша верхівкова
+      [[-2.9, 16], [-2.5, 19], [-2.1, 21], [-1.7, 22], [-1.3, 22], [-.95, 20], [-.6, 18], [-.2, 15]].forEach(([a, l]) => { line(c, bx, by - 2, bx + Math.cos(a) * l, by - 2 + Math.sin(a) * l, LG[2], 1); for (const u of [.35, .55, .75]) for (const d of [1.25, -1.25]) leaf(c, bx + Math.cos(a) * l * u, by - 2 + Math.sin(a) * l * u, a + d, 4 + u * 2, 3, LG, .5); leaf(c, bx + Math.cos(a) * l * .8, by - 2 + Math.sin(a) * l * .8, a, 8, 6, LG, .55);
+        for (let i = 2; i < l + 5; i++) R(c, bx + Math.cos(a) * i, by - 2 + Math.sin(a) * i, 1, 1, i % 4 === 3 ? LG[2] : '#d0f8b8'); });   // глибоко розсічений лист: вузькі бічні лопаті й більша верхівкова, світла середня жилка
+      for (let i = 0; i < 30; i++) R(c, bx + 2 + Math.sin(i * .2) * 1.5, by - 6 - i, 1, 1, '#7ab868');                                                 // Д5: стрілка — рукола швидко «йде в цвіт»
+      for (const [dx, dy] of [[2, -37], [-3, -31], [6, -29]]) { R(c, bx + dx - 2, by + dy, 5, 1, '#f8f4d8'); R(c, bx + dx, by + dy - 2, 1, 5, '#f8f4d8'); R(c, bx + dx, by + dy, 1, 1, '#8a5a3a'); R(c, bx + dx - 2, by + dy, 1, 1, '#d8d0a8'); }   // кремові квітки хрестом із темними жилками — родина капустяних
       return { cv, ox: bx, oy: by }; },
-    parsley() { const [cv, c] = mk(60, 50), bx = 30, by = 42, P = ['#156a26', '#2a9a3a', '#5ad060'];
-      for (let n = 0; n < 17; n++) { const a = -2.95 + n * .172 + (n % 2) * .05, l = 14 + hh(n, 7) * 14, ex = bx + Math.cos(a) * l, ey = by - 2 + Math.sin(a) * l * 1.15; line(c, bx, by - 2, ex, ey, '#3aa848', 1); for (const [dx, dy] of [[-3, 1], [3, 1], [0, -3]]) { blob(c, ex + dx, ey + dy, 3, P[(n + dx + 3) % 2]); R(c, ex + dx - 1, ey + dy - 3, 1, 1, P[2]); R(c, ex + dx + 1, ey + dy - 3, 1, 1, P[2]); R(c, ex + dx, ey + dy + 1, 1, 2, P[0]); } }   // густа купина: на кожному черешку — трійчастий зубчастий листочок
+    parsley() { const [cv, c] = mk(60, 50), bx = 30, by = 42, PB = ['#0e4a1c', '#1c7a2c', '#34a044', '#6ad060'], PF = ['#156a26', '#2a9a3a', '#4cc054', '#b0f898'];
+      // Д5: кучерява петрушка — на кожному довгому черешку трійчастий лист із зубчастих часточок; задні листки темніші, передні світлі
+      [[9, 19, 9, PB, '#2f8a3a', 5], [8, 12, 7, PF, '#4aa850', 5], [7, 5, 6, PF, '#58b858', 4.4]].forEach(([N, l0, dl, Q, sc, sz], tier) => { for (let n = 0; n < N; n++) { const a = -2.9 + (n + (tier % 2) * .5) * 2.66 / (N - 1 + (tier % 2)), l = l0 + hh(n, 7 + tier) * dl, ex = bx + Math.cos(a) * l, ey = by - 2 + Math.sin(a) * l * 1.1; line(c, bx + (n - N / 2) * .5, by - 2, ex, ey, sc, 1);
+          for (const d of [-1, 1, 0]) { const lx = ex + Math.cos(a + d) * 1.5, ly = ey + Math.sin(a + d) * 1.5; leaf(c, lx, ly, a + d, sz, sz, Q, .55, .8); R(c, lx + Math.cos(a + d) * (sz - 1), ly + Math.sin(a + d) * (sz - 1), 1, 1, Q[3]); } } });
       return { cv, ox: bx, oy: by }; },
     basil() { const [cv, c] = mk(76, 74), bx = 38, by = 68, bees = [], P = ['#0f4a24', '#1c7a34', '#3aae4c', '#a8f0a0'], PD = ['#0a3a1c', '#146028', '#2a8a3c', '#6ac870'];
       // кущик із трьох чотиригранних стебел; листя супротивними парами, кожна пара навхрест до попередньої, пластинка опукла й блискуча
