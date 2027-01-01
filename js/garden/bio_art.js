@@ -567,10 +567,43 @@ NX.bioArt = (() => {
   /** Основа скляного купола на землі: кільце фундаменту й підсвічена підлога (сам купол — спрайти dome-back і dome-front). */
   function domeBase(c, d) {
     const cx = d.cx * TP, cy = d.cy * TP, rx = d.rx * TP, ry = d.ry * TP, el = (ax, ay) => { const p = new Path2D(); p.ellipse(cx, cy, ax, ay, 0, 0, Math.PI * 2); return p; };
+    if (d.open) return domeFloor(c, d, cx, cy, rx, ry);
     c.fillStyle = '#17142e'; c.fill(el(rx + 4, ry + 4)); c.fillStyle = '#4a4686'; c.fill(el(rx + 1, ry + 1)); c.fillStyle = d.sec === 'dry' ? '#6a5a40' : d.sec === 'mush' ? '#141a30' : '#0c2e22'; c.fill(el(rx - 6, ry - 5));
     c.save(); c.clip(el(rx - 6, ry - 5)); const g = GR[B.sector(d.sec).n]; for (let n = 0; n < 160; n++) R(c, cx - rx + hh(n, d.cx) * rx * 2, cy - ry + hh(n, d.cy + 3) * ry * 2, n % 2 ? 5 : 3, 2, g[1 + n % 4]); c.restore();
     A(c, .7); c.lineWidth = 2; c.strokeStyle = d.col; c.setLineDash([8, 6]); c.stroke(el(rx - 3, ry - 2)); c.setLineDash([]); A(c, 1);
   }
+
+  /** ВІДКРИТИЙ КУПОЛ ГРИБІВ — ОСНОВА (власник 02.01: «пропрацювати куполку, бо вона не дороблена»). Усе, що лежить на землі:
+   *  литий цоколь-кільце з болтами й неоновою ниткою; підлога — темна плитка зі швами; жолоб стоку по колу під цоколем і лінійна
+   *  решітка стоку між рядами лож (конденсат і туман мають кудись стікати); тьмяне синє світло (грибам сонце не потрібне);
+   *  по передньому, відкритому боці цоколя — сопла повітряної завіси (сам потік малює сцена: bio_scene.js, care). */
+  function domeFloor(c, d, cx, cy, rx, ry) {
+    const el = (ax, ay, dy = 0) => { const p = new Path2D(); p.ellipse(cx, cy + dy, ax, ay, 0, 0, Math.PI * 2); return p; }, col = d.col;
+    A(c, .45); c.fillStyle = '#04061a'; c.fill(el(rx + 11, ry + 9, 7)); A(c, 1);                                            // тінь цоколя на землі
+    c.fillStyle = '#14122a'; c.fill(el(rx + 8, ry + 7, 5)); c.fillStyle = '#2a2748'; c.fill(el(rx + 8, ry + 7, 2));          // бік цоколя (видно спереду)
+    c.fillStyle = '#4a4686'; c.fill(el(rx + 8, ry + 7)); c.fillStyle = '#6a65a8'; c.fill(el(rx + 6, ry + 5, -1)); c.fillStyle = '#4a4686'; c.fill(el(rx + 3, ry + 3));   // верх цоколя: світла фаска ззовні
+    c.fillStyle = '#17142e'; c.fill(el(rx - 1, ry - 1, 1));                                                                  // внутрішня стінка цоколя
+    const fl = el(rx - 4, ry - 3, 2); c.fillStyle = '#121830'; c.fill(fl);
+    c.save(); c.clip(fl);
+    const TW = 28, TH = 12, y0 = Math.floor((cy - ry) / TH) * TH;                                                            // плитка: ряди зі зсувом, у кожної свій відтінок
+    for (let y = y0, j = 0; y < cy + ry + TH; y += TH, j++) { const off = j % 2 ? TW / 2 : 0;
+      for (let x = Math.floor((cx - rx) / TW) * TW - off; x < cx + rx + TW; x += TW) { const n = hh(x * .13 + 3, y * .29 + d.cx); R(c, x, y, TW, TH, n > .8 ? '#1a2342' : n < .22 ? '#0e1428' : '#141b36'); R(c, x + 1, y + 1, TW - 2, 1, n > .5 ? '#232e56' : '#1b2446'); if (n > .9) R(c, x + 6, y + 5, 9, 2, '#2a3868'); }
+      for (let x = Math.floor((cx - rx) / TW) * TW - off; x < cx + rx + TW; x += TW) R(c, x, y, 1, TH, '#080c1e'); R(c, cx - rx, y, rx * 2, 1, '#080c1e'); }
+    const g = c.createRadialGradient(cx, cy - ry * .15, 8, cx, cy - ry * .15, rx * .9); g.addColorStop(0, 'rgba(96,140,255,.20)'); g.addColorStop(.6, 'rgba(96,140,255,.07)'); g.addColorStop(1, 'rgba(96,140,255,0)'); c.fillStyle = g; c.fillRect(cx - rx, cy - ry, rx * 2, ry * 2 + 4);   // тьмяне синє світло
+    A(c, .5); c.lineWidth = 12; c.strokeStyle = '#04061a'; c.beginPath(); c.ellipse(cx, cy + 2, rx - 4, ry - 3, 0, Math.PI, Math.PI * 2); c.stroke(); A(c, 1);   // тінь під заднім склом
+    c.restore();
+    c.lineWidth = 4; c.strokeStyle = '#070a1a'; c.stroke(el(rx - 8, ry - 6, 2));                                              // жолоб стоку по колу
+    for (let a = 0; a < 6.283; a += .075) R(c, cx + Math.cos(a) * (rx - 8) - 1, cy + 2 + Math.sin(a) * (ry - 6) - 1, 2, 2, '#2c3560');   // решітка жолоба
+    const inb = B.beds.filter(b => b.sec === d.sec && Math.pow((b.x - d.cx) / d.rx, 2) + Math.pow((b.y - d.cy) / d.ry, 2) < 1), ys = [...new Set(inb.map(b => b.y))].sort((a, b) => a - b);
+    for (let n = 1; n < ys.length; n++) { const y = Math.round(((ys[n - 1] + ys[n]) / 2 + .32) * TP), hw = (rx - 12) * Math.sqrt(Math.max(0, 1 - Math.pow((y - cy - 2) / (ry - 6), 2)));   // лінійний стік між рядами лож
+      R(c, cx - hw, y - 4, hw * 2, 8, '#070a1a'); R(c, cx - hw, y - 4, hw * 2, 1, '#3a4478'); R(c, cx - hw, y + 3, hw * 2, 1, '#1c2448'); for (let x = cx - hw + 3; x < cx + hw - 3; x += 5) R(c, x, y - 2, 2, 4, '#2c3560');
+      for (let x = cx - hw + 30; x < cx + hw - 20; x += 64) { R(c, x, y - 1, 3, 2, col); } }
+    A(c, .9); c.lineWidth = 1.5; c.strokeStyle = col; c.stroke(el(rx + 1, ry + 1)); A(c, 1);                                  // неонова нитка по цоколю
+    for (let n = 0; n < 28; n++) { const a = n / 28 * 6.283 + .11; R(c, cx + Math.cos(a) * (rx + 6) - 1, cy - 1 + Math.sin(a) * (ry + 5) - 1, 3, 3, '#17142e'); R(c, cx + Math.cos(a) * (rx + 6) - 1, cy - 1 + Math.sin(a) * (ry + 5) - 1, 2, 1, '#a8a4e0'); }   // болти цоколя
+    for (const a of domeJets(d)) { const x = cx + Math.cos(a) * (rx + 5), y = cy + Math.sin(a) * (ry + 4); R(c, x - 4, y - 2, 8, 5, '#15152a'); R(c, x - 3, y - 2, 6, 1, '#6a65a8'); R(c, x - 2, y, 4, 1, '#8aeaff'); }   // сопла повітряної завіси
+  }
+  /** Кути сопел повітряної завіси на передньому боці цоколя відкритого купола (ті самі місця бере сцена для потоку). */
+  function domeJets(d) { const o = []; for (let n = 0; n < 23; n++) o.push(Math.PI * (.05 + .9 * n / 22)); return o; }
 
   // ---------- магістралі систем ----------
   /** КОМУНІКАЦІЇ (етап 6 запуску графіки): труби води й кабелі живлення — помітні споруди, а не тонкі лінії. Магістраль —
@@ -901,20 +934,35 @@ NX.bioArt = (() => {
   };
   /** Скляний купол закритого клімату: задня половина (за експонатами) і передня (перед ними) — між ними видно серцевину. */
   function domeSprite(d, front) {
-    const rx = d.rx * TP, ry = d.ry * TP, Hd = (d.h || 4.3) * TP, W = rx * 2 + 24, yc = Hd + 34, [cv, c] = mk(W, yc + ry + 14), cx = W / 2, col = d.col;
+    const rx = d.rx * TP, ry = d.ry * TP, Hd = (d.h || 4.3) * TP, W = rx * 2 + 24, yc = Hd + (d.open ? 24 + Math.ceil(Math.hypot(Hd, ry) - Hd) : 34), [cv, c] = mk(W, yc + ry + 14), cx = W / 2, col = d.col;
     const sil = new Path2D(); sil.ellipse(cx, yc, rx, Hd, 0, Math.PI, Math.PI * 2); sil.ellipse(cx, yc, rx, ry, 0, 0, Math.PI);
     const arc = (ax, ay, a0, a1, w, st, al, dy = 0) => { c.beginPath(); c.ellipse(cx, yc + dy, ax, ay, 0, a0, a1); c.lineWidth = w; c.strokeStyle = st; c.globalAlpha = al; c.stroke(); c.globalAlpha = 1; };
     if (!front && d.open) {                                                                                 /* ВІДКРИТИЙ КУПОЛ (власник 01.01): скляна лише задня половина — чверть кулі за грядками, спереду відкрита арка */
-      const back = new Path2D(); back.ellipse(cx, yc, rx, Hd, 0, Math.PI, Math.PI * 2); back.ellipse(cx, yc, rx, ry, 0, 0, Math.PI, true); back.closePath();   // між аркою й заднім краєм підлоги
-      c.globalAlpha = .17; c.fillStyle = col; c.fill(back, 'evenodd'); c.globalAlpha = 1;
-      c.save(); c.clip(back, 'evenodd'); c.globalAlpha = .06; c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(cx - rx * .62, yc); c.lineTo(cx - rx * .3, yc - Hd); c.lineTo(cx - rx * .1, yc - Hd); c.lineTo(cx - rx * .42, yc); c.fill(); c.globalAlpha = 1; c.restore();
-      for (const k of [.28, .55, .8]) arc(rx * k, Hd, Math.PI, Math.PI * 2, 2, '#c8c4f0', .3);                                                              // меридіани скла
-      for (const h of [.4, .7, .9]) { const q = Math.sqrt(1 - h * h); arc(rx * q, ry * q, Math.PI, Math.PI * 2, 2, '#c8c4f0', .3, -Hd * h); }              // паралелі — лише задні половини кілець
+      /* Геометрія чесна (02.01): це чверть кулі, на яку дивимось трохи зверху, тож спина купола видна й НАД передньою аркою. Точка скла з
+       * азимутом f (0…π, позаду) і висотою h: x = rx·q·cos f, y = Hd·h + ry·q·sin f, q = √(1 − h²). Ребра-меридіани сходяться у верхівці
+       * й СТАЮТЬ НА ЗАДНІЙ ЦОКОЛЬ (раніше впиралися в середину підлоги); пояси — горизонтальні кільця; вузли — точно на перетинах. */
+      const P = (f, h) => { const q = Math.sqrt(Math.max(0, 1 - h * h)); return [cx + rx * q * Math.cos(f), yc - Hd * h - ry * q * Math.sin(f)]; };
+      const top = x => { let m = 0; for (let i = 0; i <= 40; i++) { const f = Math.PI / 2 * i / 40, cf = Math.cos(f), q = cf > 1e-6 ? Math.abs(x) / (rx * cf) : (x ? 2 : 0); if (q > 1) break; m = Math.max(m, Hd * Math.sqrt(1 - q * q) + ry * q * Math.sin(f)); } return m; };
+      const back = new Path2D(); back.moveTo(cx - rx, yc); for (let x = -rx; x <= rx; x += 2) back.lineTo(cx + x, yc - top(x)); back.lineTo(cx + rx, yc); back.ellipse(cx, yc, rx, ry, 0, 0, Math.PI, true); back.closePath();   // від заднього краю підлоги до обрису спини купола
+      const ev = 'nonzero', poly = (pts, w, st, al) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.lineWidth = w; c.strokeStyle = st; c.globalAlpha = al; c.stroke(); c.globalAlpha = 1; };
+      c.globalAlpha = .24; c.fillStyle = col; c.fill(back, ev); c.globalAlpha = 1;
+      c.save(); c.clip(back, ev); c.globalAlpha = .06; c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(cx - rx * .62, yc); c.lineTo(cx - rx * .3, yc - Hd - ry); c.lineTo(cx - rx * .1, yc - Hd - ry); c.lineTo(cx - rx * .42, yc); c.fill(); c.globalAlpha = 1; c.restore();
+      c.save(); c.clip(back, ev);                                                                                                                         // конденсат на склі: краплі й доріжки від тих, що стекли (унизу густіше)
+      for (let n = 0; n < 170; n++) { const u = hh(n, 41) * 2 - 1, v = Math.pow(hh(n, 42), 1.6), x = cx + u * rx * .97, y = yc - ry * .3 - v * (Hd + ry * .6) * .9, k = hh(n, 43); c.globalAlpha = k > .8 ? .2 : .5; R(c, x, y, 1, k > .8 ? 5 + k * 6 : 2, '#e8f4ff'); if (k > .8) { c.globalAlpha = .6; R(c, x, y + 5 + k * 6, 2, 2, '#f4fbff'); } }
+      c.globalAlpha = 1; c.restore();
+      { const o = []; for (let x = -rx; x <= rx; x += 2) o.push([cx + x, yc - top(x)]); poly(o, 3, '#2a2748', .6); poly(o, 1.5, '#c8c4f0', .55); }               // обрис спини купола
+      const FS = [30, 60, 90, 120, 150].map(v => v * Math.PI / 180), HS = [.38, .68, .9];
+      for (const f of FS) { const o = []; for (let i = 0; i <= 30; i++) o.push(P(f, Math.sin(i / 30 * Math.PI / 2))); poly(o, 4, '#2a2748', .5); poly(o, 1.5, '#c8c4f0', .6); }      // ребра каркаса: темний профіль і світла кромка
+      for (const h of HS) { const o = []; for (let i = 0; i <= 36; i++) o.push(P(i / 36 * Math.PI, h)); poly(o, 4, '#2a2748', .5); poly(o, 1.5, '#c8c4f0', .6); }                   // пояси — задні половини кілець
+      for (const f of FS) for (const h of HS) { const [x, y] = P(f, h); R(c, x - 3, y - 3, 6, 6, '#2a2748'); R(c, x - 2, y - 2, 4, 4, '#8480c4'); R(c, x - 2, y - 2, 2, 1, '#e8e4ff'); }   // вузли на перетинах
+      for (const f of FS) { const [x, y] = P(f, 0); R(c, x - 4, y - 5, 8, 7, '#2a2748'); R(c, x - 4, y - 5, 8, 1, '#8480c4'); }                                       // башмаки ребер на задньому цоколі
+      for (const k of [-.55, 0, .55]) { const x = cx + rx * k, y = yc - Hd * Math.sqrt(1 - k * k) + 5; R(c, x - 1, y, 2, 9, '#2a2748'); R(c, x - 6, y + 9, 12, 4, '#24214a'); R(c, x - 6, y + 9, 12, 1, '#6a65a8'); R(c, x - 4, y + 13, 8, 2, '#7aa8ff'); R(c, x - 2, y + 13, 3, 1, '#dfeaff'); }   // три тьмяні сині світильники на арці
       arc(rx, ry, Math.PI, Math.PI * 2, 6, '#2a2748', 1); arc(rx, ry, Math.PI, Math.PI * 2, 3, '#6a65a8', 1);                                            // задній цоколь
-      arc(rx, Hd, Math.PI, Math.PI * 2, 7, '#2a2748', 1); arc(rx, Hd, Math.PI, Math.PI * 2, 4, '#8480c4', 1); arc(rx - 1, Hd - 1, Math.PI, Math.PI * 2, 1.5, col, .9); arc(rx - 3, Hd - 3, Math.PI * 1.08, Math.PI * 1.4, 2, '#ffffff', .45);   // передня арка-рама з неоновою ниткою
-      for (const s of [-1, 1]) { R(c, cx + s * rx - 5, yc - 4, 10, 12, '#2a2748'); R(c, cx + s * rx - 5, yc - 4, 10, 2, '#8480c4'); R(c, cx + s * rx - 2, yc + 1, 4, 2, col); }   // п'яти арки
+      arc(rx, Hd, Math.PI, Math.PI * 2, 9, '#17142e', 1); arc(rx, Hd, Math.PI, Math.PI * 2, 7, '#2a2748', 1); arc(rx, Hd, Math.PI, Math.PI * 2, 4, '#8480c4', 1); arc(rx - 1, Hd - 1, Math.PI, Math.PI * 2, 1.5, col, .9); arc(rx - 3, Hd - 3, Math.PI * 1.08, Math.PI * 1.4, 2, '#ffffff', .45);   // передня арка-рама з неоновою ниткою
+      for (let n = 1; n < 16; n++) { const a = Math.PI + n / 16 * Math.PI, x = cx + Math.cos(a) * rx, y = yc + Math.sin(a) * Hd; R(c, x - 3, y - 3, 6, 6, '#2a2748'); R(c, x - 2, y - 2, 4, 3, '#a8a4e0'); }   // стики секцій арки
+      for (const s of [-1, 1]) { const x = cx + s * rx; R(c, x - 9, yc - 2, 18, 14, '#17142e'); R(c, x - 8, yc - 8, 16, 18, '#2a2748'); R(c, x - 8, yc - 8, 16, 2, '#8480c4'); R(c, x - 8, yc - 8, 2, 18, '#4a4686'); R(c, x - 3, yc - 3, 6, 3, col); R(c, x - 5, yc + 5, 2, 2, '#a8a4e0'); R(c, x + 3, yc + 5, 2, 2, '#a8a4e0'); }   // п'яти арки — анкерні блоки
       roof(c, cx, yc - Hd - 22, 54, 16, '#4a2468', '#6a3690'); R(c, cx - 6, yc - Hd - 6, 12, 8, '#2a2748');
-      return { cv, ox: cx, oy: yc - ry, glow: [col, 0, ry - Hd * .45, rx * .9, .13] }; }
+      return { cv, ox: cx, oy: yc - ry, glow: ['#6a8cff', 0, ry - Hd * .4, rx * .9, .15] }; }
     if (!front) { c.globalAlpha = .13; c.fillStyle = col; c.fill(sil); c.globalAlpha = 1; arc(rx, ry, Math.PI, Math.PI * 2, 4, '#4a4686', 1); for (const k of [.3, .62, .86]) arc(rx * k, Hd, Math.PI, Math.PI * 2, 2, '#8480c4', .28); }
     else { c.save(); c.clip(sil); c.globalAlpha = .07; c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(cx - rx * .7, yc + ry); c.lineTo(cx - rx * .25, yc - Hd); c.lineTo(cx - rx * .02, yc - Hd); c.lineTo(cx - rx * .45, yc + ry); c.fill(); c.globalAlpha = 1; c.restore();
       for (const k of [.3, .62, .86]) arc(rx * k, Hd, Math.PI, Math.PI * 2, 2, '#c8c4f0', .4);
@@ -1365,5 +1413,5 @@ NX.bioArt = (() => {
     for (let n = 0; n < 220; n++) { const b = hh(n, 51); c.fillStyle = b > .9 ? '#ffffff' : b > .6 ? '#b8c8ff' : '#5a64a8'; c.fillRect(Math.floor(hh(n, 52) * W), Math.floor(hh(n, 53) * H), b > .93 ? px * 2 : px, b > .93 ? px * 2 : px); }
     return cv;
   }
-  return { DRIP, EMIT, S, TP, paint, sprite, glowSprite, planet, sky, mountain, rise, hh, stairBox, wetAt, fallSpans, moonBox };
+  return { DRIP, EMIT, S, TP, paint, sprite, glowSprite, planet, sky, mountain, rise, hh, stairBox, wetAt, fallSpans, moonBox, domeJets };
 })();

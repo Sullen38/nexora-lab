@@ -108,7 +108,7 @@
    * задня половина, перед відкритий. Під куполом 6 культурних грибів сіткою 3×2 (як 6 грядок зелені); поза куполом — дикі просто на землі
    * (ґрунт 'wild' — без горщика): мікоризні підберезник, лисичка й білий гриб — угорі, біля дерев гаю; опеньок на пні — унизу. */
   B.addModule(sector(1, 3, false, [['champignon', 'i', .8, 'compost'], ['oyster', 'i', .8, 'straw'], ['shiitake', 'i', .8, 'logs'], ['enoki', 'i', .8, 'sawdust'], ['hericium', 'i', .8, 'sawdust'], ['eryngii', 'i', .8, 'sawdust'],
-    ['birchbolete', -125, .9, 'wild'], ['chanterelle', -90, .9, 'wild'], ['porcini', -55, .9, 'wild'], ['honeyfungus', 125, .95, 'wild']], { col: '#b48cff', rx: RINGX - PW / 2 - .3, ry: RINGY - PW / 2 - .25, h: 6.2, open: true,
+    ['birchbolete', -125, .9, 'wild'], ['chanterelle', -90, .9, 'wild'], ['porcini', -55, .9, 'wild'], ['honeyfungus', 125, .95, 'wild']], { col: '#b48cff', rx: RINGX - PW / 2 - .3, ry: RINGY - PW / 2 - .25, h: 5.6, open: true,
     slots: [[-3.5, -1.8], [0, -1.8], [3.5, -1.8], [-3.5, 1.05], [0, 1.05], [3.5, 1.05]] }));   /* 02.01 (власник: «не мають виходити за межі радіуса купола»): ложа менші (.95 → .8) і зібрані тісніше — кожне цілком на підлозі купола */
   B.addModule(sector(2, 2, false, [['carrot', 'i', 1.05, 'earth'], ['beet', 'i', 1.05, 'earth'], ['radish', 'i', 1.05, 'earth'], ['onion', 'i', 1.05, 'earth'], ['potato', -55, 1.2, 'ridge'], ['garlic', -125, 1.05, 'earth']]));
   B.addModule(sector(3, 1, true, [['wheat', 'i', 1.1, 'dry'], ['buckwheat', 'i', 1.1, 'dry'], ['barley', 'i', 1.1, 'dry'], ['maize', -125, 1.1, 'dry'], ['sunflower', -55, 1.15, 'dry'], ['pea', -90, 1.05, 'dry'], ['rice', 55, 1.35, 'paddy']]));
