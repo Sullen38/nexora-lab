@@ -88,7 +88,7 @@
       /* окремої стежки до причалу немає: вона стирчала всередину кільця й ішла в нікуди (власник 28.12) — причал стоїть біля самого кільця */
       if (tier > 0) { const e = 3 - tier, ex = 2, ey = E[e](right ? CW - ex : ex), ME = pts => (right ? M(pts) : pts);   // сходи вниз край світу — другий шлях між терасами
         B.stroke('out' + sn, ME([[z(9) - RINGX, cy + .6], [ex, cy + 4], [ex, ey + 1], [ex, ey + B.WALL + 1.4], [z(9) - RINGX, CY[3 - tier + 1] - .6]]), PW); B.stair('so' + sn, e, right ? CW - ex : ex, 4, { ramp: true, col: s.col, sec: s.id });   /* голографічний ліфт кольору своєї зони (власник 29.12) */ }
-      const ins = list.filter(l => l[1] === 'i'), slots = inner(ins.length, ins.length ? ins[0][2] : 1, dome); let k = 0;
+      const ins = list.filter(l => l[1] === 'i'), slots = dome && dome.slots || inner(ins.length, ins.length ? ins[0][2] : 1, dome); let k = 0;
       for (const [id, at, r, soil] of list) {
         if (at === 'i') { const p = slots[k++]; B.bed(id, s, cx + (right ? -p[0] : p[0]), cy + p[1], r, soil); }
         else { /* горщик довкола кільця стоїть РІВНО ПОСЕРЕДИНІ між бруківкою кільця й скелею позаду (або краєм тераси спереду) — власник 28.12: «щоб відстань між стіною і бруківкою була однакова, щоб не були ближче до бруківки» */
@@ -107,8 +107,9 @@
   /* ЗОНА ГРИБІВ (власник 01.01): купол розтягнуто до внутрішнього краю бруківки кільця, верхівка не вища за верхній край бруківки; скляна лише
    * задня половина, перед відкритий. Під куполом 6 культурних грибів сіткою 3×2 (як 6 грядок зелені); поза куполом — дикі просто на землі
    * (ґрунт 'wild' — без горщика): мікоризні підберезник, лисичка й білий гриб — угорі, біля дерев гаю; опеньок на пні — унизу. */
-  B.addModule(sector(1, 3, false, [['champignon', 'i', .95, 'compost'], ['oyster', 'i', .95, 'straw'], ['shiitake', 'i', .95, 'logs'], ['enoki', 'i', .95, 'sawdust'], ['hericium', 'i', .95, 'sawdust'], ['eryngii', 'i', .95, 'sawdust'],
-    ['birchbolete', -125, .9, 'wild'], ['chanterelle', -90, .9, 'wild'], ['porcini', -55, .9, 'wild'], ['honeyfungus', 125, .95, 'wild']], { col: '#b48cff', rx: RINGX - PW / 2 - .3, ry: RINGY - PW / 2 - .25, h: 6.2, open: true }));
+  B.addModule(sector(1, 3, false, [['champignon', 'i', .8, 'compost'], ['oyster', 'i', .8, 'straw'], ['shiitake', 'i', .8, 'logs'], ['enoki', 'i', .8, 'sawdust'], ['hericium', 'i', .8, 'sawdust'], ['eryngii', 'i', .8, 'sawdust'],
+    ['birchbolete', -125, .9, 'wild'], ['chanterelle', -90, .9, 'wild'], ['porcini', -55, .9, 'wild'], ['honeyfungus', 125, .95, 'wild']], { col: '#b48cff', rx: RINGX - PW / 2 - .3, ry: RINGY - PW / 2 - .25, h: 6.2, open: true,
+    slots: [[-3.5, -1.8], [0, -1.8], [3.5, -1.8], [-3.5, 1.05], [0, 1.05], [3.5, 1.05]] }));   /* 02.01 (власник: «не мають виходити за межі радіуса купола»): ложа менші (.95 → .8) і зібрані тісніше — кожне цілком на підлозі купола */
   B.addModule(sector(2, 2, false, [['carrot', 'i', 1.05, 'earth'], ['beet', 'i', 1.05, 'earth'], ['radish', 'i', 1.05, 'earth'], ['onion', 'i', 1.05, 'earth'], ['potato', -55, 1.2, 'ridge'], ['garlic', -125, 1.05, 'earth']]));
   B.addModule(sector(3, 1, true, [['wheat', 'i', 1.1, 'dry'], ['buckwheat', 'i', 1.1, 'dry'], ['barley', 'i', 1.1, 'dry'], ['maize', -125, 1.1, 'dry'], ['sunflower', -55, 1.15, 'dry'], ['pea', -90, 1.05, 'dry'], ['rice', 55, 1.35, 'paddy']]));
   B.addModule(sector(4, 2, true, [['lettuce', 'i', .9, 'lush'], ['spinach', 'i', .9, 'lush'], ['kale', 'i', .9, 'lush'], ['arugula', 'i', .9, 'lush'], ['parsley', 'i', .9, 'lush'], ['basil', 'i', .9, 'lush'], ['mint', -125, 1.05, 'lush'], ['dill', -55, 1.05, 'lush'], ['lavender', 55, 1.15, 'gravel']]));

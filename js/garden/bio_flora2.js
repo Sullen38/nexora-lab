@@ -37,10 +37,10 @@
 
   F.add({
     // ===== сектор 1 · гриби (Д5, 29.12 — зблизька: об'єм шапинок, пластинки, кільця, субстрат) =====
-    champignon() { const [cv, c] = mk(96, 56), by = 46, W = ['#a89c88', '#dcd4c4', '#f4efe4', '#ffffff'];
-      for (let x = 3; x < 93; x++) { const h = 2 + Math.round(Math.sin((x - 3) / 90 * Math.PI) * 2 + hh(x, 5) * 1.4); for (let j = 0; j < h; j++) R(c, x, by + 4 - j, 1, 1, j === h - 1 ? '#6a584c' : hh(x, j) > .8 ? '#33282a' : '#483a36'); }   // покривний шар торфу горбком
-      for (let n = 0; n < 22; n++) { const x = 6 + hh(n, 1) * 82, y = by + 1 + hh(n, 2) * 4; R(c, x, y, 2 + (n % 2), 1, '#d8d4cc'); if (n % 3 === 0) R(c, x + 1, y + 1, 1, 1, '#a8a49c'); }                                        // нитки міцелію
-      for (const x of [9, 29, 46, 66, 81, 90]) { R(c, x, by - 2, 2, 2, '#f4efe4'); R(c, x, by - 2, 1, 1, '#ffffff'); R(c, x, by, 1, 1, '#c8c0b0'); }                                                                               // зачатки-«шпильки»
+    champignon() { const [cv, c] = mk(56, 44), by = 34, W = ['#a89c88', '#dcd4c4', '#f4efe4', '#ffffff'];
+      for (let x = 7; x < 49; x++) { const h = 2 + Math.round(Math.sin((x - 7) / 42 * Math.PI) * 2 + hh(x, 5) * 1.4); for (let j = 0; j < h; j++) R(c, x, by + 4 - j, 1, 1, j === h - 1 ? '#6a584c' : hh(x, j) > .8 ? '#33282a' : '#483a36'); }   // покривний шар торфу горбком
+      for (let n = 0; n < 12; n++) { const x = 9 + hh(n, 1) * 36, y = by + 1 + hh(n, 2) * 4; R(c, x, y, 2 + (n % 2), 1, '#d8d4cc'); if (n % 3 === 0) R(c, x + 1, y + 1, 1, 1, '#a8a49c'); }                                        // нитки міцелію
+      for (const x of [10, 19, 28, 38, 46]) { R(c, x, by - 2, 2, 2, '#f4efe4'); R(c, x, by - 2, 1, 1, '#ffffff'); R(c, x, by, 1, 1, '#c8c0b0'); }                                                                               // зачатки-«шпильки»
       const mush = (x, r, st) => {                                                                                                                                    // st: 0 — закрита кулька, 1 — покривало натягнулось, 2 — розкритий
         const sh = Math.round(r * (st === 2 ? 1 : st === 1 ? .75 : .4)), sw = Math.max(3, Math.round(r * .52)), ty = by + 1 - sh, rx = r * (st === 2 ? 1.3 : st === 1 ? 1.08 : 1), ry = r * (st === 2 ? .58 : st === 1 ? .82 : .9);
         for (let j = 0; j < sh; j++) { const w = sw + (j > sh - 3 ? 2 : 0), x0 = Math.round(x - w / 2); for (let i = 0; i < w; i++) R(c, x0 + i, ty + j, 1, 1, i < w * .3 ? '#fffdf6' : i >= w - 1 ? '#b0a490' : '#e8e0d0'); }    // ніжка з потовщенням унизу
@@ -50,60 +50,60 @@
         if (st === 0) for (let k = 0; k < Math.round(r * .4); k++) { const hw = Math.round(rx * Math.sqrt(1 - Math.pow((k + 1) / (r * .5), 2) * .8)); R(c, x - hw, ty + k, hw * 2, 1, '#cfc4b2'); R(c, x - hw, ty + k, Math.max(1, hw * .6), 1, '#e8dfd0'); }
         dome(c, x, ty, rx, ry, W);
         for (let n = 0; n < r / 3; n++) R(c, x - rx * .5 + hh(n, x) * rx, ty - ry * (.35 + hh(n, r) * .45), 2, 1, '#e0d0b0'); };                                              // лусочки на шапинці
-      [[10, 5, 0], [26, 6, 0], [46, 6, 1], [64, 5, 0], [89, 5, 0], [17, 9, 1], [35, 13, 2], [55, 10, 1], [74, 14, 2], [87, 7, 0], [47, 5, 0], [24, 5, 0]].forEach(q => mush(...q));
-      return { cv, ox: 48, oy: by + 2 }; },
-    oyster() { const [cv, c] = mk(80, 80), bx = 40, by = 72, PA = ['#4e5c74', '#7f8fa8', '#aab8cc', '#e0e8f2'], PB = ['#66666e', '#9a9aa4', '#c4c4cc', '#f0f0f2'], PC = ['#3e4a66', '#66789a', '#8ea0be', '#cfdaea'];
-      for (let j = 0; j < 54; j++) for (let i = 0; i < 26; i++) { const n = hh(i * 3 + 1, j * 7 + 2), m = hh(i >> 1, j >> 2); R(c, bx - 13 + i, by - 52 + j, 1, 1, n > .95 ? '#efe6cc' : i < 4 ? '#d8bc70' : i > 21 ? '#7a6230' : n < .07 ? '#8a6c2e' : m > .72 ? '#bc9c50' : '#a88c44'); }   // блок: січена солома, пронизана білим міцелієм
-      for (const [x, y, r] of [[bx - 4, by - 40, 3], [bx + 5, by - 24, 3], [bx - 6, by - 10, 2], [bx + 3, by - 47, 2]]) { blob(c, x, y, r, '#e4dcc8'); blob(c, x, y - 1, r - 1, '#f6f0e2'); }
-      c.globalAlpha = .28; R(c, bx - 8, by - 52, 2, 54, '#ffffff'); R(c, bx + 8, by - 52, 1, 54, '#ffffff'); c.globalAlpha = 1;                                                   // відблиск плівки рукава
-      R(c, bx - 15, by - 56, 30, 5, '#3a3566'); R(c, bx - 15, by - 56, 30, 1, '#8480c4'); R(c, bx - 4, by - 54, 8, 1, '#b48cff'); R(c, bx - 15, by - 1, 30, 3, '#2a2650'); R(c, bx - 15, by - 1, 30, 1, '#5a56a0');   // тримач угорі й піддон
+      [[14, 3, 0], [22, 4, 0], [34, 4, 0], [43, 3, 0], [18, 6, 1], [39, 6, 1], [28, 9, 2]].forEach(q => mush(...q));   /* 02.01: увесь кущ — у межах ложа (власник: «виходять за межі») */
+      return { cv, ox: 28, oy: by + 2 }; },
+    oyster() { const [cv, c] = mk(56, 66), bx = 28, by = 58, PA = ['#4e5c74', '#7f8fa8', '#aab8cc', '#e0e8f2'], PB = ['#66666e', '#9a9aa4', '#c4c4cc', '#f0f0f2'], PC = ['#3e4a66', '#66789a', '#8ea0be', '#cfdaea'];
+      for (let j = 0; j < 44; j++) for (let i = 0; i < 20; i++) { const n = hh(i * 3 + 1, j * 7 + 2), m = hh(i >> 1, j >> 2); R(c, bx - 10 + i, by - 42 + j, 1, 1, n > .95 ? '#efe6cc' : i < 3 ? '#d8bc70' : i > 16 ? '#7a6230' : n < .07 ? '#8a6c2e' : m > .72 ? '#bc9c50' : '#a88c44'); }   // блок: січена солома, пронизана білим міцелієм
+      for (const [x, y, r] of [[bx - 3, by - 32, 2], [bx + 4, by - 19, 2], [bx - 5, by - 8, 2], [bx + 2, by - 38, 2]]) { blob(c, x, y, r, '#e4dcc8'); blob(c, x, y - 1, r - 1, '#f6f0e2'); }
+      c.globalAlpha = .28; R(c, bx - 6, by - 42, 2, 44, '#ffffff'); R(c, bx + 6, by - 42, 1, 44, '#ffffff'); c.globalAlpha = 1;                                                   // відблиск плівки рукава
+      R(c, bx - 12, by - 46, 24, 5, '#3a3566'); R(c, bx - 12, by - 46, 24, 1, '#8480c4'); R(c, bx - 3, by - 44, 6, 1, '#b48cff'); R(c, bx - 12, by - 1, 24, 3, '#2a2650'); R(c, bx - 12, by - 1, 24, 1, '#5a56a0');   // тримач угорі й піддон
       const fan = (x, y, r, d, P) => { const ry = r * .55, gh = Math.max(3, Math.round(r * .4)), px = i => x + d * i - (d < 0 ? 1 : 0);                                           // шапинка-«вухо»: ніжка збоку, пластинки збігають на неї
         for (let j = 1; j <= gh; j++) for (let i = 0; i < r * (1 - j / (gh + 1)) - 1; i++) R(c, px(i), y + j, 1, 1, i < 2 ? '#fbf6ea' : (i + j) % 3 === 0 ? '#c4b8a2' : '#f4eedf');
         for (let j = 0; j < ry; j++) { const hw = Math.round(r * Math.sqrt(1 - Math.pow(j / ry, 2))); for (let i = 0; i < hw; i++) R(c, px(i), y - j, 1, 1, i >= hw - 1 && j < ry - 1 ? P[3] : j >= ry * .55 ? P[2] : i < r * .22 && j < ry * .3 ? P[0] : P[1]); }
         for (let i = Math.round(r * .3); i < r; i++) R(c, px(i), y, 1, 1, P[3]); };                                                                                                  // світлий край шапинки
-      [[1, by - 41, 10, PC], [-1, by - 38, 12, PA], [1, by - 30, 14, PA], [-1, by - 25, 16, PB], [1, by - 18, 16, PB], [-1, by - 11, 15, PA], [1, by - 6, 12, PC]].forEach(([d, y, r, P]) => fan(bx + d * 12, y, r, d, P));
+      [[1, by - 33, 7, PC], [-1, by - 31, 9, PA], [1, by - 25, 10, PA], [-1, by - 21, 11, PB], [1, by - 15, 11, PB], [-1, by - 9, 11, PA], [1, by - 5, 9, PC]].forEach(([d, y, r, P]) => fan(bx + d * 9, y, r, d, P));
       return { cv, ox: bx, oy: by + 2 }; },
-    shiitake() { const [cv, c] = mk(84, 76), by = 68, BK = ['#2c1a0c', '#553822', '#785434', '#9a7248'];
+    shiitake() { const [cv, c] = mk(60, 64), by = 56, BK = ['#2c1a0c', '#553822', '#785434', '#9a7248'];
       const log = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / L, dy = (y1 - y0) / L, nx = -dy, ny = dx;                                         // дубова колода: борозниста кора, мох, пробки з міцелієм під воском
         for (let i = 0; i <= L; i++) for (let k = -5.5; k <= 5.5; k += .5) { const l = -(nx * k * .6 + ny * k * .75) / 5.5, f = hh(Math.floor(i / 6) + 3, Math.round(k) + 9); R(c, x0 + dx * i + nx * k, y0 + dy * i + ny * k, 1.5, 1.5, l > .78 && hh(i >> 1, 4) > .62 ? '#4a8a3a' : f > .8 ? BK[0] : l > .45 ? (f < .2 ? BK[3] : BK[2]) : l > -.4 ? BK[1] : BK[0]); }
         for (let i = 9; i < L - 6; i += 10) { const px = x0 + dx * i + nx * ((i / 10 | 0) % 2 ? 2 : -2), py = y0 + dy * i + ny * ((i / 10 | 0) % 2 ? 2 : -2); R(c, px - 1, py - 1, 2, 2, '#e8dcc0'); R(c, px, py, 1, 1, '#b8a888'); }
         blob(c, x1, y1, 5, '#6a4a2c'); blob(c, x1, y1, 4, '#d0a878'); blob(c, x1, y1, 2, '#a8804c'); R(c, x1 - 1, y1 - 1, 2, 2, '#7a5636'); R(c, x1 - 3, y1 - 2, 2, 1, '#e8c898'); };   // на зрізі — річні кільця
-      log(14, by, 54, 10); log(70, by, 30, 12);
+      log(17, by, 36, 12); log(43, by, 24, 14);
       const cap = (x, y, r, tilt = 0) => { for (let j = 0; j < r * .85; j++) { R(c, x - 2 + tilt * j * .25, y + j, 4, 1, '#eadcc0'); R(c, x - 2 + tilt * j * .25, y + j, 1, 1, '#fff8e8'); R(c, x + 1 + tilt * j * .25, y + j, 1, 1, '#b8a480'); }   // волокниста ніжка
         for (let i = -r + 1; i < r - 1; i++) { R(c, x + i, y, 1, 1, (i + 100) % 2 ? '#f4e8d0' : '#d0c0a0'); if (Math.abs(i) < r - 3) R(c, x + i, y + 1, 1, 1, (i + 100) % 2 ? '#d8c8a8' : '#b0a080'); }                                    // кремові пластинки
         dome(c, x, y, r, r * .64, ['#3a2010', '#67401f', '#8e5e34', '#b88a5c']);
         for (let n = 0; n < r * 1.4; n++) { const u = hh(n, x) * 2 - 1, v = hh(n, y + r) * .8 + .15; if (u * u + v * v < .8) R(c, x + u * r, y - v * r * .64, hh(n, 7) > .5 ? 2 : 1, 1, n % 3 ? '#f0e2c4' : '#2c1608'); }           // тріщини «донко» й світлі лусочки
         for (let i = -r + 1; i < r; i += 2) R(c, x + i, y - 1, 1, 1, '#f4ead4'); };                                                                                                 // пухнастий підгорнутий край
-      [[38, by - 50, 6, 1], [46, by - 46, 7, -1], [34, by - 32, 9, 1], [50, by - 30, 9, -1], [22, by - 14, 8, 1], [62, by - 16, 8, -1], [28, by - 2, 6, 0], [58, by - 2, 7, 0]].forEach(q => cap(...q));
-      return { cv, ox: 42, oy: by + 2 }; },
+      [[25, by - 37, 5, 1], [35, by - 39, 5, -1], [26, by - 27, 6, 1], [35, by - 22, 6, -1], [20, by - 12, 6, 1], [40, by - 13, 6, -1], [22, by - 2, 4, 0], [38, by - 2, 4, 0]].forEach(q => cap(...q));
+      return { cv, ox: 30, oy: by + 2 }; },
     // --- 01.01: ще три культурні гриби під куполом (власник: «щоб теж 6 вмістилося») — кожен на своєму справжньому субстраті ---
-    enoki() { const [cv, c] = mk(84, 72), by = 64;
+    enoki() { const [cv, c] = mk(56, 64), by = 56;
       // енокі вирощують у пляшках із тирсою, у холоді й темряві; паперовий комір тримає пучок щільним і збирає вуглекислий газ — тому ніжки довгі й тонкі, а шапинки крихітні
-      const bottle = (x, h, n) => { for (let j = 0; j < 22; j++) { const w = j < 4 ? 6 : 8; R(c, x - w, by - 22 + j, w * 2, 1, j > 5 ? (hh(x, j) > .7 ? '#c8a878' : '#a88858') : '#b8d0e0'); R(c, x - w, by - 22 + j, 2, 1, '#e8f4ff'); R(c, x + w - 2, by - 22 + j, 2, 1, j > 5 ? '#7a6038' : '#7a98b0'); }
-        for (let n2 = 0; n2 < 5; n2++) R(c, x - 5 + hh(n2, x) * 9, by - 14 + hh(n2, x + 1) * 12, 2, 1, '#f0ece0'); R(c, x - 8, by, 16, 2, '#3a3566');                       // тирса, пронизана білим міцелієм
-        for (let j = 0; j < 13; j++) { const w = 6 + j * .42; R(c, x - w, by - 23 - j, w * 2, 1, '#5aa8d8'); R(c, x - w, by - 23 - j, 2, 1, '#a8dcff'); R(c, x + w - 2, by - 23 - j, 2, 1, '#2f78a8'); }   // комір
-        for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : .5, sx = x - 9 + u * 18, top = by - 36 - h + Math.abs(u - .5) * 12 + hh(i, x) * 3, lean = (u - .5) * 5;
-          for (let y = by - 36; y > top; y--) R(c, sx + lean * (by - 36 - y) / h, y, 1, 1, i % 3 === 0 ? '#d8cfb8' : i % 3 === 1 ? '#fffdf4' : '#f0e8d4');
+      const bottle = (x, h, n) => { for (let j = 0; j < 18; j++) { const w = j < 3 ? 5 : 6; R(c, x - w, by - 18 + j, w * 2, 1, j > 4 ? (hh(x, j) > .7 ? '#c8a878' : '#a88858') : '#b8d0e0'); R(c, x - w, by - 18 + j, 2, 1, '#e8f4ff'); R(c, x + w - 2, by - 18 + j, 2, 1, j > 4 ? '#7a6038' : '#7a98b0'); }
+        for (let n2 = 0; n2 < 4; n2++) R(c, x - 4 + hh(n2, x) * 7, by - 12 + hh(n2, x + 1) * 10, 2, 1, '#f0ece0'); R(c, x - 6, by, 12, 2, '#3a3566');                       // тирса, пронизана білим міцелієм
+        for (let j = 0; j < 11; j++) { const w = 5 + j * .25; R(c, x - w, by - 19 - j, w * 2, 1, '#5aa8d8'); R(c, x - w, by - 19 - j, 2, 1, '#a8dcff'); R(c, x + w - 2, by - 19 - j, 2, 1, '#2f78a8'); }   // комір
+        for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : .5, sx = x - 6 + u * 12, top = by - 30 - h + Math.abs(u - .5) * 9 + hh(i, x) * 3, lean = (u - .5) * 3;
+          for (let y = by - 30; y > top; y--) R(c, sx + lean * (by - 30 - y) / h, y, 1, 1, i % 3 === 0 ? '#d8cfb8' : i % 3 === 1 ? '#fffdf4' : '#f0e8d4');
           const tx = sx + lean; R(c, tx - 1, top - 1, 3, 2, '#fff8e4'); R(c, tx - 1, top - 1, 1, 1, '#ffffff'); R(c, tx + 1, top, 1, 1, '#d8c898'); } };
-      bottle(16, 20, 9); bottle(42, 26, 10); bottle(68, 18, 9);
-      return { cv, ox: 42, oy: by + 2 }; },
-    hericium() { const [cv, c] = mk(80, 76), bx = 40, by = 68, W = ['#b0a490', '#e0d8c8', '#f8f4ea', '#ffffff'];
-      for (let j = 0; j < 40; j++) for (let i = 0; i < 24; i++) { const n = hh(i * 3 + 5, j * 7 + 1); R(c, bx - 12 + i, by - 40 + j, 1, 1, n > .9 ? '#f0e8d8' : i < 4 ? '#c8a070' : i > 19 ? '#6a4a28' : n < .1 ? '#7a5630' : '#9a7444'); }   // блок букової тирси в рукаві
-      c.globalAlpha = .28; R(c, bx - 7, by - 40, 2, 40, '#ffffff'); c.globalAlpha = 1; R(c, bx - 14, by - 44, 28, 5, '#3a3566'); R(c, bx - 14, by - 44, 28, 1, '#8480c4'); R(c, bx - 14, by - 1, 28, 3, '#2a2650'); R(c, bx - 14, by - 1, 28, 1, '#5a56a0');
+      bottle(16, 15, 7); bottle(40, 14, 7); bottle(28, 20, 8);   /* 02.01: три пляшки щільно, середня попереду — усе в межах ложа */
+      return { cv, ox: 28, oy: by + 2 }; },
+    hericium() { const [cv, c] = mk(56, 64), bx = 28, by = 56, W = ['#b0a490', '#e0d8c8', '#f8f4ea', '#ffffff'];
+      for (let j = 0; j < 34; j++) for (let i = 0; i < 20; i++) { const n = hh(i * 3 + 5, j * 7 + 1); R(c, bx - 10 + i, by - 34 + j, 1, 1, n > .9 ? '#f0e8d8' : i < 3 ? '#c8a070' : i > 16 ? '#6a4a28' : n < .1 ? '#7a5630' : '#9a7444'); }   // блок букової тирси в рукаві
+      c.globalAlpha = .28; R(c, bx - 6, by - 34, 2, 34, '#ffffff'); c.globalAlpha = 1; R(c, bx - 12, by - 38, 24, 5, '#3a3566'); R(c, bx - 12, by - 38, 24, 1, '#8480c4'); R(c, bx - 12, by - 1, 24, 3, '#2a2650'); R(c, bx - 12, by - 1, 24, 1, '#5a56a0');
       // плодове тіло без шапинки й пластинок: куля, з якої звисають довгі м'які шипи — на них і дозрівають спори
       const pom = (x, y, r) => { ball(c, x, y, r, r * .85, W); for (let i = -r + 1; i < r; i++) { const u = i / r, y0 = y - r * .45 + (1 - u * u) * r * .2, L = Math.round((r * 1.05) * Math.sqrt(1 - u * u) + hh(i, x) * 3); for (let k = 0; k < L; k++) R(c, x + i, y0 + r * .45 + k, 1, 1, (i + 50) % 3 === 0 ? W[0] : k > L - 2 ? '#d8cbb0' : (i + 50) % 3 === 1 ? W[2] : W[3]); }
         for (let n = 0; n < r; n++) { const a = -2.6 + hh(n, x) * 2, d = hh(n, y) * r * .7; R(c, x + Math.cos(a) * d, y + Math.sin(a) * d * .8, 1, 2, W[1]); } };
-      pom(bx + 14, by - 34, 9); pom(bx - 15, by - 22, 12); pom(bx + 15, by - 10, 7);
+      pom(bx + 11, by - 29, 7); pom(bx - 11, by - 19, 9); pom(bx + 11, by - 10, 6);
       return { cv, ox: bx, oy: by + 2 }; },
-    eryngii() { const [cv, c] = mk(84, 70), by = 62, CP = ['#553a22', '#86633e', '#ad8a5e', '#d4b688'];
+    eryngii() { const [cv, c] = mk(56, 60), by = 52, CP = ['#553a22', '#86633e', '#ad8a5e', '#d4b688'];
       // ерінгі (степова глива): головне в ній — товста м'ясиста ніжка; шапинка мала, пластинки далеко збігають на ніжку. Росте з горла пляшки з тирсою
-      const jar = x => { for (let j = 0; j < 18; j++) { const w = j < 3 ? 7 : 9; R(c, x - w, by - 18 + j, w * 2, 1, j > 3 ? (hh(x, j) > .7 ? '#c0a070' : '#a08050') : '#b8d0e0'); R(c, x - w, by - 18 + j, 2, 1, '#e8f4ff'); R(c, x + w - 2, by - 18 + j, 2, 1, j > 3 ? '#705830' : '#7a98b0'); } R(c, x - 9, by, 18, 2, '#3a3566'); };
-      const shroom = (x, h, w, r, lean) => { const base = by - 18; for (let j = 0; j < h; j++) { const t = j / h, hw = w * (.78 + Math.sin(t * 2.6 + .3) * .3), cx = x + lean * t * t, x0 = Math.round(cx - hw), n = Math.round(hw * 2); for (let i = 0; i < n; i++) R(c, x0 + i, base - j, 1, 1, i < n * .28 ? '#ffffff' : i >= n * .75 ? '#c0b49c' : '#f2ecde'); }
+      const jar = x => { for (let j = 0; j < 16; j++) { const w = j < 3 ? 4 : 6; R(c, x - w, by - 16 + j, w * 2, 1, j > 3 ? (hh(x, j) > .7 ? '#c0a070' : '#a08050') : '#b8d0e0'); R(c, x - w, by - 16 + j, 2, 1, '#e8f4ff'); R(c, x + w - 2, by - 16 + j, 2, 1, j > 3 ? '#705830' : '#7a98b0'); } R(c, x - 6, by, 12, 2, '#3a3566'); };
+      const shroom = (x, h, w, r, lean) => { const base = by - 16; for (let j = 0; j < h; j++) { const t = j / h, hw = w * (.78 + Math.sin(t * 2.6 + .3) * .3), cx = x + lean * t * t, x0 = Math.round(cx - hw), n = Math.round(hw * 2); for (let i = 0; i < n; i++) R(c, x0 + i, base - j, 1, 1, i < n * .28 ? '#ffffff' : i >= n * .75 ? '#c0b49c' : '#f2ecde'); }
         const tx = x + lean, ty = base - h; for (let k = 0; k < 4; k++) { const hw = Math.round(w * .8 + (3 - k) * (r - w * .8) / 3); for (let i = -hw; i < hw; i++) R(c, tx + i, ty + k, 1, 1, (i + 60) % 2 ? '#efe4cc' : '#c8b898'); }   // пластинки, що збігають на ніжку
         dome(c, tx, ty, r, r * .5, CP); R(c, tx - r + 1, ty - 1, r * 2 - 2, 1, CP[1]); R(c, tx - 2, ty - r * .5 + 1, 3, 1, CP[0]); };                                            // шапинка з увігнутим центром
-      jar(16); jar(42); jar(68);
-      shroom(12, 20, 4, 7, -2); shroom(21, 14, 3.4, 6, 3); shroom(42, 26, 5, 9, 0); shroom(64, 17, 3.6, 6, -3); shroom(72, 22, 4.4, 8, 2);
-      return { cv, ox: 42, oy: by + 2 }; },
+      jar(16); jar(28); jar(40);
+      shroom(14, 16, 3, 5, -1); shroom(20, 11, 2.6, 4, 1); shroom(28, 21, 3.8, 7, 0); shroom(38, 13, 2.8, 5, -1); shroom(43, 17, 3.2, 5, 0);
+      return { cv, ox: 28, oy: by + 2 }; },
     // --- 01.01: дикі гриби на землі поза куполом (власник: «гриби можуть рости просто на землі») — без горщика, на лісовій підстилці ---
     porcini() { const [cv, c] = mk(76, 58), bx = 38, by = 50, CP = ['#452409', '#74441c', '#9c6630', '#c89458'];
       litter(c, bx, by, 34, 'needle');
