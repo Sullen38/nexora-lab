@@ -69,7 +69,16 @@ NX.bioArt = (() => {
   const lineS = (c, p, w, col, a) => { c.lineWidth = w; c.strokeStyle = col; c.globalAlpha = a == null ? 1 : a; c.stroke(p); c.globalAlpha = 1; };
 
   // ---------- земля ----------
+  /** СПОКІЙНА ЗЕМЛЯ (власник 02.01, зона грибів: «прибрати всі дрібні елементи… зливається, наляписто… суцільна текстура землі»):
+   *  жодних дрібних цяток — лише основа й великі пологі плями двох сусідніх відтінків (ширина 45–110 пікселів), що дають глибину.
+   *  Плями рахуються від світових координат клітинки, кожна клітинка домальовує свою частку сусідських — швів між шматками растра немає. */
+  function calm(c, col, row, x, y, p) {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -3; dc <= 3; dc++) { const cc = col + dc, rr = row + dr; if (hh(cc * 7.3 + 1, rr * 3.1 + 2) > .3) continue;
+      const rx = 22 + hh(cc + 5, rr * 9) * 34, ry = 7 + hh(cc * 3, rr + 7) * 9, px = cc * TP + hh(cc, rr * 5) * TP, py = rr * TP + hh(cc * 11, rr) * TP, tint = hh(cc * 2, rr * 13) > .5 ? p[1] : p[2];
+      for (let yy = Math.ceil(Math.max(y, py - ry) / 2) * 2; yy < Math.min(y + TP, py + ry); yy += 2) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - Math.pow((yy + 1 - py) / ry, 2))) / 2) * 2, x0 = Math.max(x, Math.round((px - hw) / 2) * 2), x1 = Math.min(x + TP, Math.round((px + hw) / 2) * 2); if (x1 > x0) R(c, x0, yy, x1 - x0, 2, tint); } }
+  }
   function ground(c, col, row, x, y, p, dry) {
+    if (dry === 3) return calm(c, col, row, x, y, p);
     for (let n = 0; n < 6; n++) { const u = hh(col * 7 + n, row * 3 + n * 5), v = hh(col + n * 11, row * 9 + n); R(c, x + u * 28, y + v * 28, n % 2 ? 4 : 6, 2, n % 3 ? p[1] : p[2]); }
     if (dry === 1) for (let j = 0; j < 3; j++) { const yy = y + 5 + j * 10 + hh(col, row + j) * 4; for (let i = 0; i < 32; i += 4) R(c, x + i, yy + Math.round(Math.sin((col * 32 + i) * .09 + row + j) * 2), 4, 1, j % 2 ? p[2] : p[4]); }   // сухий клімат: брижі піску від вітру
     for (let n = 0; n < 3; n++) { const u = hh(col * 5 + n * 3, row * 13 + n), v = hh(col * 17 + n, row + n * 7); if (u < .2 && !dry) continue; const tx = x + 3 + u * 24, ty = y + 5 + v * 22;
@@ -367,10 +376,10 @@ NX.bioArt = (() => {
     { const gw = 24, gh = 16, TC = ['#a85a36', '#9c5030', '#b26440', '#a45634'];
       for (let j = Math.floor(Y0 / gh) - 1; j < Math.ceil((Y0 + h) / gh); j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const x = i * gw + (j % 2 ? 12 : 0), y = j * gh, seed = i * 61 + j * 89;
         for (const hx of [0, 12]) { if (!SECP(x + hx + 6, y + 8, 5)) continue; R(c, x + hx, y, 12, gh, TC[Math.floor(hh(seed, 1) * 4)]); R(c, x + hx, y, 12, 1, '#5e2c14'); R(c, x + hx, y + 1, 12, 1, '#d08458'); R(c, x + hx, y + gh - 1, 12, 1, '#7a3c1e'); if (hx === 0) { R(c, x, y, 1, gh, '#5e2c14'); R(c, x + 1, y + 1, 1, gh - 2, '#d08458'); } else if (!SECP(x + 6, y + 8, 5)) R(c, x + hx, y, 1, gh, '#5e2c14'); if (hh(seed + hx, 2) < .08) R(c, x + hx + 3, y + 5, 5, 1, '#7a3c1e'); } } }
-    // гриби: круглі дерев'яні спили різного розміру, втоплені в мох
+    // гриби: круглі дерев'яні спили різного розміру — лежать просто на землі
     { const gw = 19, gh = 15, j0 = Math.floor(Y0 / gh) - 1, j1 = Math.ceil((Y0 + h) / gh);
       for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 37 + j * 83, x = i * gw + (j % 2 ? 9 : 0) + Math.round((hh(seed, 1) - .5) * 5), y = j * gh + Math.round((hh(seed, 2) - .5) * 4); if (!on(x + 9, y + 7) || B.zoneAt(Math.floor((x + 9) / TP), Math.floor((y + 7) / TP)) !== 1) continue;
-        R(c, x - 1, y - 1, gw + 2, gh + 2, '#1f3d2c'); if (hh(seed, 9) < .5) R(c, x + hh(seed, 8) * 12, y + hh(seed, 7) * 10, 5, 3, '#2f6a44');
+        /* зеленої підкладки-«обводки» під спилами більше немає (власник 02.01): бруківка лягає просто на землю зони */
         const r = 5 + Math.round(hh(seed, 3) * 2.4), cx = x + 9, cy = y + 7; for (let q = -r; q <= r; q++) { const hw = Math.round(Math.sqrt(r * r - q * q) * 1.25); R(c, cx - hw, cy + q, hw * 2 + 1, 1, q > r - 2 ? '#3e2a1c' : '#9a7652'); R(c, cx - hw, cy + q, 1, 1, '#3e2a1c'); R(c, cx + hw, cy + q, 1, 1, '#3e2a1c'); }
         for (const rr of [r - 2, r - 4]) if (rr > 0) for (let a = 0; a < 6.28; a += .5) R(c, cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr, 1, 1, '#6e5038'); R(c, cx - 1, cy, 2, 1, '#5a4030'); R(c, cx - r, cy - r + 1, r, 1, '#c09a70'); if (hh(seed, 5) < .2) R(c, cx, cy - r + 2, 1, r, '#3e2a1c'); } }   // річні кільця, тріщина
     // сад: круглі річкові камінці різних кольорів мозаїкою
@@ -401,6 +410,7 @@ NX.bioArt = (() => {
     for (const s of B.strokes) { if (s.main || s.bridge) continue; const W = (s.w - 1.05) * TP / 2; let acc = 0;
       for (let n = 1; n < s.poly.length; n++) { const a = s.poly[n - 1], b = s.poly[n], d = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += d; if (acc < .55 || !d) continue; acc = 0; if (b[0] < c0 - 2 || b[0] > c1 + 2 || b[1] < r0 - 2 || b[1] > r1 + 2) continue;
         const nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d; for (const sd of [1, -1]) { const v = hh(n * 3 + sd, s.n); if (v < .45) continue; const x = b[0] * TP + nx * sd * (W + 2 - v * 7), y = b[1] * TP + ny * sd * (W + 2 - v * 7), cc = Math.floor(x / TP), rr = Math.floor(y / TP); if (!B.walkable(cc, rr) && B.at(cc, rr) !== K.GROUND) continue;
+          if (B.zoneAt(cc, rr) === 1) continue;   /* зона грибів: жодних дрібних елементів на землі (власник 02.01) */
           const g = GR[B.zoneAt(cc, rr)] || GR[0]; R(c, x - 3, y - 1, 7, 3, g[0]); R(c, x - 2, y - 3, 2, 4, g[3]); R(c, x, y - 5, 2, 6, g[4]); R(c, x + 2, y - 2, 2, 3, g[3]); if (v > .9 && (g === GR[4] || g === GR[6])) { R(c, x - 5, y, 3, 2, '#ff86c4'); R(c, x - 4, y, 1, 1, '#ffe27a'); } } } }
   }
   function marks(c) { for (const s of B.strokes) { if (!s.main) continue; let acc = 0; for (let n = 1; n < s.poly.length; n++) { const a = s.poly[n - 1], b = s.poly[n]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); if (acc < 4) continue; acc = 0; const x = b[0] * TP, y = b[1] * TP; if (!B.walkable(Math.floor(b[0]), Math.floor(b[1])) || B.at(Math.floor(b[0]), Math.floor(b[1])) === K.STAIRS) continue; A(c, .8); R(c, x - 3, y - 6, 6, 12, '#3be8ff'); R(c, x - 6, y - 3, 12, 6, '#3be8ff'); R(c, x - 3, y - 3, 6, 6, '#c8f8ff'); A(c, 1); } } }
