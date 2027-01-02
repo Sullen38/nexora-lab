@@ -574,8 +574,8 @@ NX.bioArt = (() => {
   }
 
   /** ВІДКРИТИЙ КУПОЛ ГРИБІВ — ОСНОВА (власник 02.01: «пропрацювати куполку, бо вона не дороблена»). Усе, що лежить на землі:
-   *  литий цоколь-кільце з болтами й неоновою ниткою; підлога — темна плитка зі швами; жолоб стоку по колу під цоколем і лінійна
-   *  решітка стоку між рядами лож (конденсат і туман мають кудись стікати); тьмяне синє світло (грибам сонце не потрібне);
+   *  литий цоколь-кільце з болтами й неоновою ниткою; підлога — темна земля з травичкою, як була (плитку власник відхилив 02.01); лінійна
+   *  решітка стоку впоперек купола між рядами лож (конденсат і туман мають кудись стікати); тьмяне синє світло (грибам сонце не потрібне);
    *  по передньому, відкритому боці цоколя — сопла повітряної завіси (сам потік малює сцена: bio_scene.js, care). */
   function domeFloor(c, d, cx, cy, rx, ry) {
     const el = (ax, ay, dy = 0) => { const p = new Path2D(); p.ellipse(cx, cy + dy, ax, ay, 0, 0, Math.PI * 2); return p; }, col = d.col;
@@ -583,19 +583,14 @@ NX.bioArt = (() => {
     c.fillStyle = '#14122a'; c.fill(el(rx + 8, ry + 7, 5)); c.fillStyle = '#2a2748'; c.fill(el(rx + 8, ry + 7, 2));          // бік цоколя (видно спереду)
     c.fillStyle = '#4a4686'; c.fill(el(rx + 8, ry + 7)); c.fillStyle = '#6a65a8'; c.fill(el(rx + 6, ry + 5, -1)); c.fillStyle = '#4a4686'; c.fill(el(rx + 3, ry + 3));   // верх цоколя: світла фаска ззовні
     c.fillStyle = '#17142e'; c.fill(el(rx - 1, ry - 1, 1));                                                                  // внутрішня стінка цоколя
-    const fl = el(rx - 4, ry - 3, 2); c.fillStyle = '#121830'; c.fill(fl);
+    const fl = el(rx - 4, ry - 3, 2); c.fillStyle = '#141a30'; c.fill(fl);                                                   /* підлога — як була: темна земля з травичкою (власник 02.01: «пол лишаємо травичку, як була»; плитку й жолоб по колу прибрано) */
     c.save(); c.clip(fl);
-    const TW = 28, TH = 12, y0 = Math.floor((cy - ry) / TH) * TH;                                                            // плитка: ряди зі зсувом, у кожної свій відтінок
-    for (let y = y0, j = 0; y < cy + ry + TH; y += TH, j++) { const off = j % 2 ? TW / 2 : 0;
-      for (let x = Math.floor((cx - rx) / TW) * TW - off; x < cx + rx + TW; x += TW) { const n = hh(x * .13 + 3, y * .29 + d.cx); R(c, x, y, TW, TH, n > .8 ? '#1a2342' : n < .22 ? '#0e1428' : '#141b36'); R(c, x + 1, y + 1, TW - 2, 1, n > .5 ? '#232e56' : '#1b2446'); if (n > .9) R(c, x + 6, y + 5, 9, 2, '#2a3868'); }
-      for (let x = Math.floor((cx - rx) / TW) * TW - off; x < cx + rx + TW; x += TW) R(c, x, y, 1, TH, '#080c1e'); R(c, cx - rx, y, rx * 2, 1, '#080c1e'); }
-    const g = c.createRadialGradient(cx, cy - ry * .15, 8, cx, cy - ry * .15, rx * .9); g.addColorStop(0, 'rgba(96,140,255,.20)'); g.addColorStop(.6, 'rgba(96,140,255,.07)'); g.addColorStop(1, 'rgba(96,140,255,0)'); c.fillStyle = g; c.fillRect(cx - rx, cy - ry, rx * 2, ry * 2 + 4);   // тьмяне синє світло
+    { const g = GR[B.sector(d.sec).n]; for (let n = 0; n < 160; n++) R(c, cx - rx + hh(n, d.cx) * rx * 2, cy - ry + hh(n, d.cy + 3) * ry * 2, n % 2 ? 5 : 3, 2, g[1 + n % 4]); }
+    const g = c.createRadialGradient(cx, cy - ry * .15, 8, cx, cy - ry * .15, rx * .9); g.addColorStop(0, 'rgba(96,140,255,.14)'); g.addColorStop(.6, 'rgba(96,140,255,.05)'); g.addColorStop(1, 'rgba(96,140,255,0)'); c.fillStyle = g; c.fillRect(cx - rx, cy - ry, rx * 2, ry * 2 + 4);   // тьмяне синє світло
     A(c, .5); c.lineWidth = 12; c.strokeStyle = '#04061a'; c.beginPath(); c.ellipse(cx, cy + 2, rx - 4, ry - 3, 0, Math.PI, Math.PI * 2); c.stroke(); A(c, 1);   // тінь під заднім склом
     c.restore();
-    c.lineWidth = 4; c.strokeStyle = '#070a1a'; c.stroke(el(rx - 8, ry - 6, 2));                                              // жолоб стоку по колу
-    for (let a = 0; a < 6.283; a += .075) R(c, cx + Math.cos(a) * (rx - 8) - 1, cy + 2 + Math.sin(a) * (ry - 6) - 1, 2, 2, '#2c3560');   // решітка жолоба
     const inb = B.beds.filter(b => b.sec === d.sec && Math.pow((b.x - d.cx) / d.rx, 2) + Math.pow((b.y - d.cy) / d.ry, 2) < 1), ys = [...new Set(inb.map(b => b.y))].sort((a, b) => a - b);
-    for (let n = 1; n < ys.length; n++) { const y = Math.round(((ys[n - 1] + ys[n]) / 2 + .32) * TP), hw = (rx - 12) * Math.sqrt(Math.max(0, 1 - Math.pow((y - cy - 2) / (ry - 6), 2)));   // лінійний стік між рядами лож
+    for (let n = 1; n < ys.length; n++) { const y = Math.round(((ys[n - 1] + ys[n]) / 2 + .32) * TP), hw = (rx - 6) * Math.sqrt(Math.max(0, 1 - Math.pow((y - cy - 2) / (ry - 6), 2)));   // лінійний стік між рядами лож
       R(c, cx - hw, y - 4, hw * 2, 8, '#070a1a'); R(c, cx - hw, y - 4, hw * 2, 1, '#3a4478'); R(c, cx - hw, y + 3, hw * 2, 1, '#1c2448'); for (let x = cx - hw + 3; x < cx + hw - 3; x += 5) R(c, x, y - 2, 2, 4, '#2c3560');
       for (let x = cx - hw + 30; x < cx + hw - 20; x += 64) { R(c, x, y - 1, 3, 2, col); } }
     A(c, .9); c.lineWidth = 1.5; c.strokeStyle = col; c.stroke(el(rx + 1, ry + 1)); A(c, 1);                                  // неонова нитка по цоколю
