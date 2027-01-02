@@ -574,21 +574,19 @@ NX.bioArt = (() => {
   }
 
   /** ВІДКРИТИЙ КУПОЛ ГРИБІВ — ОСНОВА (власник 02.01: «пропрацювати куполку, бо вона не дороблена»). Усе, що лежить на землі:
-   *  литий цоколь-кільце з болтами й неоновою ниткою; підлога — темна земля з травичкою, як була (плитку власник відхилив 02.01); лінійна
+   *  литий цоколь-кільце з болтами й неоновою ниткою; підлоги немає — усередині та сама трава, що в усій зоні (власник 02.01); лінійна
    *  решітка стоку впоперек купола між рядами лож (конденсат і туман мають кудись стікати); тьмяне синє світло (грибам сонце не потрібне);
    *  по передньому, відкритому боці цоколя — сопла повітряної завіси (сам потік малює сцена: bio_scene.js, care). */
   function domeFloor(c, d, cx, cy, rx, ry) {
     const el = (ax, ay, dy = 0) => { const p = new Path2D(); p.ellipse(cx, cy + dy, ax, ay, 0, 0, Math.PI * 2); return p; }, col = d.col;
-    A(c, .45); c.fillStyle = '#04061a'; c.fill(el(rx + 11, ry + 9, 7)); A(c, 1);                                            // тінь цоколя на землі
-    c.fillStyle = '#14122a'; c.fill(el(rx + 8, ry + 7, 5)); c.fillStyle = '#2a2748'; c.fill(el(rx + 8, ry + 7, 2));          // бік цоколя (видно спереду)
-    c.fillStyle = '#4a4686'; c.fill(el(rx + 8, ry + 7)); c.fillStyle = '#6a65a8'; c.fill(el(rx + 6, ry + 5, -1)); c.fillStyle = '#4a4686'; c.fill(el(rx + 3, ry + 3));   // верх цоколя: світла фаска ззовні
-    c.fillStyle = '#17142e'; c.fill(el(rx - 1, ry - 1, 1));                                                                  // внутрішня стінка цоколя
-    const fl = el(rx - 4, ry - 3, 2); c.fillStyle = '#141a30'; c.fill(fl);                                                   /* підлога — як була: темна земля з травичкою (власник 02.01: «пол лишаємо травичку, як була»; плитку й жолоб по колу прибрано) */
-    c.save(); c.clip(fl);
-    { const g = GR[B.sector(d.sec).n]; for (let n = 0; n < 160; n++) R(c, cx - rx + hh(n, d.cx) * rx * 2, cy - ry + hh(n, d.cy + 3) * ry * 2, n % 2 ? 5 : 3, 2, g[1 + n % 4]); }
-    const g = c.createRadialGradient(cx, cy - ry * .15, 8, cx, cy - ry * .15, rx * .9); g.addColorStop(0, 'rgba(96,140,255,.14)'); g.addColorStop(.6, 'rgba(96,140,255,.05)'); g.addColorStop(1, 'rgba(96,140,255,0)'); c.fillStyle = g; c.fillRect(cx - rx, cy - ry, rx * 2, ry * 2 + 4);   // тьмяне синє світло
-    A(c, .5); c.lineWidth = 12; c.strokeStyle = '#04061a'; c.beginPath(); c.ellipse(cx, cy + 2, rx - 4, ry - 3, 0, Math.PI, Math.PI * 2); c.stroke(); A(c, 1);   // тінь під заднім склом
-    c.restore();
+    /* ПІДЛОГИ НЕМАЄ (власник 02.01: «має бути така трава, як у цій зоні»): усередині купола — та сама земля з травою, що й довкола; цоколь
+     * малюється кільцем із діркою, тож намальована раніше земля зони лишається видною. */
+    const ring = (ax, ay, dy, col, al = 1) => { const p = new Path2D(); p.ellipse(cx, cy + dy, ax, ay, 0, 0, Math.PI * 2); p.ellipse(cx, cy + 2, rx - 4, ry - 3, 0, 0, Math.PI * 2); A(c, al); c.fillStyle = col; c.fill(p, 'evenodd'); A(c, 1); };
+    ring(rx + 11, ry + 9, 7, '#04061a', .45);                                                                               // тінь цоколя на землі
+    ring(rx + 8, ry + 7, 5, '#14122a'); ring(rx + 8, ry + 7, 2, '#2a2748');                                                  // бік цоколя (видно спереду)
+    ring(rx + 8, ry + 7, 0, '#4a4686'); ring(rx + 6, ry + 5, -1, '#6a65a8'); ring(rx + 3, ry + 3, 0, '#4a4686');             // верх цоколя: світла фаска ззовні
+    ring(rx - 1, ry - 1, 1, '#17142e');                                                                                     // внутрішня стінка цоколя
+    c.save(); c.clip(el(rx - 4, ry - 3, 2)); A(c, .3); c.lineWidth = 8; c.strokeStyle = '#04061a'; c.beginPath(); c.ellipse(cx, cy + 2, rx - 4, ry - 3, 0, 0, Math.PI * 2); c.stroke(); A(c, 1); c.restore();   // легка тінь цоколя на траві всередині
     const inb = B.beds.filter(b => b.sec === d.sec && Math.pow((b.x - d.cx) / d.rx, 2) + Math.pow((b.y - d.cy) / d.ry, 2) < 1), ys = [...new Set(inb.map(b => b.y))].sort((a, b) => a - b);
     for (let n = 1; n < ys.length; n++) { const y = Math.round(((ys[n - 1] + ys[n]) / 2 + .32) * TP), hw = (rx - 6) * Math.sqrt(Math.max(0, 1 - Math.pow((y - cy - 2) / (ry - 6), 2)));   // лінійний стік між рядами лож
       R(c, cx - hw, y - 4, hw * 2, 8, '#070a1a'); R(c, cx - hw, y - 4, hw * 2, 1, '#3a4478'); R(c, cx - hw, y + 3, hw * 2, 1, '#1c2448'); for (let x = cx - hw + 3; x < cx + hw - 3; x += 5) R(c, x, y - 2, 2, 4, '#2c3560');
