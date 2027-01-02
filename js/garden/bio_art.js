@@ -376,12 +376,30 @@ NX.bioArt = (() => {
     { const gw = 24, gh = 16, TC = ['#a85a36', '#9c5030', '#b26440', '#a45634'];
       for (let j = Math.floor(Y0 / gh) - 1; j < Math.ceil((Y0 + h) / gh); j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const x = i * gw + (j % 2 ? 12 : 0), y = j * gh, seed = i * 61 + j * 89;
         for (const hx of [0, 12]) { if (!SECP(x + hx + 6, y + 8, 5)) continue; R(c, x + hx, y, 12, gh, TC[Math.floor(hh(seed, 1) * 4)]); R(c, x + hx, y, 12, 1, '#5e2c14'); R(c, x + hx, y + 1, 12, 1, '#d08458'); R(c, x + hx, y + gh - 1, 12, 1, '#7a3c1e'); if (hx === 0) { R(c, x, y, 1, gh, '#5e2c14'); R(c, x + 1, y + 1, 1, gh - 2, '#d08458'); } else if (!SECP(x + 6, y + 8, 5)) R(c, x + hx, y, 1, gh, '#5e2c14'); if (hh(seed + hx, 2) < .08) R(c, x + hx + 3, y + 5, 5, 1, '#7a3c1e'); } } }
-    // гриби: круглі дерев'яні спили різного розміру — лежать просто на землі
-    { const gw = 19, gh = 15, j0 = Math.floor(Y0 / gh) - 1, j1 = Math.ceil((Y0 + h) / gh);
-      for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 37 + j * 83, x = i * gw + (j % 2 ? 9 : 0) + Math.round((hh(seed, 1) - .5) * 5), y = j * gh + Math.round((hh(seed, 2) - .5) * 4); if (!on(x + 9, y + 7) || B.zoneAt(Math.floor((x + 9) / TP), Math.floor((y + 7) / TP)) !== 1) continue;
-        /* зеленої підкладки-«обводки» під спилами більше немає (власник 02.01): бруківка лягає просто на землю зони */
-        const r = 5 + Math.round(hh(seed, 3) * 2.4), cx = x + 9, cy = y + 7; for (let q = -r; q <= r; q++) { const hw = Math.round(Math.sqrt(r * r - q * q) * 1.25); R(c, cx - hw, cy + q, hw * 2 + 1, 1, q > r - 2 ? '#3e2a1c' : '#9a7652'); R(c, cx - hw, cy + q, 1, 1, '#3e2a1c'); R(c, cx + hw, cy + q, 1, 1, '#3e2a1c'); }
-        for (const rr of [r - 2, r - 4]) if (rr > 0) for (let a = 0; a < 6.28; a += .5) R(c, cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr, 1, 1, '#6e5038'); R(c, cx - 1, cy, 2, 1, '#5a4030'); R(c, cx - r, cy - r + 1, r, 1, '#c09a70'); if (hh(seed, 5) < .2) R(c, cx, cy - r + 2, 1, r, '#3e2a1c'); } }   // річні кільця, тріщина
+    /* ГРИБИ: ДОРІЖКА ЗІ СПИЛІВ (власник 02.01: «бруківку зробити якісніше, щоб виглядала завершеною»; бордюру не треба).
+     * 1) об'єм — у кожного спила бік із кори й коротка тінь на землі; 2) щільна кладка — великі спили рядами врозбіж, а проміжки й край стежки
+     * заповнюють малі (стають лише там, де не зачіпають великих), тож стежка — суцільна стрічка з тонкими швами землі; 3) край рівний — іде за
+     * вигином стежки; 4) дерево чотирьох відтінків, річні кільця, подекуди тріщина. Без підкладки, моху й цяток. Усе рахується від світових
+     * координат, тому шматки растра сходяться. */
+    { const gw = 20, gh = 13, fg = 8, WD = [['#9a7652', '#c29c72', '#6e5038'], ['#a8845c', '#cea97a', '#7a5a3e'], ['#8c6a4a', '#b38c64', '#624632'], ['#b08e66', '#d6b48a', '#82623f']], Z1 = (x, y) => on(x, y) && B.zoneAt(Math.floor(x / TP), Math.floor(y / TP)) === 1;
+      const big = (i, j) => { const seed = i * 37 + j * 83, cx = i * gw + (((j % 2) + 2) % 2 ? gw / 2 : 0) + Math.round((hh(seed, 1) - .5) * 3), cy = j * gh + Math.round((hh(seed, 2) - .5) * 2), rx = 8 + Math.round(hh(seed, 3) * 2), ry = Math.round(rx * .7); return Z1(cx, cy) && Z1(cx - rx * .7, cy) && Z1(cx + rx * .7, cy) ? { cx, cy, rx, ry, seed, big: 1 } : null; };
+      const row = (cx, cy, rx, ry, dy, col, al) => { if (al) A(c, al); for (let q = -ry; q <= ry; q++) { const hw = Math.round(rx * Math.sqrt(1 - q * q / (ry * ry + .01))); R(c, cx - hw, cy + q + dy, hw * 2 + 1, 1, col); } if (al) A(c, 1); };
+      const ringE = (cx, cy, rx, ry, col) => { for (let a = 0; a < 6.283; a += .9 / Math.max(rx, 2)) R(c, cx + Math.round(Math.cos(a) * rx), cy + Math.round(Math.sin(a) * ry), 1, 1, col); };
+      const log = o => { const { cx, cy, rx, ry, seed } = o, W = WD[Math.floor(hh(seed, 5) * 4)], T = o.big ? 3 : 2;
+        row(cx + 1, cy, rx, ry, T + 2, '#04060a', .45);                                                                       // тінь на землі
+        row(cx, cy, rx, ry, T, '#24160e'); row(cx, cy, rx, ry, T - 1, '#3e2a1c');                                            // бік спила — кора
+        row(cx, cy, rx, ry, 0, '#4a3220'); row(cx, cy, rx - 1, ry - 1, 0, W[0]);                                             // кора обідком і торець
+        for (let a = 3.5; a < 5.2; a += .7 / rx) R(c, cx + Math.round(Math.cos(a) * (rx - 2)), cy + Math.round(Math.sin(a) * (ry - 2)), 1, 1, W[1]);   // світло згори-зліва
+        if (o.big) { ringE(cx, cy, rx * .68, ry * .68, W[2]); ringE(cx, cy, rx * .38, ry * .38, W[2]); } else if (rx > 3) ringE(cx, cy, rx * .5, ry * .5, W[2]);   // річні кільця
+        R(c, cx, cy, 1, 1, '#4a3220'); if (o.big) R(c, cx - 1, cy, 2, 1, '#4a3220');                                          // серцевина
+        if (o.big && hh(seed, 6) < .25) { const an = hh(seed, 7) * 6.283; for (let k = 1; k < rx - 1; k++) R(c, cx + Math.round(Math.cos(an) * k), cy + Math.round(Math.sin(an) * k * ry / rx), 1, 1, '#3e2a1c'); } };   // тріщина від серцевини
+      const items = [], J0 = Math.floor(Y0 / gh) - 2, J1 = Math.ceil((Y0 + h) / gh) + 2, I0 = Math.floor(X0 / gw) - 2, I1 = Math.ceil((X0 + w) / gw) + 2;
+      for (let j = J0; j <= J1; j++) for (let i = I0; i <= I1; i++) { const o = big(i, j); if (o) items.push(o); }
+      for (let j = Math.floor(Y0 / fg) - 2; j <= Math.ceil((Y0 + h) / fg) + 2; j++) for (let i = Math.floor(X0 / fg) - 2; i <= Math.ceil((X0 + w) / fg) + 2; i++) { const seed = i * 53 + j * 131, cx = i * fg + (((j % 2) + 2) % 2 ? fg / 2 : 0) + Math.round((hh(seed, 1) - .5) * 2), cy = j * fg + Math.round((hh(seed, 2) - .5) * 2), rx = 3 + Math.round(hh(seed, 3)), ry = rx - 1;
+        if (!Z1(cx, cy) || !Z1(cx - rx, cy) || !Z1(cx + rx, cy)) continue; let free = true; const bj = Math.round(cy / gh), bi = Math.round(cx / gw);
+        for (let dj = -2; dj <= 2 && free; dj++) for (let di = -2; di <= 2; di++) { const o = big(bi + di, bj + dj); if (o && Math.pow((cx - o.cx) / (o.rx + rx + 1), 2) + Math.pow((cy - o.cy) / (o.ry + ry + 1), 2) < 1) { free = false; break; } }
+        if (free) items.push({ cx, cy, rx, ry, seed }); }
+      items.sort((p, q) => p.cy - q.cy || p.cx - q.cx).forEach(log); }
     // сад: круглі річкові камінці різних кольорів мозаїкою
     { const gw = 9, gh = 8, j0 = Math.floor(Y0 / gh) - 1, j1 = Math.ceil((Y0 + h) / gh), PB = [['#8a8a92', '#b4b4bc', '#5a5a64'], ['#a09484', '#c8bca8', '#6e6456'], ['#7a6a5e', '#a08e80', '#4e4038'], ['#c4c0b4', '#e8e4d8', '#8a867a'], ['#6a7a8a', '#92a2b2', '#44505e'], ['#9a7a62', '#c09e84', '#64492f']];
       for (let j = j0; j < j1; j++) for (let i = Math.floor(X0 / gw) - 2; i < Math.ceil((X0 + w) / gw) + 1; i++) { const seed = i * 29 + j * 67, x = i * gw + (j % 2 ? 4 : 0) + Math.round((hh(seed, 1) - .5) * 3), y = j * gh + Math.round((hh(seed, 2) - .5) * 3); if (!on(x + 4, y + 4) || B.zoneAt(Math.floor((x + 4) / TP), Math.floor((y + 4) / TP)) !== 6) continue;
