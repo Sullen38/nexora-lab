@@ -132,7 +132,7 @@ NX.bioScene = (() => {
     return best;
   }
   // ---------- техніка: що можна торкнути, крім рослин ----------
-  const TECH = { mast: 'console', cam: 'console', sprinkler: 'console', valve: 'console', growlamp: 'growlamp', console: 'console', sign: 'console', filters: 'filters', tank: 'tank', geo: 'geo', hive: 'hive', dronebase: 'dronebase', gate: 'gate', dock: 'dock' };
+  const TECH = { mast: 'console', cam: 'console', sprinkler: 'console', valve: 'console', growlamp: 'growlamp', console: 'console', sign: 'console', filters: 'filters', tank: 'tank', geo: 'geo', hive: 'hive', dronebase: 'dronebase', gate: 'gate', dock: 'dock', mchill: 'chiller', msoak: 'soak', mpanel: 'mpanel' };
   /** Яка техніка під точкою світу (одиниці): спрайт пристрою, двері сховища чи лабораторії в скелі, дрон у польоті. */
   function techAt(x, y) {
     let best = null, bd = 1e9; const X = x * S, Y = y * S, put = (d, o) => { if (d < bd) { bd = d; best = o; o.d = d; } };
@@ -141,6 +141,9 @@ NX.bioScene = (() => {
       const th = sp.th.type !== 'console' && TECH[sp.th.type] === 'console' ? B.things.find(q => q.type === 'console' && q.sec === sp.th.sec) || sp.th : sp.th;
       put((Math.abs(X - sp.x) + Math.abs(Y - (sp.y - im.oy / 2)) * .3) / S, { kind: kd, sec: sp.th.sec || (kd === 'hive' ? 'orchard' : null), x: sp.x / S, y: sp.y / S, top: im.oy / S, th }); }
     for (const th of B.things) { if (th.type !== 'door') continue; const cx = th.c * B.T, by = th.r * B.T; if (Math.abs(x - cx) < 24 && y > by - 34 && y < by + 5) put(Math.abs(x - cx) / 2, { kind: th.id, sec: null, x: cx, y: by, top: 30, th }); }
+    for (const d of B.domes) { if (!d.open || d.sec !== 'mush') continue; const gr = AR.domeGear(d), [fx, fy] = gr.fan;                                   // комунікації на самому куполі: форсунки туману на ребрах і витяжка у верхівці
+      for (const [nx, ny] of gr.noz) { const dd = Math.hypot(X - nx, Y - ny - 4); if (dd < 20) put(dd / S, { kind: 'fogger', sec: d.sec, x: nx / S, y: (ny + 12) / S, top: 12, th: { type: 'mfog' } }); }
+      if (Math.abs(X - fx) < 32 && Y > fy - 30 && Y < fy + 16) put(Math.abs(X - fx) / S / 2, { kind: 'mvent', sec: d.sec, x: fx / S, y: (fy + 14) / S, top: 22, th: { type: 'mvent' } }); }
     for (const d of drones) if (Math.abs(X - d.x) < 22 && Math.abs(Y - d.y) < 18) put(0, { kind: 'dronebase', sec: null, x: d.x / S, y: d.y / S + 30, top: 34, th: B.things.find(q => q.type === 'dronebase') });
     return best;
   }
@@ -389,6 +392,38 @@ NX.bioScene = (() => {
     if (B.REEF) { const Q = B.REEF, w = { cx: Q.x, cy: Q.y, rx: Q.rx * 1.2, ry: Q.ry * 1.25 }; for (let n = 0; n < 14; n++) fish.push({ w, ph: n * 2.4 + 1, r: .28 + (n * .37 % 1) * .72, sp: (n % 3 ? 1 : -1) * (.2 + (n % 5) * .045), col: n % 5 }); }
   }
   /** Дрони літають від ложа до ложа й сканують рослину; раз на кілька хвилин сектор поливає туманом; у плесах плаває риба; у гаях — світляки. */
+  /* Цифри 3×5 для екранчиків техніки (пульт грибної зони, охолоджувач): число малюється праворуч до xr. */
+  const DG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
+  function digits(c, xr, y, n, col) { const str = String(Math.max(0, Math.round(n))); c.fillStyle = col; let x = xr - str.length * 4 + 1; for (const ch of str) { const g = DG[+ch]; for (let i = 0; i < 15; i++) if (g[i] === '1') c.fillRect(x + i % 3, y + (i / 3 | 0), 1, 1); x += 4; } }
+  /** ЖИВІ КОМУНІКАЦІЇ ГРИБНОГО КУПОЛА (02.01, крок 2) — усе з моделі NX.bioSim.mush, нічого випадкового:
+   *  туман висить низько й густішає з вологістю; коли форсунки ввімкнені — з кожної б'є факел туману; вентилятор витяжки крутиться тихо, а
+   *  коли CO₂ забагато — швидко, з дашка йде повітря, вогник фільтра жовтий; з повітровода охолоджувача на пляшки енокі стікає холод (густіше,
+   *  коли працює компресор); у купіль тече цівка води; на пульті — справжні числа вологості, температури й CO₂. */
+  function mushGear(c, t, dt, vx0, vy0, vx1, vy1) {
+    const M = SIM.mush, fogS = AR.glowSprite('#dff4ff');
+    for (const d of B.domes) { if (!d.open || d.sec !== 'mush') continue; const cx = d.cx * TP, cy = d.cy * TP, rx = d.rx * TP, ry = d.ry * TP; if (cx + rx < vx0 || cx - rx > vx1 || cy + ry < vy0 - 40 || cy - (d.h || 4.3) * TP - 70 > vy1) continue;
+      const gr = AR.domeGear(d), lm = Math.max(0, Math.min(1, (SIM.state('mush').H - 85) / 9));
+      for (let n = 0; n < 6; n++) { const mx = cx + (hh(n, 91) - .5) * rx * 1.5 + Math.sin(t * .3 + n * 2) * 24, my = cy + (hh(n, 92) - .45) * ry * 1.2; c.globalAlpha = .07 + .11 * lm; c.drawImage(fogS, mx - 80, my - 22, 160, 44); }   // низький туман: що вологіше, то густіший
+      if (M.fogK > .03) gr.noz.forEach(([x, y], n) => { for (let k = 0; k < 4; k++) { const q = (t * .7 + hh(n, 5) + k / 4) % 1; c.globalAlpha = .55 * M.fogK * (1 - q); c.drawImage(fogS, x - 10 - q * 20 + Math.sin(t + n + k) * 3, y + 6 + q * 58, 20 + q * 40, 14 + q * 22); }
+        c.fillStyle = '#e8fcff'; for (let k = 0; k < 6; k++) { const q = (t * 1.5 + hh(n, 6) + k / 6) % 1; c.globalAlpha = .85 * M.fogK * (1 - q); c.fillRect(Math.round(x + (hh(n * 7 + k, 2) - .5) * (2 + q * 16)), Math.round(y + 8 + q * 24), 1, 2); } });   // факели туману з форсунок
+      c.globalAlpha = 1; const [fx, fy] = gr.fan; G.fanA = (G.fanA || 0) + dt * (2 + M.fan * 22);
+      c.fillStyle = '#c8c4f0'; for (const b of [0, 1.571]) { const a = G.fanA + b, dx = Math.cos(a) * 4, dy = Math.sin(a) * 3; for (const i of [-1, -.5, .5, 1]) c.fillRect(Math.round(fx + dx * i - .5), Math.round(fy - 1 + dy * i), 1, 1); } c.fillStyle = '#8aeaff'; c.fillRect(fx - 1, fy - 2, 2, 2);   // лопаті вентилятора
+      c.fillStyle = M.vent ? '#ffd23a' : '#7aff9a'; c.fillRect(gr.led[0], gr.led[1], 2, 2); c.globalAlpha = .35; c.fillRect(gr.led[0] - 1, gr.led[1] - 1, 4, 4);
+      if (M.fan > .3) { const gs = AR.glowSprite('#e8e0f0'); for (let k = 0; k < 4; k++) { const u = (t * .5 + k / 4) % 1; c.globalAlpha = .26 * (M.fan - .3) / .7 * (1 - u); c.drawImage(gs, fx - 10 + Math.sin(t + k) * 5 - u * 6, fy - 36 - u * 40, 20 + u * 20, 14 + u * 10); } }   // з дашка виходить застояне повітря
+      c.globalAlpha = 1; }
+    for (const sp of sprites) { const ty = sp.th.type; if ((ty !== 'mchill' && ty !== 'msoak' && ty !== 'mpanel') || sp.x < vx0 - 80 || sp.x > vx1 + 80 || sp.y < vy0 - 10 || sp.y > vy1 + 80) continue; const X = Math.round(sp.x), Y = Math.round(sp.y);
+      if (ty === 'mchill') { const ox = X - 20, oy = Y - 61; digits(c, ox + 19, oy + 46, M.cold, '#8aeaff'); c.fillStyle = '#8aeaff'; c.fillRect(ox + 20, oy + 46, 2, 2);
+        c.fillStyle = M.cool ? '#5ad8ff' : '#3a4478'; c.fillRect(ox + 28, oy + 46, 3, 3); if (M.cool) { c.globalAlpha = .35; c.fillRect(ox + 27, oy + 45, 5, 5); c.globalAlpha = 1; }
+        { const a = t * (M.cool ? 10 : 2.5); c.fillStyle = '#9a96d0'; for (const b of [0, 2.094, 4.189]) c.fillRect(Math.round(ox + 19.5 + Math.cos(a + b) * 4.5), Math.round(oy + 31.5 + Math.sin(a + b) * 4.5), 2, 2); }
+        const gs = AR.glowSprite('#bfeaff'); for (let k = 0; k < 7; k++) { const q = (t * .4 + k / 7) % 1; c.globalAlpha = (M.cool ? .5 : .24) * (1 - q); c.drawImage(gs, ox + 34 + q * q * 50 - q * 8, oy + 15 + q * 34, 16 + q * 20, 9 + q * 6); }
+        c.fillStyle = '#e8fcff'; for (let k = 0; k < 5; k++) { const q = (t * .9 + k / 5) % 1; c.globalAlpha = (M.cool ? .9 : .4) * (1 - q); c.fillRect(Math.round(ox + 39 + hh(k, 8) * 6 + q * q * 30), Math.round(oy + 19 + q * 30), 1, 2); } c.globalAlpha = 1; }   // холодне повітря стікає на пляшки енокі
+      else if (ty === 'msoak') { const ox = X - 32, oy = Y - 41; c.fillStyle = '#bfeaff'; for (let k = 0; k < 3; k++) { const q = (t * 2 + k / 3) % 1; c.globalAlpha = .85; c.fillRect(ox + 18, oy + 10 + Math.round(q * 7), 2, 3); }
+        { const q = (t * 1.5) % 1, w = 2 + Math.round(q * 5); c.globalAlpha = .6 * (1 - q); c.fillRect(ox + 19 - w, oy + 20, w * 2, 1); }                                   // цівка з крана й кола від неї
+        c.fillStyle = '#8fd6ff'; for (let n = 0; n < 4; n++) { if (Math.sin(t * 1.7 + n * 1.9) < .2) continue; c.globalAlpha = .7; c.fillRect(ox + 15 + n * 10 + Math.round(Math.sin(t * .6 + n) * 2), oy + 25 + (n % 2), 4, 1); }   // відблиски на воді
+        c.fillStyle = '#e8fcff'; for (let n = 0; n < 3; n++) { const q = (t * .7 + n * .37) % 1; c.globalAlpha = 1 - q; c.fillRect(ox + 24 + n * 8, oy + 24 - Math.round(q * 3), 1, 1); } c.globalAlpha = 1; }   // бульбашки з кори: колода вбирає воду
+      else { const ox = X - 18, oy = Y - 59; digits(c, ox + 31, oy + 7, SIM.state('mush').H, '#8aeaff'); digits(c, ox + 31, oy + 15, SIM.state('mush').T, '#ffb0e0'); digits(c, ox + 31, oy + 23, M.co2, M.co2 > 850 ? '#ffd23a' : '#7aff9a');
+        c.globalAlpha = .1; c.fillStyle = '#ffffff'; c.fillRect(ox + 4, oy + 5 + Math.floor((t * 9) % 24), 28, 1); c.globalAlpha = 1; } }
+  }
   function care(c, t, dt, vx0, vy0, vx1, vy1) {
     lifeInit();
     for (const f of fish) { const a = t * f.sp + f.ph, w = f.w, x = (w.cx + Math.cos(a) * w.rx * f.r) * TP, y = (w.cy + Math.sin(a) * w.ry * f.r + Math.sin(a * 3) * .2) * TP; if (x < vx0 - 20 || x > vx1 + 20 || y < vy0 - 20 || y > vy1 + 20) continue;   // риба ходить колами під водою
@@ -406,9 +441,10 @@ NX.bioScene = (() => {
       c.fillStyle = '#3a2c18'; for (let n = 0; n < 16; n++) { const an = n / 16 * 6.283; c.globalAlpha = .45 * a * (.5 + hh(n, b.x)); c.fillRect(Math.round(cx + Math.cos(an) * b.rx * TP * .7) - 3, Math.round(cy + Math.sin(an) * b.ry * TP * .6) - 1, 7, 3); }
       c.globalAlpha = a; c.fillStyle = '#8aeaff'; c.fillRect(Math.round((b.x - b.rx * .95) * TP) - 2, Math.round((b.y + b.ry * .2) * TP) - 13 + Math.round((t * 6) % 3), 4, 2); }   // сухий клімат: вода йде під землею — пісок біля коренів темніє, у лійці булькає
     c.globalAlpha = 1;
-    { const dm = B.domes.find(d => d.sec === wet.sec); if (irr === 'mist' && dm) { const a = Math.sin(wk / .27 * Math.PI); for (let n = 0; n < 8; n++) { const mx = (dm.cx + (hh(n, 91) - .5) * dm.rx * 1.5) * TP + Math.sin(t * .5 + n) * 20, my = (dm.cy + (hh(n, 92) - .6) * dm.ry * 1.3) * TP - t * 6 % 20; c.globalAlpha = .2 * a; c.drawImage(AR.glowSprite('#dff4ff'), mx - 70, my - 26, 140, 52); } c.globalAlpha = 1; } }   // під куполами замість крапель — туман
+    { const dm = B.domes.find(d => d.sec === wet.sec); if (irr === 'mist' && dm && !dm.open) { const a = Math.sin(wk / .27 * Math.PI); for (let n = 0; n < 8; n++) { const mx = (dm.cx + (hh(n, 91) - .5) * dm.rx * 1.5) * TP + Math.sin(t * .5 + n) * 20, my = (dm.cy + (hh(n, 92) - .6) * dm.ry * 1.3) * TP - t * 6 % 20; c.globalAlpha = .2 * a; c.drawImage(AR.glowSprite('#dff4ff'), mx - 70, my - 26, 140, 52); } c.globalAlpha = 1; } }   // під куполами замість крапель — туман
     for (const d of B.domes) { if (!d.open) continue; const cx = d.cx * TP, cy = d.cy * TP, rx = d.rx * TP + 5, ry = d.ry * TP + 4; if (cx + rx < vx0 || cx - rx > vx1 || cy + ry < vy0 - 40 || cy - 40 > vy1) continue;   /* ПОВІТРЯНА ЗАВІСА відкритого купола (02.01): із сопел переднього цоколя вгору йдуть тонкі струмені — тримають вологу й холод усередині */
       c.fillStyle = '#c8f0ff'; AR.domeJets(d).forEach((a, n) => { const x = Math.round(cx + Math.cos(a) * rx), y0 = cy + Math.sin(a) * ry - 3; for (let k = 0; k < 3; k++) { const p = (t * .55 + hh(n, 7) + k / 3) % 1; c.globalAlpha = .3 * (1 - p) * (1 - p); c.fillRect(x - 1 + Math.round(Math.sin(t * 2 + n + k) * 1.2), Math.round(y0 - p * 34), 2, 5); } }); c.globalAlpha = 1; }
+    mushGear(c, t, dt, vx0, vy0, vx1, vy1);
     if (B.PIPES !== false) for (const p of B.pipes) { if (!p.len) { p.len = 0; p.cum = [0]; for (let n = 1; n < p.poly.length; n++) { p.len += Math.hypot(p.poly[n][0] - p.poly[n - 1][0], p.poly[n][1] - p.poly[n - 1][1]); p.cum.push(p.len); } }
       const water = p.sys === 'water', on = p.sec ? (water ? SIM.watering(p.sec, t) : SIM.state(p.sec).day > .5) : true; if (!on) continue; const gap = water ? 2.2 : 3.4, sp = water ? (p.sec ? 3 : 1.6) : 4.5, dirUp = !p.sec && water;
       for (let k = 0; k * gap < p.len; k++) { let u = (k * gap + t * sp) % p.len; if (dirUp) u = p.len - u; let n = 1; while (n < p.cum.length - 1 && p.cum[n] < u) n++; const f = (u - p.cum[n - 1]) / Math.max(.001, p.cum[n] - p.cum[n - 1]), x = (p.poly[n - 1][0] + (p.poly[n][0] - p.poly[n - 1][0]) * f) * TP, y = (p.poly[n - 1][1] + (p.poly[n][1] - p.poly[n - 1][1]) * f) * TP; if (x < vx0 - 8 || x > vx1 + 8 || y < vy0 - 8 || y > vy1 + 8) continue;

@@ -96,7 +96,7 @@
           const up = tier === 3 ? B.ROCK_Y + 1 : E[2 - tier](bx) + B.WALL, low = tier === 0 ? z(81) : E[3 - tier](bx) - 1;
           B.bed(id, s, bx, at < 0 ? (up + cy - q - HALF) / 2 : (low + cy + q + HALF) / 2, r, soil); }
       }
-      if (dome) { if (dome.col) B.dome(s, cx, cy, dome.rx, dome.ry, dome.col, { h: dome.h, open: dome.open }); else B.dome(s, cx, cy, 5, 3, dome); }
+      if (dome) { if (dome.col) B.dome(s, cx, cy, dome.rx, dome.ry, dome.col, { h: dome.h, open: dome.open, gear: dome.gear, flip: right }); else B.dome(s, cx, cy, 5, 3, dome); }
       B.dock('d' + sn, right ? CW - 4 : 3, Math.round(cy), right ? 'E' : 'W');
       B.thing('sign', X(17.4), cy - 1.5, { sec: s.id });                                       // вивіска сектора біля входу з алеї
       B.thing('console', X(16.6), cy + 1.9, { sec: s.id }); B.node('climate', s.id, X(16.6), cy + 1.9, s.id); B.stop('work', s.id + '-node', X(17.4), cy + .2, s.id);
@@ -109,7 +109,10 @@
    * (ґрунт 'wild' — без горщика): мікоризні підберезник, лисичка й білий гриб — угорі, біля дерев гаю; опеньок на пні — унизу. */
   B.addModule(sector(1, 3, false, [['champignon', 'i', .8, 'compost'], ['oyster', 'i', .8, 'straw'], ['shiitake', 'i', .8, 'logs'], ['enoki', 'i', .8, 'sawdust'], ['hericium', 'i', .8, 'sawdust'], ['eryngii', 'i', .8, 'sawdust'],
     ['birchbolete', -125, .9, 'wild'], ['chanterelle', -90, .9, 'wild'], ['porcini', -55, .9, 'wild'], ['honeyfungus', 125, .95, 'wild']], { col: '#b48cff', rx: RINGX - PW / 2 - .3, ry: RINGY - PW / 2 - .25, h: 5.6, open: true,
-    slots: [[-3.5, -1.8], [0, -1.8], [3.5, -1.8], [-3.5, 1.05], [0, 1.05], [3.5, 1.05]] }));   /* 02.01 (власник: «не мають виходити за межі радіуса купола»): ложа менші (.95 → .8) і зібрані тісніше — кожне цілком на підлозі купола */
+    slots: [[-3.5, -1.8], [0, -1.8], [3.5, -1.8], [-3.5, 1.05], [0, 1.05], [3.5, 1.05]],
+    /* КОМУНІКАЦІЇ КУПОЛА (02.01, крок 2): труб на землі немає — вода й холод ідуть у цоколі та ребрах. Охолоджувач стоїть ліворуч від енокі
+     * (єдиний гриб, якому треба 5–10 °C), купіль — праворуч від колод шиїтаке (їх замочують у холодній воді), пульт — спереду між ложами. */
+    gear: [['mchill', -5.55, 1.5], ['msoak', 5.4, -1.4], ['mpanel', -1.75, 2.62]] }));   /* 02.01 (власник: «не мають виходити за межі радіуса купола»): ложа менші (.95 → .8) і зібрані тісніше — кожне цілком на підлозі купола */
   B.addModule(sector(2, 2, false, [['carrot', 'i', 1.05, 'earth'], ['beet', 'i', 1.05, 'earth'], ['radish', 'i', 1.05, 'earth'], ['onion', 'i', 1.05, 'earth'], ['potato', -55, 1.2, 'ridge'], ['garlic', -125, 1.05, 'earth']]));
   B.addModule(sector(3, 1, true, [['wheat', 'i', 1.1, 'dry'], ['buckwheat', 'i', 1.1, 'dry'], ['barley', 'i', 1.1, 'dry'], ['maize', -125, 1.1, 'dry'], ['sunflower', -55, 1.15, 'dry'], ['pea', -90, 1.05, 'dry'], ['rice', 55, 1.35, 'paddy']]));
   B.addModule(sector(4, 2, true, [['lettuce', 'i', .9, 'lush'], ['spinach', 'i', .9, 'lush'], ['kale', 'i', .9, 'lush'], ['arugula', 'i', .9, 'lush'], ['parsley', 'i', .9, 'lush'], ['basil', 'i', .9, 'lush'], ['mint', -125, 1.05, 'lush'], ['dill', -55, 1.05, 'lush'], ['lavender', 55, 1.15, 'gravel']]));
@@ -289,4 +292,8 @@
     { const UT = { log: 1, stump: 1, bush: 1, bigfern: 1, fern: 1, flowers: 1, glowshroom: 1, basket: 1, barrel: 1, tgrass: 1, foxglove: 1, mossmound: 1, rosebush: 1, chamomile: 1, currant: 1, reed: 1, lotus: 1, rhubarb: 1, marigold: 1, rosemary: 1, topiary: 1, wheelbarrow: 1, crate: 1, pot: 1, hedge: 1, poppies: 1, pampas: 1, sheaf: 1, citrus: 1, nasturtium: 1, can: 1, haystack: 1, sack: 1, agave: 1, aloe: 1, drybush: 1, opuntia: 1, cactus: 1, hibiscus: 1, heliconia: 1, monstera: 1, treefern: 1, palm: 1 }, UZ = { 1: 1, 6: 1, 2: 1, 4: 1, 3: 1, 5: 1, 7: 1, 8: 1 };
       for (let n = N0; n < B.things.length; n++) { const th = B.things[n], zn = B.zoneAt(Math.floor(th.c), Math.floor(th.r)); if (UT[th.type] && (UZ[zn] || th.type === 'tgrass')) th.u = 1 + hsh(th.c * 13.7 + th.r * 29.3 + n * .01) * 97; } }
   } });
+
+  /* Техніка куполів (охолоджувач, купіль, пульт грибної зони) — на своїх місцях УСЕРЕДИНІ купола (місця — у списку gear сектора).
+   * Окремим ОСТАННІМ модулем: зерна «кожен предмет єдиний» у декорі залежать від порядку предметів, тож нове додаємо лише в кінець. */
+  B.addModule({ id: 'domegear', build() { for (const d of B.domes) for (const [ty, dx, dy] of d.gear || []) B.thing(ty, d.cx + (d.flip ? -dx : dx), d.cy + dy, { sec: d.sec }); } });
 })();
